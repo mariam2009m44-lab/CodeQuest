@@ -390,7 +390,7 @@ service cloud.firestore {
     }
 
     match /leaderboardPublic/{uid} {
-      allow read: if signedIn();
+      allow read: if signedIn() && request.auth.uid == uid;
       allow write: if false;
     }
 

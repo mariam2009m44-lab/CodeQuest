@@ -155,3 +155,21 @@ test('studio evidence cannot be read, forged or changed directly by any client',
   await assertFails(getDoc(doc(db,where)));await assertFails(setDoc(doc(db,where),state));await assertFails(setDoc(doc(db,where+'-new'),state));
  }
 });
+
+test('leaderboardPublic: a learner reads only their own document and nobody writes from a client', { skip: !host }, async t => {
+  const env = await initializeTestEnvironment({
+    projectId: 'demo-codequest-audit',
+    firestore: { rules: fs.readFileSync(path.join(__dirname, '../../firestore.rules'), 'utf8') }
+  });
+  t.after(() => env.cleanup());
+  await env.withSecurityRulesDisabled(async context => {
+    await setDoc(doc(context.firestore(), 'leaderboardPublic/lb-a'), { xp: 5 });
+    await setDoc(doc(context.firestore(), 'leaderboardPublic/lb-b'), { xp: 9 });
+  });
+  const a = env.authenticatedContext('lb-a').firestore();
+  await assertSucceeds(getDoc(doc(a, 'leaderboardPublic/lb-a')));
+  await assertFails(getDoc(doc(a, 'leaderboardPublic/lb-b')));
+  await assertFails(getDocs(collection(a, 'leaderboardPublic')));
+  await assertFails(setDoc(doc(a, 'leaderboardPublic/lb-a'), { xp: 999 }));
+  await assertFails(getDoc(doc(env.unauthenticatedContext().firestore(), 'leaderboardPublic/lb-a')));
+});
