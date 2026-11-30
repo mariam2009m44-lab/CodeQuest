@@ -31,11 +31,10 @@
   // Each place has its own original loop (all in the Orbit sound family). Pages are separate documents, so the track for the
   // current page loads on its own and fades in; Orbit stays the fallback for any other page or if a file cannot load.
   const AREA_PAGES = {
-    lesson: /^(course-path|python-lesson|java-lessons|lecture|lang-intro|learning|levels|python-chapters|java-chapters|python-welcome|python-projects|playground|languages|projects|studio)$/,
+    lesson: /^(course-path|python-lesson|java-lessons|lecture|lang-intro|learning|levels|python-chapters|java-chapters|python-welcome|python-projects|playground|languages|projects)$/,
     exam: /^(python-exam|exam|quiz|final-exam)$/,
     games: /^(games|game-[a-z-]+)$/,
-    shop: /^(shop|store)$/,
-    home: /^(index|dashboard|achievements|profile|leaderboard|progress|avatar|settings|parent|live-academy)$/
+    home: /^(index|dashboard|achievements|profile|progress|avatar|settings|parent|live-academy)$/
   };
   function musicArea() {
     const page = (location.pathname.split("/").pop() || "index").replace(/\.html?$/i, "") || "index";
