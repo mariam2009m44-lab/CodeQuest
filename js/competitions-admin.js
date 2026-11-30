@@ -20,6 +20,8 @@ const fTitle = input("text", "title", "عنوان المسابقة"), fOrg = inp
 const fSum = el("textarea"); fSum.name = "summary"; fSum.rows = 3; fSum.maxLength = 600;
 const fLevel = select("level", LEVELS, "المستوى المقترح"), fOpen = input("date", "opensAt"), fClose = input("date", "closesAt"), fVer = input("date", "verifiedAt"), fCost = select("cost", { unknown: "الرسوم غير مؤكدة", free: "مجانية (مكتوب في صفحة المنظم)", paid: "برسوم" }), fEnd = select("endorsement", { unconfirmed: "اعتماد الوزارة غير مؤكد", ministry: "معتمدة من الوزارة (مكتوب في مصدر رسمي)", other: "معتمدة من جهة أخرى" }), fEndNote = input("text", "endorsementNote", "من اعتمدها وأين ذُكر (اختياري)");
 const fPrep = input("text", "prepNote", "نصيحة تحضير قصيرة (اختياري)"), fAge = input("text", "ageNote", "ملاحظة عن الفئة العمرية كما ينشرها المنظم (اختياري)");
+const fEdition = input("text", "edition", "الدورة أو السنة (كما في المصدر، اختياري)"), fRules = el("textarea"), fElig = input("text", "eligibility", "من يحق له المشاركة (كما في المصدر، اختياري)"), fReg = input("text", "registration", "طريقة التسجيل ومواعيده (كما في المصدر، اختياري)"), fPrizes = input("text", "prizes", "الجوائز (كما في المصدر، اختياري)");
+fRules.name = "rules"; fRules.rows = 3; fRules.maxLength = 600; fRules.placeholder = "الشروط والقواعد كما في المصدر (اختياري)";
 const trackBox = el("div", "cmp-tracks"), reqBox = el("div", "cmp-tracks"), tChecks = {}, rInputs = {};
 for (const [k, v] of Object.entries(TRACKS)) {
   const a = el("label", "cmp-check"), c = input("checkbox", "t_" + k); tChecks[k] = c; a.append(c, el("span", "", v)); trackBox.append(a);
@@ -30,11 +32,11 @@ const submit = el("button", "cmp-btn", "حفظ كمسودة"); submit.type = "su
 const cancel = el("button", "cmp-btn cmp-ghost", "إلغاء التعديل"); cancel.type = "button"; cancel.hidden = true;
 form.append(field("العنوان", fTitle), field("الجهة المنظمة", fOrg), field("رابط الصفحة الرسمية (https)", fUrl), field("وصف قصير", fSum),
   el("p", "cmp-hint", "المسارات"), trackBox, field("المستوى المقترح", fLevel), field("تفتح في (اختياري)", fOpen), field("آخر موعد", fClose), field("تاريخ آخر تحقق من الصفحة الرسمية (مطلوب)", fVer), field("الرسوم", fCost), field("الاعتماد", fEnd), field("ملاحظة الاعتماد", fEndNote),
-  el("p", "cmp-hint", "الدروس المنجزة التي تُبنى عليها المطابقة (اتركها فارغة لو مفيش شرط)"), reqBox, field("نصيحة تحضير", fPrep), field("الفئة العمرية (نص المنظم)", fAge), submit, cancel);
+  el("p", "cmp-hint", "الدروس المنجزة التي تُبنى عليها المطابقة (اتركها فارغة لو مفيش شرط)"), reqBox, field("نصيحة تحضير", fPrep), field("الفئة العمرية (نص المنظم)", fAge), field("الدورة أو السنة", fEdition), field("الشروط والقواعد", fRules), field("من يحق له المشاركة", fElig), field("التسجيل", fReg), field("الجوائز", fPrizes), submit, cancel);
 function resetForm() { form.reset(); editId = ""; submit.textContent = "حفظ كمسودة"; cancel.hidden = true; }
 cancel.addEventListener("click", resetForm);
 function body() {
-  return { id: editId || undefined, title: fTitle.value, organizer: fOrg.value, sourceUrl: fUrl.value, summary: fSum.value, level: fLevel.value, opensAt: fOpen.value, closesAt: fClose.value, verifiedAt: fVer.value, cost: fCost.value, endorsement: fEnd.value, endorsementNote: fEndNote.value, prepNote: fPrep.value, ageNote: fAge.value,
+  return { id: editId || undefined, title: fTitle.value, organizer: fOrg.value, sourceUrl: fUrl.value, summary: fSum.value, level: fLevel.value, opensAt: fOpen.value, closesAt: fClose.value, verifiedAt: fVer.value, cost: fCost.value, endorsement: fEnd.value, endorsementNote: fEndNote.value, prepNote: fPrep.value, ageNote: fAge.value, edition: fEdition.value, rules: fRules.value, eligibility: fElig.value, registration: fReg.value, prizes: fPrizes.value,
     tracks: Object.keys(TRACKS).filter(k => tChecks[k].checked), requires: Object.keys(TRACKS).filter(k => Number(rInputs[k].value) > 0).map(k => ({ track: k, minDone: Number(rInputs[k].value) })) };
 }
 async function call(path, b) {
@@ -44,7 +46,7 @@ async function call(path, b) {
 }
 form.addEventListener("submit", async e => { e.preventDefault(); const d = await call("admin/competitions/save", body()); if (d) { msg.textContent = "تم الحفظ. الإدخال لا يظهر للمتعلمين إلا بعد اعتماده."; resetForm(); load(); } });
 function edit(c) {
-  editId = c.id; fTitle.value = c.title; fOrg.value = c.organizer; fUrl.value = c.sourceUrl; fSum.value = c.summary || ""; fLevel.value = c.level; fOpen.value = c.opensAt || ""; fClose.value = c.closesAt; fVer.value = c.verifiedAt || ""; fCost.value = c.cost || "unknown"; fEnd.value = c.endorsement || "unconfirmed"; fEndNote.value = c.endorsementNote || ""; fPrep.value = c.prepNote || ""; fAge.value = c.ageNote || "";
+  editId = c.id; fTitle.value = c.title; fOrg.value = c.organizer; fUrl.value = c.sourceUrl; fSum.value = c.summary || ""; fLevel.value = c.level; fOpen.value = c.opensAt || ""; fClose.value = c.closesAt; fVer.value = c.verifiedAt || ""; fCost.value = c.cost || "unknown"; fEnd.value = c.endorsement || "unconfirmed"; fEndNote.value = c.endorsementNote || ""; fPrep.value = c.prepNote || ""; fAge.value = c.ageNote || ""; fEdition.value = c.edition || ""; fRules.value = c.rules || ""; fElig.value = c.eligibility || ""; fReg.value = c.registration || ""; fPrizes.value = c.prizes || "";
   for (const k of Object.keys(TRACKS)) { tChecks[k].checked = c.tracks.includes(k); const r = c.requires.find(x => x.track === k); rInputs[k].value = r ? r.minDone : ""; }
   submit.textContent = "حفظ التعديل"; cancel.hidden = false; form.scrollIntoView({ block: "center" });
 }
@@ -75,9 +77,9 @@ const imp = el("button", "cmp-btn cmp-ghost", "استيراد المسابقات
 imp.addEventListener("click", async () => {
   let seed; try { seed = await (await fetch("data/competitions-verified.json", { cache: "no-store" })).json(); } catch { msg.textContent = "تعذر قراءة ملف المسابقات الموثقة."; return; }
   const have = await call("admin/competitions"); if (!have) return;
-  const known = new Set(have.items.map(c => c.sourceUrl)); let added = 0;
-  for (const it of seed.items || []) { if (known.has(it.sourceUrl)) continue; if (await call("admin/competitions/save", it)) added++; }
-  msg.textContent = added ? "تمت إضافة " + added + " كمسودة. راجع المصدر وتاريخ التحقق ثم اعتمد." : "لا توجد مسابقات موثقة جديدة للاستيراد."; load();
+  const byKey = new Map(have.items.flatMap(c => [[c.sourceUrl, c], [c.title, c]])); let added = 0;
+  for (const it of seed.items || []) { const ex = byKey.get(it.sourceUrl) || byKey.get(it.title); if (ex && ex.status !== "draft") continue; if (await call("admin/competitions/save", ex ? { ...it, id: ex.id } : it)) added++; }
+  msg.textContent = added ? "تمت إضافة أو تحديث " + added + " كمسودة. راجع المصدر وتاريخ التحقق ثم اعتمد." : "لا توجد مسابقات موثقة جديدة للاستيراد."; load();
 });
 const sForm = el("form", "cmp-form cmp-src"), sName = input("text", "name", "اسم الجهة"), sUrl = input("url", "url", "https://صفحة-المسابقات");
 const sBtn = el("button", "cmp-btn", "إضافة مصدر"); sBtn.type = "submit"; sForm.append(field("اسم المصدر", sName), field("رابط صفحة المسابقات (https)", sUrl), sBtn);

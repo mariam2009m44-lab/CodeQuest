@@ -6,6 +6,7 @@ import { emptyState, recordLesson, recordExam, recordLessonTest, codeTaskTests, 
 import { generateVapid, vapidHeader, validSubscription, validEndpoint, isDue, localParts, MAX_PER_RUN } from "./push-core.js";
 import { emptyLinks, createCode, claimCode, canRead, childrenOf, parentsOf, unlink } from "./parent-core.js";
 import { handleExtra, EXTRA } from "./academy-do.js";
+import { draftsFromCodeforces } from "./competitions-core.js";
 import { sendAdminNotice, readLastNotice } from "./academy-notify.js";
 import { validateApplication, emptyDirectory, submitApplication, myStatus, listApplications, reviewApplication } from "./academy-core.js";
 import LESSON_ANSWERS from "./lesson-answers.json";
@@ -967,6 +968,17 @@ async function handlePushInner(request, env, origin, action) {
   }
   return jsonResponse({ success: false, message: "المسار المطلوب غير موجود." }, 404, origin);
 }
+// Once a day (first cron run after 03:00 UTC): read the official Codeforces API and save ICPC contests as drafts. Never publishes.
+async function syncContestDrafts(env, nowMs = Date.now(), fetchImpl = fetch) {
+  try {
+    if (env.ACADEMY_APPLICATIONS !== "on" || !env.STUDENT_PROGRESS) return;
+    const d = new Date(nowMs); if (d.getUTCHours() !== 3 || d.getUTCMinutes() >= 15) return;
+    const res = await fetchImpl("https://codeforces.com/api/contest.list?gym=false"); if (!res.ok) return;
+    const items = draftsFromCodeforces(await res.json(), nowMs); if (!items.length) return;
+    const stub = env.STUDENT_PROGRESS.get(env.STUDENT_PROGRESS.idFromName(SERVICE_INSTANCE.academy));
+    await stub.fetch("https://academy.internal/cmpsync", { method: "POST", body: JSON.stringify({ items }) });
+  } catch (e) { console.error("contest sync failed", e && e.message); }
+}
 async function sendDailyPushes(env, nowMs = Date.now(), fetchImpl = fetch) {
   if (!env.QUIZ_ANSWERS) return { sent: 0 };
   const vapid = await pushVapid(env); if (!vapid) return { sent: 0 };
@@ -1546,6 +1558,7 @@ export default {
   },
   async scheduled(event, env, ctx) {
     ctx.waitUntil(sendDailyPushes(env));
+    ctx.waitUntil(syncContestDrafts(env));
   }
 };
 

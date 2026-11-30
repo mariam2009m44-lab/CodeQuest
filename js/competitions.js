@@ -5,8 +5,8 @@ const TRACKS = { python: "Python", javascript: "JavaScript", cpp: "C++", java: "
 const LEVELS = { all: "كل المستويات", beginner: "مبتدئ", basic: "أساسي", intermediate: "متوسط" };
 const PHASE = { open: "مفتوحة الآن", soon: "تفتح قريبًا", closed: "انتهت" };
 const listEl = document.getElementById("list");
-let items = [], done = null, filter = "all";
-const FILTERS = { all: () => true, open: c => c.phase === "open", soon: c => c.phase === "soon", closed: c => c.phase === "closed", free: c => c.cost === "free", ministry: c => c.endorsement === "ministry" };
+let items = [], done = null, filter = "live";
+const FILTERS = { live: c => c.phase !== "closed", all: () => true, open: c => c.phase === "open", soon: c => c.phase === "soon", closed: c => c.phase === "closed", free: c => c.cost === "free", ministry: c => c.endorsement === "ministry" };
 function el(tag, cls, text) { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
 function missing(c) { return c.requires.filter(r => (done[r.track] || 0) < r.minDone).map(r => ({ track: r.track, need: r.minDone - (done[r.track] || 0) })); }
 function card(c) {
@@ -17,6 +17,11 @@ function card(c) {
   a.append(top, tags, el("p", "meta", c.organizer + " · " + when + " · " + c.tracks.map(t => TRACKS[t]).join("، ") + " · مستوى مقترح: " + LEVELS[c.level]));
   if (c.summary) a.append(el("p", "sum", c.summary));
   if (c.ageNote) a.append(el("p", "meta", "الفئة العمرية كما ينشرها المنظم: " + c.ageNote));
+  const NA = "غير مذكور في المصدر الرسمي";
+  const det = el("details", "det"), sm = el("summary", "", "التفاصيل الكاملة"); det.append(sm);
+  [["الدورة", c.edition], ["الجهة المنظمة", c.organizer], ["الشروط والقواعد", c.rules], ["من يحق له المشاركة", c.eligibility], ["الفئة العمرية", c.ageNote], ["التسجيل", c.registration], ["الجوائز", c.prizes], ["الرسوم", c.cost === "free" ? "مجانية حسب المنظم" : c.cost === "paid" ? "برسوم" : ""]]
+    .forEach(([k, v]) => { const r = el("p", "meta"); r.append(el("b", "", k + ": "), document.createTextNode(v || NA)); det.append(r); });
+  a.append(det);
   if (c.phase !== "closed") {
     const m = done ? missing(c) : null, fit = el("div", "fit");
     if (!done) { fit.className = "fit"; fit.textContent = "تعذر قراءة تقدمك الآن، راجع شروط المسابقة في صفحتها الرسمية."; }

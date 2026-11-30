@@ -73,3 +73,36 @@ test("verified seed file: every entry validates (official https source, verified
   assert.ok(seed.items.length >= 1);
   for (const it of seed.items) { const v = C.validateContest(it); assert.equal(v.ok, true, it.title + " " + v.reason); assert.ok(it.sourceUrl.startsWith("https://")); }
 });
+test("Codeforces feed: ICPC only, drafts only, dates from the API, expired not taken, approval kept", () => {
+  const now = Date.parse("2026-11-30T20:00:00Z");
+  const api = { status: "OK", result: [
+    { id: 2291, name: "ICPC 2026 Online Challenge 2 powered by Huawei", phase: "BEFORE", startTimeSeconds: 1796727600, durationSeconds: 1209600 },
+    { id: 2293, name: "Educational Codeforces Round 197", phase: "BEFORE", startTimeSeconds: 1797258900, durationSeconds: 7200 },
+    { id: 1, name: "ICPC old", phase: "FINISHED", startTimeSeconds: 1, durationSeconds: 7200 },
+    { id: 2, name: "ICPC bad", phase: "BEFORE", startTimeSeconds: 1797258900, durationSeconds: 0 }
+  ] };
+  const items = C.draftsFromCodeforces(api, now);
+  assert.equal(items.length, 1);
+  assert.equal(items[0].value.opensAt, "2026-12-08");
+  assert.equal(items[0].value.closesAt, "2026-12-22", "14 days, ends 22 Dec");
+  assert.equal(items[0].value.cost, "unknown"); assert.equal(items[0].value.endorsement, "unconfirmed");
+  assert.equal(C.draftsFromCodeforces({ status: "FAILED" }, now).length, 0);
+  const store = {};
+  assert.deepEqual(C.syncDrafts(store, items, 5), { added: 1, updated: 0 });
+  assert.equal(store["cf-2291"].status, "draft");
+  assert.equal(C.listPublic(store, "2026-12-10").length, 0, "drafts never reach learners");
+  store["cf-2291"].status = "approved";
+  items[0].value.closesAt = "2026-12-23";
+  assert.deepEqual(C.syncDrafts(store, items, 6), { added: 0, updated: 1 });
+  assert.equal(store["cf-2291"].status, "approved", "sync never changes status");
+  assert.equal(C.listPublic(store, "2026-12-10")[0].phase, "open");
+  assert.equal(C.listPublic(store, "2026-12-24")[0].phase, "closed", "closes by date");
+  assert.equal(C.listPublic(store, "2027-02-01").length, 0, "dropped 30 days after closing");
+});
+test("contest detail fields are validated and returned; missing stay empty", () => {
+  const v = C.validateContest({ ...good(), edition: "الدورة السادسة", rules: "شروط", eligibility: "طلاب", registration: "من الموقع", prizes: "غير مذكور" });
+  assert.equal(v.ok, true); assert.equal(v.value.edition, "الدورة السادسة");
+  assert.equal(C.validateContest({ ...good(), rules: "اتصل 01012345678" }).ok, false, "no phone numbers in details");
+  const st = { a: { ...v.value, id: "a", status: "approved" } };
+  assert.equal(C.listPublic(st, C.listPublic ? v.value.closesAt : "")[0].rules, "شروط");
+});
