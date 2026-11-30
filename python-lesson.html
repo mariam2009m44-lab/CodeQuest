@@ -1918,6 +1918,9 @@ html[data-theme="light"] .bottom-action {
   let stepCompleted = false;
   let currentChallenge = null;
   let currentHintIndex = 0;
+  let challengeAttempts = 0;
+  let challengeHintsUsed = 0;
+  let lastRunOutcome = null;
   let challengeSolved = false;
   let challengeVerifiedOnServer = false;
 
@@ -2776,6 +2779,9 @@ html[data-theme="light"] .bottom-action {
 
     currentChallenge = step;
     currentHintIndex = 0;
+    challengeAttempts = 0;
+    challengeHintsUsed = 0;
+    lastRunOutcome = null;
     challengeSolved = false;
     challengeVerifiedOnServer = false;
 
@@ -3150,6 +3156,9 @@ html[data-theme="light"] .bottom-action {
       editor = null;
       currentChallenge = null;
       currentHintIndex = 0;
+      challengeAttempts = 0;
+      challengeHintsUsed = 0;
+      lastRunOutcome = null;
       challengeSolved = false;
     } else if (wrapper) {
       wrapper.classList.remove("show");
@@ -3173,23 +3182,97 @@ html[data-theme="light"] .bottom-action {
   }
 
 
+  function codyHintsSummary() {
+    if (challengeHintsUsed === 0) return "حليتها من غير ولا تلميح، ممتاز! 🌟";
+    if (challengeHintsUsed === 1) return "حليتها بتلميح واحد بس، برافو عليك! 🌟";
+    if (challengeHintsUsed === 2) return "حليتها بتلميحين. المهم إنك وصلت للحل بنفسك في الآخر.";
+    return "حليتها بعد " + challengeHintsUsed + " تلميحات. المهم إنك كمّلت لحد ما وصلت، ومع التكرار هتحتاج تلميحات أقل.";
+  }
+
   // ==========================================
   // 14) التلميحات
   // ==========================================
 
-  function showPythonHint() {
-    if (!currentChallenge) return;
-
-    const hints = Array.isArray(currentChallenge.hints)
+  function challengeSolutionCode() {
+    if (!currentChallenge) return "";
+    const hintSolutions = Array.isArray(currentChallenge.hints)
       ? currentChallenge.hints
       : currentChallenge.hint
         ? [currentChallenge.hint]
         : [];
+    return String(
+      currentChallenge.solution ||
+      currentChallenge.expectedCode ||
+      currentChallenge.answerCode ||
+      currentChallenge.solutionCode ||
+      hintSolutions.find(value => typeof value === "string" && value.trim()) ||
+      ""
+    );
+  }
 
-    if (!hints.length) {
-      showToast("لا يوجد تلميح إضافي لهذا التحدي.");
-      return;
+  // مستوى ١: دفعة بسيطة مبنية على حالة كود المتعلم الحالية، من غير ما تكشف أي جزء من الحل.
+  function codyNudgeForCurrentState() {
+    const code = (typeof getEditorCode === "function" ? getEditorCode() : "").trim();
+    const expected = String(
+      currentChallenge?.expectedOutput ?? currentChallenge?.expected ?? ""
+    ).trim();
+    if (!code) {
+      return "أنا شايف إن المحرر لسه فاضي. خذ أول خطوة بنفسك: اكتب أول سطر حتى لو مش متأكد منه، وشغّله وشوف الناتج.";
     }
+    if (lastRunOutcome === "service") {
+      return "خدمة التشغيل نفسها هي اللي تعذّرت المرة اللي فاتت، مش كودك. اقرأ الرسالة اللي تحت، ولو قالت إن الخدمة مش متاحة جرّب التشغيل تاني بعد شوية.";
+    }
+    if (lastRunOutcome === "error") {
+      return "أنا شايف إن آخر تشغيل طلّع خطأ. اقرأ رسالة الخطأ بهدوء، رقم السطر بيقولك المشكلة فين. صلّح أول خطأ بس وشغّل تاني.";
+    }
+    if (lastRunOutcome === "ran" && expected) {
+      return 'كودك بيشتغل، بس الناتج لسه مش هو المطلوب. قارن ناتجك بالمطلوب حرف بحرف، حتى المسافات والسطور الجديدة بتفرق. المطلوب بالظبط: «' + expected + '».';
+    }
+    return "أنت بدأت كويس. راجع التعليمات فوق مرة كمان، وتأكد إن كل كلمة مطلوبة موجودة في كودك، وبعدين شغّل.";
+  }
+
+  // مستوى ٢: الفكرة، مستخرجة من مفاتيح الحل الحقيقي من غير كشف الكود.
+  const CODY_CONCEPT_KEYWORDS = [
+    [/print\s*\(/, 'print عشان تطبع الناتج على الشاشة'],
+    [/input\s*\(/, 'input عشان تقرا قيمة من المستخدم'],
+    [/for/, 'حلقة for عشان تكرر الأمر'],
+    [/while/, 'حلقة while للتكرار بشرط'],
+    [/if/, 'شرط if عشان القرار'],
+    [/def/, 'تعريف دالة بـ def'],
+    [/len\s*\(/, 'len عشان تعرف الطول'],
+    [/range\s*\(/, 'range عشان تولّد الأرقام'],
+    [/int\s*\(/, 'int لتحويل القيمة لرقم صحيح'],
+    [/float\s*\(/, 'float لتحويل القيمة لرقم عشري'],
+    [/str\s*\(/, 'str لتحويل القيمة لنص'],
+    [/\.append\s*\(/, 'append لإضافة عنصر للقائمة'],
+    [/return/, 'return عشان الدالة ترجع النتيجة']
+  ];
+
+  function codyConceptHint(solutionCode) {
+    const uses = CODY_CONCEPT_KEYWORDS
+      .filter(([pattern]) => pattern.test(solutionCode))
+      .map(([, description]) => description)
+      .slice(0, 3);
+    if (!uses.length) {
+      return "الفكرة: رتّب خطوات الحل في دماغك الأول: إيه اللي بيتخزن، وإيه اللي بيتحسب، وإيه اللي بيتطبع في الآخر. جرّب تكتبهم كتعليقات وبعدين حوّلهم لكود.";
+    }
+    return "الفكرة من غير كود: الحل بيستخدم " + uses.join("، و") + ". افتكر إزاي استخدمتهم في الدروس اللي فاتت وجرّب تكتبهم بنفسك.";
+  }
+
+  // مستوى ٣: خطوة على الطريق، أول جزء من الحل الحقيقي والباقي على المتعلم.
+  function codyPartialStep(solutionCode) {
+    const lines = solutionCode
+      .split("\n")
+      .map(line => line.replace(/\s+$/, ""))
+      .filter(line => line.trim() && !line.trim().startsWith("#"));
+    if (!lines.length) return "";
+    const shown = Math.max(1, Math.ceil(lines.length / 2));
+    const first = lines.slice(0, shown).join("\n");
+    return first + "\n# ... كمّل من هنا بنفسك";
+  }
+
+  function showPythonHint() {
+    if (!currentChallenge) return;
 
     const hintBox = $("lessonHintText");
     const hintCode = $("lessonHintCode");
@@ -3199,10 +3282,45 @@ html[data-theme="light"] .bottom-action {
       return;
     }
 
-    const hint = hints[Math.min(currentHintIndex, hints.length - 1)];
-    currentHintIndex++;
+    const solutionCode = challengeSolutionCode();
+    const level = currentHintIndex + 1;
+    let label = "";
+    let text = "";
 
-    hintCode.textContent = String(hint);
+    if (level === 1) {
+      label = "تلميح ١ · دفعة بسيطة";
+      text = codyNudgeForCurrentState();
+    } else if (level === 2) {
+      label = "تلميح ٢ · الفكرة";
+      text = codyConceptHint(solutionCode);
+    } else if (level === 3) {
+      const partial = codyPartialStep(solutionCode);
+      if (partial) {
+        label = "تلميح ٣ · خطوة على الطريق";
+        text = partial;
+      } else {
+        const expected = String(
+          currentChallenge?.expectedOutput ?? currentChallenge?.expected ?? ""
+        ).trim();
+        if (!expected) {
+          showToast("مفيش تلميحات إضافية للتحدي ده. جرّب خطوة وشغّل كودك.");
+          return;
+        }
+        label = "تلميح ٣ · خطوة على الطريق";
+        text = 'الخطوة العملية: المطلوب إن برنامجك يطبع بالظبط:\n' + expected + '\nاستخدم print مع نفس النص أو القيمة دي، وقارن الناتج بعد التشغيل.';
+      }
+    } else {
+      showToast("وصلت لآخر تلميح. لو لسه محتاج مساعدة تقدر تشوف الحل النموذجي بعد ما تجرّب.");
+      return;
+    }
+
+    currentHintIndex++;
+    challengeHintsUsed++;
+
+    const heading = hintBox.querySelector(".inline-code-hint-heading small");
+    if (heading) heading.textContent = label;
+
+    hintCode.textContent = text;
     hintBox.hidden = false;
     hintBox.classList.remove("hint-reveal");
     void hintBox.offsetWidth;
@@ -3226,21 +3344,16 @@ html[data-theme="light"] .bottom-action {
   function showPythonSolution() {
     if (!currentChallenge) return;
 
-    const hintSolutions = Array.isArray(currentChallenge.hints)
-      ? currentChallenge.hints
-      : currentChallenge.hint
-        ? [currentChallenge.hint]
-        : [];
+    if (challengeAttempts < 1) {
+      addBubble(
+        "cody",
+        "الحل النموذجي بيتفتح بعد ما تجرّب الأول. اكتب أي محاولة في المحرر وشغّلها مرة واحدة على الأقل، وبعدها هوريك الحل."
+      );
+      showToast("جرّب تحل الأول: شغّل كودك مرة على الأقل قبل عرض الحل.");
+      return;
+    }
 
-    const solution =
-      currentChallenge.solution ||
-      currentChallenge.expectedCode ||
-      currentChallenge.answerCode ||
-      currentChallenge.solutionCode ||
-      hintSolutions.find(value =>
-        typeof value === "string" && value.trim()
-      ) ||
-      "";
+    const solution = challengeSolutionCode();
 
     if (!solution) {
       showToast("الحل النموذجي غير متاح لهذا التحدي.");
@@ -3291,6 +3404,8 @@ html[data-theme="light"] .bottom-action {
       runButton.innerHTML = '<i class="ri-loader-4-line"></i> جاري التشغيل...';
     }
 
+    challengeAttempts++;
+    lastRunOutcome = "started";
     output.hidden = false;
     output.textContent = "جارٍ تجميع وتشغيل Python...";
     output.classList.remove("output-error", "output-success");
@@ -3309,6 +3424,7 @@ html[data-theme="light"] .bottom-action {
 
         output.textContent = diagnostics || "لم ينجح تشغيل البرنامج. راجع الكود وحاول مرة أخرى.";
         output.classList.add("output-error");
+        lastRunOutcome = "error";
         return;
       }
 
@@ -3316,12 +3432,14 @@ html[data-theme="light"] .bottom-action {
       output.textContent = programOutput || "تم تشغيل الكود بنجاح، لكن لم تظهر مخرجات.";
       output.classList.add("output-success");
       output.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      lastRunOutcome = "ran";
 
       await checkChallengeResult(programOutput, code);
     } catch (error) {
       console.error("Python execution failed:", error);
       output.textContent = error?.message || "تعذر تشغيل Python حاليًا.";
       output.classList.add("output-error");
+      lastRunOutcome = "service";
     } finally {
       if (runButton) {
         runButton.disabled = false;
@@ -3352,6 +3470,7 @@ html[data-theme="light"] .bottom-action {
           "cody",
           renderLessonMarkup(currentChallenge.successMsg || "ممتاز! شغّلت المثال وفهمت ناتجه.")
         );
+        addBubble("cody", codyHintsSummary());
         showBottomAction(true);
       } else {
         addBubble("cody", "شغّل المثال مرة أخرى، وقارن الناتج بما توقعته.");
@@ -3402,6 +3521,7 @@ html[data-theme="light"] .bottom-action {
           "cody",
           "تم التحقق من التحدي على الخادم بنجاح! أحسنت 🎉"
         );
+        addBubble("cody", codyHintsSummary());
         showBottomAction(true);
         return;
       } catch (error) {
@@ -3450,8 +3570,9 @@ html[data-theme="light"] .bottom-action {
             challengeVerifiedOnServer = false;
             addBubble(
               "cody",
-              "ممتاز! الكود اشتغل واجتاز اختبار الدرس على جهازك 🎉 خدمة التحقق السحابي غير متاحة مؤقتًا، لذلك تقدر تكمّلي، وسيُحفظ الإنجاز محليًا فقط من غير مكافأة سحابية لحين عودة التحقق."
+              "ممتاز! الكود اشتغل واجتاز اختبار الدرس على جهازك 🎉 خدمة التحقق السحابي غير متاحة مؤقتًا، لذلك تقدر تكمل، وسيُحفظ الإنجاز محليًا فقط من غير مكافأة سحابية لحين عودة التحقق."
             );
+            addBubble("cody", codyHintsSummary());
             showBottomAction(true);
             showToast("الحل صحيح! يمكنك متابعة الدرس، وسيظل الإنجاز محليًا مؤقتًا.");
             return;
@@ -3512,6 +3633,7 @@ html[data-theme="light"] .bottom-action {
     if (passed) {
       challengeSolved = true;
       addBubble("cody", "ممتاز! اجتزت تحدي الاختبار بنجاح! 🎉");
+      addBubble("cody", codyHintsSummary());
       showBottomAction(true);
     } else {
       addBubble(
