@@ -218,7 +218,7 @@ body[data-course="python"] .cq-inline-cody,body[data-course="java"] .cq-inline-c
 body[data-course="python"] .cq-inline-cody .cody-character,body[data-course="java"] .cq-inline-cody .cody-character{transform:scale(.39);transform-origin:top right;animation:cqCodyBob 2.4s ease-in-out infinite}
 
 body[data-course="python"] .lesson-link.locked,
-body[data-course="java"] .lesson-item.locked{opacity:.42;filter:saturate(.55);cursor:not-allowed;border-style:dashed}
+body[data-course="java"] .lesson-item.locked{opacity:.8;filter:saturate(.7);cursor:not-allowed;border-style:dashed}
 body[data-course="java"] .lesson-item{display:flex;align-items:center;width:100%;text-align:start}
 body[data-course="java"] .lesson-item.active{padding-inline-end:48px}
 @media(min-width:901px){body[data-course="python"] .sidebar,body[data-course="java"] .sidebar{position:sticky;top:0;max-height:100dvh;overflow:auto}}
@@ -233,11 +233,11 @@ body[data-course="python"] .lesson-link.active>i{border-color:#36bfe5;color:#061
 body[data-course="java"] #lessonList{position:relative;display:flex;flex-direction:column;gap:13px}
 body[data-course="java"] .chapter-group{position:relative;padding-inline-start:9px}
 body[data-course="java"] .chapter-group:before{content:"";position:absolute;inset-block:35px 8px;inset-inline-start:19px;width:3px;border-radius:4px;background:linear-gradient(180deg,#36bfe566,#7955e855,#43c99a44)}
-body[data-course="java"] .lesson-item{z-index:1;position:relative;min-height:47px;margin:5px 0;padding:8px 12px 8px 40px;border:1px solid transparent;border-radius:14px;background:#ffffff04}
+body[data-course="java"] .lesson-item{z-index:1;position:relative;min-height:47px;margin:5px 0;padding:8px 40px 8px 12px;padding-inline:40px 12px;border:1px solid transparent;border-radius:14px;background:#ffffff04}
 body[data-course="java"] .lesson-item:before{content:"";position:absolute;inset-inline-start:3px;top:50%;width:21px;height:21px;border:2px solid #647895;border-radius:50%;background:#111c33;transform:translateY(-50%)}
 body[data-course="java"] .lesson-item.completed:before{border-color:#43c99a;background:#43c99a;box-shadow:inset 0 0 0 5px #111c33}
 body[data-course="java"] .lesson-item.active:before{border-color:#36bfe5;background:#36bfe5;box-shadow:0 0 13px #36bfe566}
-body[data-course="java"] .lesson-item.locked{opacity:.43}
+body[data-course="java"] .lesson-item.locked{opacity:.8;color:#8fa3c4}
 
 
 /* Interactive Cody lesson coach */
