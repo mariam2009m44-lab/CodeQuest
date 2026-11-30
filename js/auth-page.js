@@ -81,6 +81,7 @@ if (!form) {
     "lang-intro.html",
     "parent.html",
     "achievements.html",
+    "competitions.html",
     "course-path.html",
     "learning.html",
     "instructor-portal.html",

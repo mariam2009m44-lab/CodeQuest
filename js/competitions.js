@@ -1,0 +1,49 @@
+// Learner page for suggested competitions. Matching uses the learner's own completed lessons per track, never age.
+import { requireUser, getLessonProgress } from "./auth.js";
+import { academyWorker } from "./academy-api.js";
+const TRACKS = { python: "Python", javascript: "JavaScript", cpp: "C++", java: "Java", web: "ويب" };
+const LEVELS = { beginner: "مبتدئ", basic: "أساسي", intermediate: "متوسط" };
+const PHASE = { open: "مفتوحة الآن", soon: "تفتح قريبًا", closed: "انتهت" };
+const listEl = document.getElementById("list");
+let items = [], done = null, filter = "all";
+function el(tag, cls, text) { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
+function missing(c) { return c.requires.filter(r => (done[r.track] || 0) < r.minDone).map(r => ({ track: r.track, need: r.minDone - (done[r.track] || 0) })); }
+function card(c) {
+  const a = el("article", "card" + (c.phase === "closed" ? " closed" : "")), top = el("div", "row");
+  top.append(el("h2", "", c.title), el("span", "badge " + c.phase, PHASE[c.phase]));
+  const when = c.phase === "soon" ? "تفتح في " + c.opensAt + " · آخر موعد " + c.closesAt : (c.phase === "closed" ? "انتهت في " + c.closesAt : "آخر موعد " + c.closesAt);
+  a.append(top, el("p", "meta", c.organizer + " · " + when + " · " + c.tracks.map(t => TRACKS[t]).join("، ") + " · مستوى مقترح: " + LEVELS[c.level]));
+  if (c.summary) a.append(el("p", "sum", c.summary));
+  if (c.ageNote) a.append(el("p", "meta", "الفئة العمرية كما ينشرها المنظم: " + c.ageNote));
+  if (c.phase !== "closed") {
+    const m = done ? missing(c) : null, fit = el("div", "fit");
+    if (!done) { fit.className = "fit"; fit.textContent = "تعذر قراءة تقدمك الآن، راجع شروط المسابقة في صفحتها الرسمية."; }
+    else if (!m.length) { fit.classList.add("ready"); fit.textContent = c.requires.length ? "مناسبة لك: أنجزت الدروس التي تبني عليها هذه المسابقة." : "لا تحتاج دروسًا محددة من المنصة، راجع شروطها في الصفحة الرسمية."; }
+    else {
+      fit.classList.add("wait"); fit.append(document.createTextNode("لسه بدري عليها. تعلّم الأول: "));
+      m.forEach((x, i) => { const l = el("a", "", "أنجز " + x.need + " درس في " + TRACKS[x.track]); l.href = x.track === "web" ? "languages.html" : "course-path.html?lang=" + x.track; if (i) fit.append(document.createTextNode("، ")); fit.append(l); });
+    }
+    a.append(fit);
+    if (c.prepNote) a.append(el("p", "meta", "تحضير: " + c.prepNote));
+  }
+  const o = el("a", "official", "الصفحة الرسمية للمنظم"); o.href = c.sourceUrl; o.target = "_blank"; o.rel = "noopener noreferrer"; a.append(o);
+  return a;
+}
+function render() {
+  const shown = items.filter(c => filter === "all" || c.phase === filter);
+  if (done) shown.sort((x, y) => (x.phase === "closed") - (y.phase === "closed") || (missing(x).length > 0) - (missing(y).length > 0));
+  listEl.replaceChildren(...(shown.length ? shown.map(card) : [el("p", "empty", items.length ? "لا توجد مسابقات في هذا التصنيف." : "لا توجد مسابقات معتمدة حاليًا. نضيف المسابقات بعد مراجعتها، فعُد قريبًا.")]));
+}
+document.querySelectorAll(".chip").forEach(b => b.addEventListener("click", () => { filter = b.dataset.f; document.querySelectorAll(".chip").forEach(x => x.setAttribute("aria-pressed", String(x === b))); render(); }));
+(async () => {
+  let user; try { user = await requireUser(); } catch { return; }
+  const r = await academyWorker(user, "competitions/list", {});
+  if (!r.ok) { listEl.replaceChildren(el("p", "status", r.unreachable ? "تعذر الوصول للخادم. جرّب مرة أخرى بعد قليل." : "المسابقات غير متاحة الآن. جرّب لاحقًا.")); return; }
+  items = r.data.items || [];
+  try {
+    const counts = {};
+    await Promise.all(["python", "javascript", "cpp", "java"].map(async l => { counts[l] = (await getLessonProgress(l)).length; }));
+    done = counts;
+  } catch { done = null; }
+  render();
+})();
