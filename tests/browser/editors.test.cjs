@@ -57,6 +57,13 @@ test('playground runs actual JavaScript in worker, reports errors, saves and iso
  await page.waitForFunction(()=>sessionStorage.getItem('playgroundOwnerUid')==='test-b');
  assert.ok(!(await page.evaluate(()=>document.querySelector('.CodeMirror').CodeMirror.getValue())).includes('saved draft'));
 });
+test('studio real code runner prints output and blocks parent data access',async t=>{
+ const{page}=await newPage(t);await page.goto(`${origin}/studio.html`);
+ await page.fill('#codeInput','console.log("مرحباً يا كودي")');await page.click('#runCodeBtn');await page.waitForFunction(()=>document.getElementById('consoleOutput').textContent.includes('مرحباً يا كودي'));
+ await page.fill('#codeInput','console.log(parent.localStorage.length)');await page.click('#runCodeBtn');await page.waitForFunction(()=>document.getElementById('consoleOutput').textContent.includes('Error'));
+ assert.match(await page.locator('#consoleOutput').textContent(),/Error/);
+});
+
 test('playground: failed cloud save keeps account recovery draft across a new tab session',async t=>{
  const {page}=await newPage(t);await page.goto(`${origin}/playground.html`);await page.waitForFunction(()=>document.querySelector('.CodeMirror')?.CodeMirror);await page.evaluate(()=>{window.failSave=true;document.querySelector('.CodeMirror').CodeMirror.setValue('console.log("offline recovery")')});await page.click('#saveBtn');await page.waitForFunction(()=>document.getElementById('saveStatus').textContent.includes('تعذّر'));assert.equal(await page.locator('#saveStatus .status-dot').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(251, 113, 133)');await page.locator('#saveStatus').scrollIntoViewIfNeeded();await page.screenshot({path:require('node:path').join(artifactDir, 'editor-save-failure.png')});assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('codequest_playground_draft_test-a')).code),'console.log("offline recovery")');await page.evaluate(()=>{sessionStorage.clear();sessionStorage.setItem('testUid','test-a')});await page.reload();await page.waitForFunction(()=>document.querySelector('.CodeMirror')?.CodeMirror?.getValue().includes('offline recovery'));assert.match(await page.locator('#saveStatus').textContent(),/استرجاع|تعديلات|مزامنة/);
 });
