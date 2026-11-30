@@ -343,6 +343,7 @@
       color: #DDD6FE;
       font-size: 13px;
       line-height: 1.9;
+      white-space: pre-line;
     }
 
     [hidden] {
@@ -806,7 +807,7 @@ html[data-theme="light"] .xp-pill { color: #805B00; }
             <p id="lessonTask"></p>
 
             <button class="btn btn-purple" id="showHint" type="button" style="margin-top:14px">
-              إظهار التلميح
+              تلميح كودي (١ من ٣)
             </button>
 
             <div class="hint-box" id="lessonHint" hidden></div>
@@ -1748,6 +1749,8 @@ html[data-theme="light"] .xp-pill { color: #805B00; }
       if (!lesson) return;
 
       currentLessonId = lesson.id;
+      javaHintUsed = 0;
+      javaLastCheck = null;
       challengeVerified = false;
       challengeVerifiedOnServer = false;
       quizVerifiedOnServer = false;
@@ -1755,7 +1758,7 @@ html[data-theme="light"] .xp-pill { color: #805B00; }
       const hint = document.getElementById("lessonHint");
       if (hint) hint.hidden = true;
       const hintButton = document.getElementById("showHint");
-      if (hintButton) hintButton.textContent = "إظهار التلميح";
+      if (hintButton) hintButton.textContent = "تلميح كودي (١ من ٣)";
 
       const lessonIndex = allLessons.findIndex(item => item.id === lesson.id);
       const chapter = CURRICULUM.find(item => item.lessons.some(entry => entry.id === lesson.id));
@@ -1765,7 +1768,7 @@ html[data-theme="light"] .xp-pill { color: #805B00; }
         "lessonExplanation": lesson.explanation,
         "lessonExample": lesson.example,
         "lessonTask": lesson.task,
-        "lessonHint": lesson.hint,
+        "lessonHint": "اضغط «تلميح كودي» لو محتاج مساعدة خطوة بخطوة.",
         "lessonChapter": chapter?.title || "مسار Java"
       };
 
@@ -1813,6 +1816,44 @@ html[data-theme="light"] .xp-pill { color: #805B00; }
         .map(line => line.trim())
         .join("\n")
         .trim();
+    }
+
+    let javaHintUsed = 0;
+    let javaLastCheck = null;
+
+    function javaHintsSummary() {
+      if (javaHintUsed === 0) return "حليتها من غير ولا تلميح، ممتاز! 🌟";
+      if (javaHintUsed === 1) return "حليتها بتلميح واحد بس، برافو عليك! 🌟";
+      if (javaHintUsed === 2) return "حليتها بتلميحين. المهم إنك وصلت للحل بنفسك في الآخر.";
+      return "حليتها بعد " + javaHintUsed + " تلميحات. مع التكرار هتحتاج تلميحات أقل.";
+    }
+
+    function javaNudge(lesson) {
+      const code = getEditorCode().trim();
+      const starter = String(lesson.starter || "").trim();
+      const expected = String(EXPECTED_OUTPUTS[lesson.id] || "").trim();
+      if (!code || code === starter) {
+        return "ابدأ بنفسك الأول: عدّل الكود ولو سطر واحد واضغط «تحقق من الحل»، حتى لو مش متأكد منه.";
+      }
+      if (javaLastCheck === "error") {
+        return "فيه خطأ في التشغيل أو التحقق. اقرأ أول رسالة خطأ بهدوء، صلّحها بس، وجرّب تاني.";
+      }
+      if (javaLastCheck === "wrong" && expected) {
+        return "كودك بيشتغل بس الناتج مش هو المطلوب. قارن ناتجك بالمطلوب حرف بحرف. المطلوب بالظبط: «" + expected + "».";
+      }
+      return "راجع المطلوب في المهمة فوق وتأكد إن كل جزء موجود في كودك، وبعدين اضغط «تحقق من الحل».";
+    }
+
+    function javaPartial(lesson) {
+      const lines = String(lesson.example || "")
+        .split("\n")
+        .map(line => line.replace(/\s+$/, ""))
+        .filter(line => line.trim() && !line.trim().startsWith("//"));
+      if (lines.length) {
+        const shown = Math.max(1, Math.ceil(lines.length / 2));
+        return "خطوة على الطريق، والباقي عليك:\n" + lines.slice(0, shown).join("\n") + "\n// ... كمّل من هنا بنفسك";
+      }
+      return "";
     }
 
     async function checkChallenge() {
@@ -1873,6 +1914,7 @@ html[data-theme="light"] .xp-pill { color: #805B00; }
               fallback.status
             ].filter(Boolean).join("\n");
             setOutput(diagnostic || "تعذر تشغيل برنامج Java.", "error");
+            javaLastCheck = "error";
             return;
           }
 
@@ -1891,7 +1933,8 @@ html[data-theme="light"] .xp-pill { color: #805B00; }
           const actualOutput = normalizeProgramOutput(fallback.stdout);
           const expectedOutput = normalizeProgramOutput(EXPECTED_OUTPUTS[lesson.id]);
           if (actualOutput !== expectedOutput) {
-            setOutput(
+            javaLastCheck = "wrong";
+          setOutput(
               "الناتج غير مطابق للمطلوب.\n\nالناتج الحالي:\n" +
               (actualOutput || "(لا يوجد ناتج)") +
               "\n\nالناتج المتوقع:\n" + expectedOutput,
@@ -1920,6 +1963,7 @@ html[data-theme="light"] .xp-pill { color: #805B00; }
             actual + expected,
             "error"
           );
+          javaLastCheck = "error";
           return;
         }
 
@@ -1933,9 +1977,11 @@ html[data-theme="light"] .xp-pill { color: #805B00; }
           (challengeVerifiedOnServer
             ? "ممتاز! تم التحقق من الحل على الخادم بنجاح."
             : "تم تشغيل الكود، لكن لم يتم اعتماد نجاح التحدي من خادم Firebase.") +
-          "\n\nالناتج:\n" + (output || "(لا يوجد ناتج)"),
+          "\n\nالناتج:\n" + (output || "(لا يوجد ناتج)") +
+          "\n\n" + javaHintsSummary(),
           challengeVerifiedOnServer ? "success" : "info"
         );
+        javaLastCheck = "ok";
         showNotice(
           !challengeVerifiedOnServer
             ? "التشغيل والتحقق من الحل نجحا. يمكنك متابعة المنهج، لكن XP والنجوم ينتظران التحقق الخادمي."
@@ -2190,13 +2236,34 @@ html[data-theme="light"] .xp-pill { color: #805B00; }
       document.getElementById("showHint")
         ?.addEventListener("click", () => {
           const hint = document.getElementById("lessonHint");
-          if (!hint) return;
+          const lesson = findLesson(currentLessonId);
+          if (!hint || !lesson) return;
 
-          hint.hidden = !hint.hidden;
+          javaHintUsed++;
+          let label = "";
+          let text = "";
+
+          if (javaHintUsed === 1) {
+            label = "تلميح ١ · دفعة بسيطة";
+            text = javaNudge(lesson);
+          } else if (javaHintUsed === 2) {
+            label = "تلميح ٢ · الفكرة";
+            text = String(lesson.hint || javaNudge(lesson));
+          } else if (javaHintUsed === 3) {
+            label = "تلميح ٣ · خطوة على الطريق";
+            text = javaPartial(lesson) || "راجع المثال في الدرس وكمّل من عنده بنفسك.";
+          } else {
+            javaHintUsed = 3;
+            label = "";
+            text = "وصلت لآخر تلميح. راجع المثال وجرّب تاني بنفسك.";
+          }
+
+          hint.textContent = label ? label + "\n" + text : text;
+          hint.hidden = false;
 
           const button = document.getElementById("showHint");
           if (button) {
-            button.textContent = hint.hidden ? "إظهار التلميح" : "إخفاء التلميح";
+            button.textContent = javaHintUsed >= 3 ? "التلميحات" : "تلميح كودي (" + (javaHintUsed + 1) + " من ٣)";
           }
         });
 
