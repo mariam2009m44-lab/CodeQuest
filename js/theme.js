@@ -129,8 +129,15 @@
     return saveMotion(nextMotion);
   }
 
+  // A page can pin its theme with <html data-theme-lock="light|dark">;
+  // locked pages ignore the saved preference and stay on their design.
+  function getLockedTheme() {
+    const locked = root.dataset.themeLock;
+    return locked === "light" || locked === "dark" ? locked : null;
+  }
+
   function applySavedPreferences() {
-    applyTheme(getSavedTheme());
+    applyTheme(getLockedTheme() || getSavedTheme());
     applyMotion(getSavedMotion());
   }
 
@@ -164,7 +171,7 @@
 
   // مزامنة الإعدادات بين تبويبات المتصفح.
   window.addEventListener("storage", function (event) {
-    if (event.key === THEME_KEY) {
+    if (event.key === THEME_KEY && !getLockedTheme()) {
       applyTheme(
         event.newValue === "light" ? "light" : "dark"
       );
