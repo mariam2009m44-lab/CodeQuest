@@ -1,18 +1,33 @@
 {
   "name": "CodeQuest - رحلة الكود",
   "short_name": "CodeQuest",
-  "description": "منصة تعليم البرمجة التفاعلية للأطفال",
+  "description": "منصة تعليم البرمجة التفاعلية",
+  "lang": "ar",
+  "dir": "rtl",
   "start_url": "./index.html",
+  "scope": "./",
   "display": "standalone",
-  "background_color": "#050B1F",
-  "theme_color": "#00D9FF",
   "orientation": "portrait",
+  "background_color": "#050B1F",
+  "theme_color": "#080B18",
   "icons": [
     {
-      "src": "https://cdn-icons-png.flaticon.com/512/2721/2721297.png",
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-512.png",
       "sizes": "512x512",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     }
   ]
 }
