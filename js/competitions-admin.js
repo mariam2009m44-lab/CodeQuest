@@ -4,10 +4,10 @@ import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.8.1/fi
 import { academyWorker } from "./academy-api.js";
 const root = document.getElementById("cmpAdmin");
 const TRACKS = { python: "Python", javascript: "JavaScript", cpp: "C++", java: "Java", web: "ويب" };
-const LEVELS = { beginner: "مبتدئ", basic: "أساسي", intermediate: "متوسط" };
+const LEVELS = { all: "كل المستويات", beginner: "مبتدئ", basic: "أساسي", intermediate: "متوسط" };
 const PHASE = { open: "مفتوحة الآن", soon: "تفتح قريبًا", closed: "انتهت" };
 const STATUS = { draft: "مسودة", approved: "معتمدة", archived: "مؤرشفة" };
-const REASONS = { invalid: "راجع العنوان والجهة والرابط.", invalid_tracks: "اختر مسارًا واحدًا على الأقل.", invalid_level: "اختر المستوى.", invalid_requires: "راجع شروط الدروس المنجزة.", invalid_date: "راجع التواريخ (آخر موعد مطلوب).", verified_required: "تاريخ آخر تحقق من الصفحة الرسمية مطلوب ولا يكون في المستقبل.", no_contact_details: "لا تضع أرقام هواتف أو بريدًا في النص.", limit: "وصلت للحد الأقصى." };
+const REASONS = { invalid: "راجع العنوان والجهة والرابط.", invalid_tracks: "اختر مسارًا واحدًا على الأقل.", invalid_level: "اختر المستوى.", invalid_requires: "راجع شروط الدروس المنجزة.", invalid_flags: "راجع حقلي الرسوم والاعتماد.", invalid_date: "راجع التواريخ (آخر موعد مطلوب).", verified_required: "تاريخ آخر تحقق من الصفحة الرسمية مطلوب ولا يكون في المستقبل.", no_contact_details: "لا تضع أرقام هواتف أو بريدًا في النص.", limit: "وصلت للحد الأقصى." };
 let user = null;
 function el(tag, cls, text) { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
 function field(label, input) { const l = el("label", "cmp-field"); l.append(el("span", "", label), input); return l; }
@@ -18,7 +18,7 @@ const list = el("div", "cmp-list"), srcList = el("div", "cmp-list");
 const form = el("form", "cmp-form");
 const fTitle = input("text", "title", "عنوان المسابقة"), fOrg = input("text", "organizer", "الجهة المنظمة"), fUrl = input("url", "sourceUrl", "https://…");
 const fSum = el("textarea"); fSum.name = "summary"; fSum.rows = 3; fSum.maxLength = 600;
-const fLevel = select("level", LEVELS, "المستوى المقترح"), fOpen = input("date", "opensAt"), fClose = input("date", "closesAt"), fVer = input("date", "verifiedAt");
+const fLevel = select("level", LEVELS, "المستوى المقترح"), fOpen = input("date", "opensAt"), fClose = input("date", "closesAt"), fVer = input("date", "verifiedAt"), fCost = select("cost", { unknown: "الرسوم غير مؤكدة", free: "مجانية (مكتوب في صفحة المنظم)", paid: "برسوم" }), fEnd = select("endorsement", { unconfirmed: "اعتماد الوزارة غير مؤكد", ministry: "معتمدة من الوزارة (مكتوب في مصدر رسمي)", other: "معتمدة من جهة أخرى" }), fEndNote = input("text", "endorsementNote", "من اعتمدها وأين ذُكر (اختياري)");
 const fPrep = input("text", "prepNote", "نصيحة تحضير قصيرة (اختياري)"), fAge = input("text", "ageNote", "ملاحظة عن الفئة العمرية كما ينشرها المنظم (اختياري)");
 const trackBox = el("div", "cmp-tracks"), reqBox = el("div", "cmp-tracks"), tChecks = {}, rInputs = {};
 for (const [k, v] of Object.entries(TRACKS)) {
@@ -29,12 +29,12 @@ let editId = "";
 const submit = el("button", "cmp-btn", "حفظ كمسودة"); submit.type = "submit";
 const cancel = el("button", "cmp-btn cmp-ghost", "إلغاء التعديل"); cancel.type = "button"; cancel.hidden = true;
 form.append(field("العنوان", fTitle), field("الجهة المنظمة", fOrg), field("رابط الصفحة الرسمية (https)", fUrl), field("وصف قصير", fSum),
-  el("p", "cmp-hint", "المسارات"), trackBox, field("المستوى المقترح", fLevel), field("تفتح في (اختياري)", fOpen), field("آخر موعد", fClose), field("تاريخ آخر تحقق من الصفحة الرسمية (مطلوب)", fVer),
+  el("p", "cmp-hint", "المسارات"), trackBox, field("المستوى المقترح", fLevel), field("تفتح في (اختياري)", fOpen), field("آخر موعد", fClose), field("تاريخ آخر تحقق من الصفحة الرسمية (مطلوب)", fVer), field("الرسوم", fCost), field("الاعتماد", fEnd), field("ملاحظة الاعتماد", fEndNote),
   el("p", "cmp-hint", "الدروس المنجزة التي تُبنى عليها المطابقة (اتركها فارغة لو مفيش شرط)"), reqBox, field("نصيحة تحضير", fPrep), field("الفئة العمرية (نص المنظم)", fAge), submit, cancel);
 function resetForm() { form.reset(); editId = ""; submit.textContent = "حفظ كمسودة"; cancel.hidden = true; }
 cancel.addEventListener("click", resetForm);
 function body() {
-  return { id: editId || undefined, title: fTitle.value, organizer: fOrg.value, sourceUrl: fUrl.value, summary: fSum.value, level: fLevel.value, opensAt: fOpen.value, closesAt: fClose.value, verifiedAt: fVer.value, prepNote: fPrep.value, ageNote: fAge.value,
+  return { id: editId || undefined, title: fTitle.value, organizer: fOrg.value, sourceUrl: fUrl.value, summary: fSum.value, level: fLevel.value, opensAt: fOpen.value, closesAt: fClose.value, verifiedAt: fVer.value, cost: fCost.value, endorsement: fEnd.value, endorsementNote: fEndNote.value, prepNote: fPrep.value, ageNote: fAge.value,
     tracks: Object.keys(TRACKS).filter(k => tChecks[k].checked), requires: Object.keys(TRACKS).filter(k => Number(rInputs[k].value) > 0).map(k => ({ track: k, minDone: Number(rInputs[k].value) })) };
 }
 async function call(path, b) {
@@ -44,7 +44,7 @@ async function call(path, b) {
 }
 form.addEventListener("submit", async e => { e.preventDefault(); const d = await call("admin/competitions/save", body()); if (d) { msg.textContent = "تم الحفظ. الإدخال لا يظهر للمتعلمين إلا بعد اعتماده."; resetForm(); load(); } });
 function edit(c) {
-  editId = c.id; fTitle.value = c.title; fOrg.value = c.organizer; fUrl.value = c.sourceUrl; fSum.value = c.summary || ""; fLevel.value = c.level; fOpen.value = c.opensAt || ""; fClose.value = c.closesAt; fVer.value = c.verifiedAt || ""; fPrep.value = c.prepNote || ""; fAge.value = c.ageNote || "";
+  editId = c.id; fTitle.value = c.title; fOrg.value = c.organizer; fUrl.value = c.sourceUrl; fSum.value = c.summary || ""; fLevel.value = c.level; fOpen.value = c.opensAt || ""; fClose.value = c.closesAt; fVer.value = c.verifiedAt || ""; fCost.value = c.cost || "unknown"; fEnd.value = c.endorsement || "unconfirmed"; fEndNote.value = c.endorsementNote || ""; fPrep.value = c.prepNote || ""; fAge.value = c.ageNote || "";
   for (const k of Object.keys(TRACKS)) { tChecks[k].checked = c.tracks.includes(k); const r = c.requires.find(x => x.track === k); rInputs[k].value = r ? r.minDone : ""; }
   submit.textContent = "حفظ التعديل"; cancel.hidden = false; form.scrollIntoView({ block: "center" });
 }
@@ -71,6 +71,14 @@ function srcRow(s) {
   del.addEventListener("click", async () => { if (confirm("حذف هذا المصدر؟") && await call("admin/competitions/source-delete", { id: s.id })) { msg.textContent = "تم حذف المصدر."; load(); } });
   acts.append(del); r.append(top, a, el("p", "cmp-meta", res), acts); return r;
 }
+const imp = el("button", "cmp-btn cmp-ghost", "استيراد المسابقات الموثقة كمسودات"); imp.type = "button";
+imp.addEventListener("click", async () => {
+  let seed; try { seed = await (await fetch("data/competitions-verified.json", { cache: "no-store" })).json(); } catch { msg.textContent = "تعذر قراءة ملف المسابقات الموثقة."; return; }
+  const have = await call("admin/competitions"); if (!have) return;
+  const known = new Set(have.items.map(c => c.sourceUrl)); let added = 0;
+  for (const it of seed.items || []) { if (known.has(it.sourceUrl)) continue; if (await call("admin/competitions/save", it)) added++; }
+  msg.textContent = added ? "تمت إضافة " + added + " كمسودة. راجع المصدر وتاريخ التحقق ثم اعتمد." : "لا توجد مسابقات موثقة جديدة للاستيراد."; load();
+});
 const sForm = el("form", "cmp-form cmp-src"), sName = input("text", "name", "اسم الجهة"), sUrl = input("url", "url", "https://صفحة-المسابقات");
 const sBtn = el("button", "cmp-btn", "إضافة مصدر"); sBtn.type = "submit"; sForm.append(field("اسم المصدر", sName), field("رابط صفحة المسابقات (https)", sUrl), sBtn);
 sForm.addEventListener("submit", async e => { e.preventDefault(); if (await call("admin/competitions/source", { name: sName.value, url: sUrl.value })) { sForm.reset(); msg.textContent = "تمت إضافة المصدر. الفحص الآلي لم يُفعَّل بعد، وأي اقتراح سيصل كمسودة تحتاج موافقة."; load(); } });
@@ -80,6 +88,6 @@ async function load() {
   srcList.replaceChildren(...(d.sources.length ? d.sources.map(srcRow) : [el("p", "cmp-meta", "لا توجد مصادر مضافة.")]));
 }
 if (root) {
-  root.append(msg, el("h3", "", "إضافة أو تعديل مسابقة"), form, el("h3", "", "المسابقات"), list, el("h3", "", "مصادر المتابعة"), el("p", "cmp-meta", "صفحات رسمية للمنظمين تُضاف من هنا. أي اقتراح مستخرج يظهر كمسودة ولا يُنشر ولا يُرسل لأحد قبل الموافقة."), srcList, sForm);
+  root.append(msg, el("h3", "", "مسابقات موثقة من صفحات المنظمين"), el("p", "cmp-meta", "تُضاف كمسودات بمصدرها وتاريخ التحقق، ولا تظهر للمتعلمين قبل الاعتماد."), imp, el("h3", "", "إضافة أو تعديل مسابقة"), form, el("h3", "", "المسابقات"), list, el("h3", "", "مصادر المتابعة"), el("p", "cmp-meta", "صفحات رسمية للمنظمين تُضاف من هنا. أي اقتراح مستخرج يظهر كمسودة ولا يُنشر ولا يُرسل لأحد قبل الموافقة."), srcList, sForm);
   onAuthStateChanged(auth, u => { user = u; if (u) load(); });
 }

@@ -13,6 +13,11 @@ test("validation: https only, dates, tracks, no contact details", () => {
   assert.equal(C.validateContest({ ...good(), closesAt: "2026-02-31" }).ok, false);
   assert.equal(C.validateContest({ ...good(), opensAt: day(30) }).ok, false);
   assert.equal(C.validateContest({ ...good(), tracks: ["rust"] }).ok, false);
+  assert.equal(C.validateContest({ ...good(), cost: "cheap" }).ok, false);
+  assert.equal(C.validateContest({ ...good(), endorsement: "maybe" }).ok, false);
+  assert.equal(C.validateContest({ ...good(), level: "all" }).ok, true);
+  assert.equal(C.validateContest(good()).value.cost, "unknown", "cost defaults to unknown, never free");
+  assert.equal(C.validateContest(good()).value.endorsement, "unconfirmed", "endorsement defaults to unconfirmed");
   assert.equal(C.validateContest({ ...good(), verifiedAt: "" }).ok, false, "verification date required");
   assert.equal(C.validateContest({ ...good(), verifiedAt: day(3) }).ok, false, "future verification date rejected");
   assert.equal(C.validateContest({ ...good(), sourceUrl: "" }).ok, false, "official source required");
@@ -61,4 +66,10 @@ test("edit keeps status; sources are admin-only https, listed and deletable", as
   assert.equal((await c("admin/competitions", "tokE")).data.sources.length, 1);
   assert.equal((await c("admin/competitions/source-delete", "tokE", { id: r.data.id })).status, 200);
   assert.equal((await c("admin/competitions", "tokE")).data.sources.length, 0);
+});
+test("verified seed file: every entry validates (official https source, verified date, valid dates)", async () => {
+  const { readFileSync } = await import("node:fs");
+  const seed = JSON.parse(readFileSync(new URL("../../data/competitions-verified.json", import.meta.url), "utf8"));
+  assert.ok(seed.items.length >= 1);
+  for (const it of seed.items) { const v = C.validateContest(it); assert.equal(v.ok, true, it.title + " " + v.reason); assert.ok(it.sourceUrl.startsWith("https://")); }
 });

@@ -1,0 +1,26 @@
+{
+  "note": "Entries here were read from the organizer's own official page on the verifiedAt date. They are imported as DRAFTS and only appear to learners after the admin approves them.",
+  "items": [
+    {
+      "title": "الأسبوع العربي للبرمجة 2026 (الدورة السادسة)",
+      "organizer": "الألكسو (المنظمة العربية للتربية والثقافة والعلوم)",
+      "summary": "مسابقة مشاريع برمجة وذكاء اصطناعي بعنوان «الذكاء الاصطناعي في خدمة السياحة العربية». التدريب عن بعد خلال نوفمبر 2026، والافتتاح الرسمي أوائل ديسمبر 2026، وآخر موعد لتسليم المشاريع 13 يناير 2027، وإعلان النتائج فبراير 2027.",
+      "sourceUrl": "https://n.alecso.org/en/n/682-alecso-announces-the-launch-of-the-6th-edition-of-arab-code-week-under-the-theme",
+      "tracks": [
+        "python",
+        "javascript",
+        "web"
+      ],
+      "level": "beginner",
+      "requires": [],
+      "opensAt": "",
+      "closesAt": "2027-01-13",
+      "verifiedAt": "2026-11-30",
+      "prepNote": "المسابقة قائمة على مشروع، فجرّب فكرة صغيرة بما تعلمته. تفاصيل التسجيل تُعلن على موقع المسابقة الرسمي.",
+      "ageNote": "موقع المسابقة الرسمي ذكر للدورة السابقة (2025) الأعمار من 6 إلى 18 سنة. راجع شروط هذه الدورة.",
+      "cost": "unknown",
+      "endorsement": "unconfirmed",
+      "endorsementNote": "صفحة الألكسو لا تذكر الرسوم ولا اعتماد وزارة التعليم المصرية."
+    }
+  ]
+}

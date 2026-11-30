@@ -2,17 +2,19 @@
 import { requireUser, getLessonProgress } from "./auth.js";
 import { academyWorker } from "./academy-api.js";
 const TRACKS = { python: "Python", javascript: "JavaScript", cpp: "C++", java: "Java", web: "ويب" };
-const LEVELS = { beginner: "مبتدئ", basic: "أساسي", intermediate: "متوسط" };
+const LEVELS = { all: "كل المستويات", beginner: "مبتدئ", basic: "أساسي", intermediate: "متوسط" };
 const PHASE = { open: "مفتوحة الآن", soon: "تفتح قريبًا", closed: "انتهت" };
 const listEl = document.getElementById("list");
 let items = [], done = null, filter = "all";
+const FILTERS = { all: () => true, open: c => c.phase === "open", soon: c => c.phase === "soon", closed: c => c.phase === "closed", free: c => c.cost === "free", ministry: c => c.endorsement === "ministry" };
 function el(tag, cls, text) { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
 function missing(c) { return c.requires.filter(r => (done[r.track] || 0) < r.minDone).map(r => ({ track: r.track, need: r.minDone - (done[r.track] || 0) })); }
 function card(c) {
   const a = el("article", "card" + (c.phase === "closed" ? " closed" : "")), top = el("div", "row");
   top.append(el("h2", "", c.title), el("span", "badge " + c.phase, PHASE[c.phase]));
   const when = c.phase === "soon" ? "تفتح في " + c.opensAt + " · آخر موعد " + c.closesAt : (c.phase === "closed" ? "انتهت في " + c.closesAt : "آخر موعد " + c.closesAt);
-  a.append(top, el("p", "meta", c.organizer + " · " + when + " · " + c.tracks.map(t => TRACKS[t]).join("، ") + " · مستوى مقترح: " + LEVELS[c.level]));
+  const tags = el("p", "meta"); tags.append(el("span", "badge " + (c.cost === "free" ? "open" : ""), c.cost === "free" ? "مجانية حسب المنظم" : c.cost === "paid" ? "برسوم" : "الرسوم غير مؤكدة"), document.createTextNode(" "), el("span", "badge " + (c.endorsement === "ministry" ? "open" : ""), c.endorsement === "ministry" ? "معتمدة من الوزارة" : c.endorsement === "other" ? "معتمدة من جهة أخرى" : "اعتماد الوزارة غير مؤكد")); if (c.endorsementNote) tags.append(document.createTextNode(" " + c.endorsementNote));
+  a.append(top, tags, el("p", "meta", c.organizer + " · " + when + " · " + c.tracks.map(t => TRACKS[t]).join("، ") + " · مستوى مقترح: " + LEVELS[c.level]));
   if (c.summary) a.append(el("p", "sum", c.summary));
   if (c.ageNote) a.append(el("p", "meta", "الفئة العمرية كما ينشرها المنظم: " + c.ageNote));
   if (c.phase !== "closed") {
@@ -31,7 +33,7 @@ function card(c) {
   return a;
 }
 function render() {
-  const shown = items.filter(c => filter === "all" || c.phase === filter);
+  const shown = items.filter(FILTERS[filter] || FILTERS.all);
   if (done) shown.sort((x, y) => (x.phase === "closed") - (y.phase === "closed") || (missing(x).length > 0) - (missing(y).length > 0));
   listEl.replaceChildren(...(shown.length ? shown.map(card) : [el("p", "empty", items.length ? "لا توجد مسابقات في هذا التصنيف." : "لا توجد مسابقات معتمدة حاليًا. نضيف المسابقات بعد مراجعتها، فعُد قريبًا.")]));
 }
