@@ -8,7 +8,7 @@
   <script src="./js/pwa.js" defer></script>
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#090d19">
-  <title>لوحة الشرف | CodeQuest</title>
+  <title>تقدمي | CodeQuest</title>
 
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&display=swap" rel="stylesheet">
   <link href="https://cdnjs.cloudflare.com/ajax/libs/remixicon/3.5.0/remixicon.css" rel="stylesheet">
@@ -55,7 +55,7 @@
 
     .leader-row {
       display: grid;
-      grid-template-columns: 44px minmax(0, 1fr) auto;
+      grid-template-columns: minmax(0, 1fr) auto;
       align-items: center;
       gap: 14px;
       padding: 16px 18px;
@@ -113,7 +113,7 @@
       .leader-row {
         gap: 9px;
         padding: 14px 10px;
-        grid-template-columns: 36px minmax(0, 1fr) auto;
+        grid-template-columns: minmax(0, 1fr) auto;
       }
 
       .leader-rank {
@@ -134,8 +134,8 @@
   <main class="leaderboard">
     <header class="leaderboard-header">
       <div>
-        <h1><i class="ri-trophy-fill" aria-hidden="true"></i> لوحة الشرف</h1>
-        <p class="intro">أفضل النتائج المسجلة في Cody Academy.</p>
+        <h1><i class="ri-trophy-fill" aria-hidden="true"></i> تقدمي</h1>
+        <p class="intro">نقاطك أنت فقط. لا يظهر ترتيب ولا أي متعلم آخر.</p>
       </div>
 
       <a href="dashboard.html" class="btn btn-secondary">
@@ -145,7 +145,7 @@
     </header>
 
     <section class="card leaderboard-list" id="leaderboardList">
-      <p class="state-message">جارٍ تحميل لوحة الشرف...</p>
+      <p class="state-message">جارٍ تحميل تقدمك...</p>
     </section>
 
     <p id="leaderboardStatus" class="state-message" role="status" aria-live="polite"></p>
@@ -156,76 +156,51 @@
     import { db } from "./js/firebase-config.js";
 
     import {
-      collection,
-      getDocs,
-      limit,
-      orderBy,
-      query
+      doc,
+      getDoc
     } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
 
     const list = document.getElementById("leaderboardList");
     const status = document.getElementById("leaderboardStatus");
 
-    function makeRow(user, rank) {
+    function makeRow(user) {
       const row = document.createElement("div");
       row.className = "leader-row";
-
-      if (rank <= 3) {
-        row.classList.add(`top-${rank}`);
-      }
-
-      const rankElement = document.createElement("div");
-      rankElement.className = "leader-rank";
-      rankElement.textContent = String(rank);
-      rankElement.setAttribute("aria-label", `المركز ${rank}`);
 
       const nameElement = document.createElement("div");
       nameElement.className = "leader-name";
       nameElement.textContent =
         typeof user.displayName === "string" && user.displayName.trim()
           ? user.displayName.slice(0, 50)
-          : "متعلم";
+          : "تقدمك";
 
       const xpElement = document.createElement("div");
       xpElement.className = "leader-points";
-
       const xp = Number(user.xp);
       xpElement.textContent =
         `${Number.isFinite(xp) && xp >= 0 ? Math.floor(xp) : 0} XP`;
 
-      row.append(rankElement, nameElement, xpElement);
+      row.append(nameElement, xpElement);
       return row;
     }
 
     async function loadLeaderboard() {
-      await requireUser();
+      const user = await requireUser();
 
-      const leaderboardQuery = query(
-        collection(db, "leaderboardPublic"),
-        orderBy("xp", "desc"),
-        limit(10)
-      );
-
-      const snapshot = await getDocs(leaderboardQuery);
+      // تقدمك أنت فقط: لا ترتيب ولا عرض لأي متعلم آخر.
+      const snapshot = await getDoc(doc(db, "leaderboardPublic", user.uid));
       list.replaceChildren();
 
-      if (snapshot.empty) {
+      if (!snapshot.exists()) {
         const empty = document.createElement("p");
         empty.className = "state-message";
-        empty.textContent =
-          "لا توجد نتائج منشورة بعد. قد تحتاج الحسابات الحالية إلى مزامنة أولية.";
+        empty.textContent = "لا توجد نقاط مسجلة بعد. أكمل درسًا وستظهر هنا.";
         list.appendChild(empty);
         return;
       }
 
-      let rank = 1;
-
-      snapshot.forEach(documentSnapshot => {
-        list.appendChild(makeRow(documentSnapshot.data(), rank));
-        rank += 1;
-      });
-
-      status.textContent = "تم تحميل النتائج.";
+      list.appendChild(makeRow(snapshot.data()));
+      status.textContent = "تم تحميل تقدمك.";
     }
 
     loadLeaderboard().catch(error => {
@@ -237,8 +212,8 @@
       message.className = "state-message";
       message.textContent =
         error?.code === "permission-denied"
-          ? "لا توجد صلاحية لقراءة لوحة الشرف."
-          : "تعذر تحميل لوحة الشرف. حاول مرة أخرى لاحقًا.";
+          ? "لا توجد صلاحية لقراءة تقدمك."
+          : "تعذر تحميل تقدمك. حاول مرة أخرى لاحقًا.";
 
       list.appendChild(message);
     });
