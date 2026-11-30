@@ -26,6 +26,7 @@ function card(c) {
     a.append(fit);
     if (c.prepNote) a.append(el("p", "meta", "تحضير: " + c.prepNote));
   }
+  a.append(el("p", "meta", "آخر تحقق من الصفحة الرسمية: " + c.verifiedAt));
   const o = el("a", "official", "الصفحة الرسمية للمنظم"); o.href = c.sourceUrl; o.target = "_blank"; o.rel = "noopener noreferrer"; a.append(o);
   return a;
 }

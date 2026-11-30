@@ -19,7 +19,7 @@ export function validateContest(d) {
     title: str(d.title, 120), organizer: str(d.organizer, 120), summary: str(d.summary, 600), sourceUrl: httpsUrl(d.sourceUrl),
     tracks: Array.isArray(d.tracks) ? [...new Set(d.tracks.map(String))] : [], level: str(d.level, 20),
     requires: Array.isArray(d.requires) ? d.requires.slice(0, 5).map(r => ({ track: str(r && r.track, 20), minDone: Number(r && r.minDone) })) : [],
-    prepNote: str(d.prepNote, 300), ageNote: str(d.ageNote, 160), opensAt: str(d.opensAt, 10), closesAt: str(d.closesAt, 10)
+    prepNote: str(d.prepNote, 300), ageNote: str(d.ageNote, 160), opensAt: str(d.opensAt, 10), closesAt: str(d.closesAt, 10), verifiedAt: str(d.verifiedAt, 10)
   };
   if (!v.title || !v.organizer || !v.sourceUrl) return { ok: false, reason: "invalid" };
   if (v.tracks.length < 1 || v.tracks.length > 5 || v.tracks.some(t => !TRACKS.includes(t))) return { ok: false, reason: "invalid_tracks" };
@@ -28,6 +28,8 @@ export function validateContest(d) {
   if (v.opensAt && !validDay(v.opensAt)) return { ok: false, reason: "invalid_date" };
   if (!validDay(v.closesAt)) return { ok: false, reason: "invalid_date" };
   if (v.opensAt && v.opensAt > v.closesAt) return { ok: false, reason: "invalid_date" };
+  // Every entry must carry the date someone last checked it against the official page (not in the future).
+  if (!validDay(v.verifiedAt) || v.verifiedAt > new Date().toISOString().slice(0, 10)) return { ok: false, reason: "verified_required" };
   if ([v.title, v.organizer, v.summary, v.prepNote, v.ageNote].some(t => CONTACT.test(t))) return { ok: false, reason: "no_contact_details" };
   return { ok: true, value: v };
 }
@@ -57,7 +59,7 @@ export function reviewContest(store, id, decision, now) {
 export function listPublic(store, today) {
   const cut = new Date(new Date(today + "T00:00:00Z").getTime() - 30 * 864e5).toISOString().slice(0, 10);
   return Object.values(store).filter(c => c.status === "approved" && c.closesAt >= cut)
-    .map(c => ({ id: c.id, title: c.title, organizer: c.organizer, summary: c.summary, sourceUrl: c.sourceUrl, tracks: c.tracks, level: c.level, requires: c.requires, prepNote: c.prepNote, ageNote: c.ageNote, opensAt: c.opensAt, closesAt: c.closesAt, phase: phase(c, today) }))
+    .map(c => ({ id: c.id, title: c.title, organizer: c.organizer, summary: c.summary, sourceUrl: c.sourceUrl, tracks: c.tracks, level: c.level, requires: c.requires, prepNote: c.prepNote, ageNote: c.ageNote, opensAt: c.opensAt, closesAt: c.closesAt, verifiedAt: c.verifiedAt, phase: phase(c, today) }))
     .sort((a, b) => ({ open: 0, soon: 1, closed: 2 })[a.phase] - ({ open: 0, soon: 1, closed: 2 })[b.phase] || a.closesAt.localeCompare(b.closesAt));
 }
 export function listAdmin(store, today) {

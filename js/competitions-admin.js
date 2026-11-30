@@ -7,7 +7,7 @@ const TRACKS = { python: "Python", javascript: "JavaScript", cpp: "C++", java: "
 const LEVELS = { beginner: "مبتدئ", basic: "أساسي", intermediate: "متوسط" };
 const PHASE = { open: "مفتوحة الآن", soon: "تفتح قريبًا", closed: "انتهت" };
 const STATUS = { draft: "مسودة", approved: "معتمدة", archived: "مؤرشفة" };
-const REASONS = { invalid: "راجع العنوان والجهة والرابط.", invalid_tracks: "اختر مسارًا واحدًا على الأقل.", invalid_level: "اختر المستوى.", invalid_requires: "راجع شروط الدروس المنجزة.", invalid_date: "راجع التواريخ (آخر موعد مطلوب).", no_contact_details: "لا تضع أرقام هواتف أو بريدًا في النص.", limit: "وصلت للحد الأقصى." };
+const REASONS = { invalid: "راجع العنوان والجهة والرابط.", invalid_tracks: "اختر مسارًا واحدًا على الأقل.", invalid_level: "اختر المستوى.", invalid_requires: "راجع شروط الدروس المنجزة.", invalid_date: "راجع التواريخ (آخر موعد مطلوب).", verified_required: "تاريخ آخر تحقق من الصفحة الرسمية مطلوب ولا يكون في المستقبل.", no_contact_details: "لا تضع أرقام هواتف أو بريدًا في النص.", limit: "وصلت للحد الأقصى." };
 let user = null;
 function el(tag, cls, text) { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
 function field(label, input) { const l = el("label", "cmp-field"); l.append(el("span", "", label), input); return l; }
@@ -18,7 +18,7 @@ const list = el("div", "cmp-list"), srcList = el("div", "cmp-list");
 const form = el("form", "cmp-form");
 const fTitle = input("text", "title", "عنوان المسابقة"), fOrg = input("text", "organizer", "الجهة المنظمة"), fUrl = input("url", "sourceUrl", "https://…");
 const fSum = el("textarea"); fSum.name = "summary"; fSum.rows = 3; fSum.maxLength = 600;
-const fLevel = select("level", LEVELS, "المستوى المقترح"), fOpen = input("date", "opensAt"), fClose = input("date", "closesAt");
+const fLevel = select("level", LEVELS, "المستوى المقترح"), fOpen = input("date", "opensAt"), fClose = input("date", "closesAt"), fVer = input("date", "verifiedAt");
 const fPrep = input("text", "prepNote", "نصيحة تحضير قصيرة (اختياري)"), fAge = input("text", "ageNote", "ملاحظة عن الفئة العمرية كما ينشرها المنظم (اختياري)");
 const trackBox = el("div", "cmp-tracks"), reqBox = el("div", "cmp-tracks"), tChecks = {}, rInputs = {};
 for (const [k, v] of Object.entries(TRACKS)) {
@@ -29,12 +29,12 @@ let editId = "";
 const submit = el("button", "cmp-btn", "حفظ كمسودة"); submit.type = "submit";
 const cancel = el("button", "cmp-btn cmp-ghost", "إلغاء التعديل"); cancel.type = "button"; cancel.hidden = true;
 form.append(field("العنوان", fTitle), field("الجهة المنظمة", fOrg), field("رابط الصفحة الرسمية (https)", fUrl), field("وصف قصير", fSum),
-  el("p", "cmp-hint", "المسارات"), trackBox, field("المستوى المقترح", fLevel), field("تفتح في (اختياري)", fOpen), field("آخر موعد", fClose),
+  el("p", "cmp-hint", "المسارات"), trackBox, field("المستوى المقترح", fLevel), field("تفتح في (اختياري)", fOpen), field("آخر موعد", fClose), field("تاريخ آخر تحقق من الصفحة الرسمية (مطلوب)", fVer),
   el("p", "cmp-hint", "الدروس المنجزة التي تُبنى عليها المطابقة (اتركها فارغة لو مفيش شرط)"), reqBox, field("نصيحة تحضير", fPrep), field("الفئة العمرية (نص المنظم)", fAge), submit, cancel);
 function resetForm() { form.reset(); editId = ""; submit.textContent = "حفظ كمسودة"; cancel.hidden = true; }
 cancel.addEventListener("click", resetForm);
 function body() {
-  return { id: editId || undefined, title: fTitle.value, organizer: fOrg.value, sourceUrl: fUrl.value, summary: fSum.value, level: fLevel.value, opensAt: fOpen.value, closesAt: fClose.value, prepNote: fPrep.value, ageNote: fAge.value,
+  return { id: editId || undefined, title: fTitle.value, organizer: fOrg.value, sourceUrl: fUrl.value, summary: fSum.value, level: fLevel.value, opensAt: fOpen.value, closesAt: fClose.value, verifiedAt: fVer.value, prepNote: fPrep.value, ageNote: fAge.value,
     tracks: Object.keys(TRACKS).filter(k => tChecks[k].checked), requires: Object.keys(TRACKS).filter(k => Number(rInputs[k].value) > 0).map(k => ({ track: k, minDone: Number(rInputs[k].value) })) };
 }
 async function call(path, b) {
@@ -44,14 +44,14 @@ async function call(path, b) {
 }
 form.addEventListener("submit", async e => { e.preventDefault(); const d = await call("admin/competitions/save", body()); if (d) { msg.textContent = "تم الحفظ. الإدخال لا يظهر للمتعلمين إلا بعد اعتماده."; resetForm(); load(); } });
 function edit(c) {
-  editId = c.id; fTitle.value = c.title; fOrg.value = c.organizer; fUrl.value = c.sourceUrl; fSum.value = c.summary || ""; fLevel.value = c.level; fOpen.value = c.opensAt || ""; fClose.value = c.closesAt; fPrep.value = c.prepNote || ""; fAge.value = c.ageNote || "";
+  editId = c.id; fTitle.value = c.title; fOrg.value = c.organizer; fUrl.value = c.sourceUrl; fSum.value = c.summary || ""; fLevel.value = c.level; fOpen.value = c.opensAt || ""; fClose.value = c.closesAt; fVer.value = c.verifiedAt || ""; fPrep.value = c.prepNote || ""; fAge.value = c.ageNote || "";
   for (const k of Object.keys(TRACKS)) { tChecks[k].checked = c.tracks.includes(k); const r = c.requires.find(x => x.track === k); rInputs[k].value = r ? r.minDone : ""; }
   submit.textContent = "حفظ التعديل"; cancel.hidden = false; form.scrollIntoView({ block: "center" });
 }
 function row(c) {
   const r = el("article", "cmp-row cmp-" + c.status), top = el("div", "cmp-top");
   top.append(el("strong", "", c.title), el("span", "cmp-badge", STATUS[c.status] + " · " + PHASE[c.phase]));
-  const meta = el("p", "cmp-meta", c.organizer + " · آخر موعد " + c.closesAt + " · " + c.tracks.map(t => TRACKS[t]).join("، ") + (c.origin === "detected" ? " · مقترحة تلقائيًا" : ""));
+  const meta = el("p", "cmp-meta", c.organizer + " · آخر موعد " + c.closesAt + " · آخر تحقق " + (c.verifiedAt || "غير مسجل") + " · " + c.tracks.map(t => TRACKS[t]).join("، ") + (c.origin === "detected" ? " · مقترحة تلقائيًا" : ""));
   const a = el("a", "", "الصفحة الرسمية"); a.href = c.sourceUrl; a.target = "_blank"; a.rel = "noopener noreferrer";
   const acts = el("div", "cmp-actions");
   const btn = (t, f) => { const b = el("button", "cmp-btn cmp-ghost", t); b.type = "button"; b.addEventListener("click", f); acts.append(b); };

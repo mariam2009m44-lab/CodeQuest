@@ -5,7 +5,7 @@ import { boot } from "./helpers-boot.mjs";
 import * as C from "../competitions-core.js";
 const P = "/api/academy/";
 const day = n => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
-const good = () => ({ title: "مسابقة تجريبية (بيانات اختبار)", organizer: "جهة اختبار", summary: "وصف قصير.", sourceUrl: "https://example.org/contest", tracks: ["python"], level: "beginner", requires: [{ track: "python", minDone: 10 }], opensAt: day(-2), closesAt: day(20) });
+const good = () => ({ title: "مسابقة تجريبية (بيانات اختبار)", organizer: "جهة اختبار", summary: "وصف قصير.", sourceUrl: "https://example.org/contest", tracks: ["python"], level: "beginner", requires: [{ track: "python", minDone: 10 }], opensAt: day(-2), closesAt: day(20), verifiedAt: day(0) });
 async function world() { const w = boot({}); w.env.ACADEMY_APPLICATIONS = "on"; w.env.ACADEMY_ADMIN_UIDS = "uidE"; return { w, c: (p, token, body = {}) => w.call(P + p, { token, body }) }; }
 test("validation: https only, dates, tracks, no contact details", () => {
   assert.equal(C.validateContest(good()).ok, true);
@@ -13,6 +13,9 @@ test("validation: https only, dates, tracks, no contact details", () => {
   assert.equal(C.validateContest({ ...good(), closesAt: "2026-02-31" }).ok, false);
   assert.equal(C.validateContest({ ...good(), opensAt: day(30) }).ok, false);
   assert.equal(C.validateContest({ ...good(), tracks: ["rust"] }).ok, false);
+  assert.equal(C.validateContest({ ...good(), verifiedAt: "" }).ok, false, "verification date required");
+  assert.equal(C.validateContest({ ...good(), verifiedAt: day(3) }).ok, false, "future verification date rejected");
+  assert.equal(C.validateContest({ ...good(), sourceUrl: "" }).ok, false, "official source required");
   assert.equal(C.validateContest({ ...good(), summary: "تواصل على 01012345678" }).ok, false);
   assert.equal(C.validateContest({ ...good(), prepNote: "a@b.com" }).ok, false);
 });
