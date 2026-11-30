@@ -154,6 +154,7 @@
       <h2 id="resultTitle">إنجاز رائع!</h2>
       <pre id="buildLearning" dir="ltr" class="cq-code-learning"></pre><p class="result-message" id="resultMessage"></p>
       <button class="btn-restart" onclick="restartGame()">العب مستوى آخر</button>
+      <button class="btn-restart" id="lessonReturnBtn" style="display:none">العودة للدرس</button>
       <button class="btn-back" onclick="window.location.href='games.html'">العودة للألعاب</button>
     </div>
   </div>
@@ -172,6 +173,22 @@
       hard: { task: "Python: رتّب كلاس سيارة وأنشئ كائنًا واطبع علامته", correct: ['class Car:', '    def __init__(self, brand):', '        self.brand = brand', '    def display(self):', '        print(self.brand)', 'car = Car("Cody")', 'car.display()'], alternatives: [['class Car:', '    def display(self):', '        print(self.brand)', '    def __init__(self, brand):', '        self.brand = brand', 'car = Car("Cody")', 'car.display()']], options: ['class Car:', '    def __init__(self, brand):', '        self.brand = brand', '    def display(self):', '        print(self.brand)', 'car = Car("Cody")', 'car.display()'] }
     };
     let seq = [], correctSeq = [], acceptedSeqs = [], score = 0, currentLevel = 'easy', attempts = 0;
+    const lessonReturnUrl = (() => {
+      try {
+        const raw = new URLSearchParams(window.location.search).get('return');
+        if (!raw) return null;
+        const url = new URL(raw, window.location.origin);
+        return url.origin === window.location.origin ? url : null;
+      } catch (e) { return null; }
+    })();
+    if (lessonReturnUrl) {
+      const back = document.getElementById('lessonReturnBtn');
+      back.style.display = '';
+      back.addEventListener('click', () => {
+        lessonReturnUrl.searchParams.set('gameDone', '1');
+        window.location.href = lessonReturnUrl.toString();
+      });
+    }
     const drop = document.getElementById('dropZone'), source = document.getElementById('sourceZone'), btn = document.getElementById('btn'), scoreDisplay = document.getElementById('scoreDisplay'), taskText = document.getElementById('taskText');
 
     function updateGlobalScore(points) {
@@ -250,7 +267,7 @@
           document.getElementById('resultScreen').classList.add('active');
           document.getElementById('resultEmoji').textContent = '🏆';
           document.getElementById('resultTitle').textContent = 'اكتمل ترتيب الكود!';
-          document.getElementById('resultMessage').textContent = `حصلت على ${earned} نقطة. تم اختبار ترتيب هذا البرنامج وناتجه ضمن اختبارات المنصة.`;
+          document.getElementById('resultMessage').textContent = `حصلت على ${earned} نقطة. البرنامج مرتّب صح وبيشتغل زي ما هو متوقع.`;
           document.getElementById('buildLearning').textContent = correctSeq.join('\\n') + '\\n\\n# Expected output:\\n' + ({easy:'Hello\\n5',medium:'Hello Cody',hard:'Cody'}[currentLevel]);
           window.CodeQuestExperience?.reward({ gems: 0, title: 'البازل اكتمل!', message: 'تم ترتيب الكود بشكل صحيح! كودي فخور بيك.' });
         }, 800);
