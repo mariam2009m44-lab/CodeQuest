@@ -1,0 +1,85 @@
+// Pure logic for the competitions board (free Worker path, no I/O).
+// A contest is information only: no eligibility promises, no partnership claims. Entries are DRAFT until the admin approves them.
+export const CONTEST_CAP = 200;
+export const SOURCE_CAP = 30;
+export const TRACKS = ["python", "javascript", "cpp", "java", "web"];
+export const LEVELS = ["beginner", "basic", "intermediate"];
+const STATUSES = ["draft", "approved", "archived"];
+const str = (v, n) => String(v == null ? "" : v).trim().slice(0, n);
+const DAY = /^\d{4}-\d{2}-\d{2}$/;
+export function validDay(s) { if (!DAY.test(s)) return false; const d = new Date(s + "T00:00:00Z"); return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === s; }
+export function httpsUrl(u) {
+  try { const x = new URL(String(u || "")); if (x.protocol !== "https:" || x.username || x.password || !x.hostname.includes(".")) return ""; return x.toString().slice(0, 500); } catch { return ""; }
+}
+// A link is shown only when it is https. No phones or emails in text fields (child-safety rule).
+const CONTACT = /(\+?\d[\d\s-]{7,}\d|[\w.+-]+@[\w-]+\.[\w.]+)/;
+export function validateContest(d) {
+  d = d && typeof d === "object" && !Array.isArray(d) ? d : {};
+  const v = {
+    title: str(d.title, 120), organizer: str(d.organizer, 120), summary: str(d.summary, 600), sourceUrl: httpsUrl(d.sourceUrl),
+    tracks: Array.isArray(d.tracks) ? [...new Set(d.tracks.map(String))] : [], level: str(d.level, 20),
+    requires: Array.isArray(d.requires) ? d.requires.slice(0, 5).map(r => ({ track: str(r && r.track, 20), minDone: Number(r && r.minDone) })) : [],
+    prepNote: str(d.prepNote, 300), ageNote: str(d.ageNote, 160), opensAt: str(d.opensAt, 10), closesAt: str(d.closesAt, 10)
+  };
+  if (!v.title || !v.organizer || !v.sourceUrl) return { ok: false, reason: "invalid" };
+  if (v.tracks.length < 1 || v.tracks.length > 5 || v.tracks.some(t => !TRACKS.includes(t))) return { ok: false, reason: "invalid_tracks" };
+  if (!LEVELS.includes(v.level)) return { ok: false, reason: "invalid_level" };
+  if (v.requires.some(r => !TRACKS.includes(r.track) || !Number.isInteger(r.minDone) || r.minDone < 0 || r.minDone > 200)) return { ok: false, reason: "invalid_requires" };
+  if (v.opensAt && !validDay(v.opensAt)) return { ok: false, reason: "invalid_date" };
+  if (!validDay(v.closesAt)) return { ok: false, reason: "invalid_date" };
+  if (v.opensAt && v.opensAt > v.closesAt) return { ok: false, reason: "invalid_date" };
+  if ([v.title, v.organizer, v.summary, v.prepNote, v.ageNote].some(t => CONTACT.test(t))) return { ok: false, reason: "no_contact_details" };
+  return { ok: true, value: v };
+}
+// Computed from dates only: soon / open / closed.
+export function phase(c, today) {
+  if (c.closesAt < today) return "closed";
+  if (c.opensAt && c.opensAt > today) return "soon";
+  return "open";
+}
+export function saveContest(store, id, value, origin, now) {
+  const ex = value.id && store[value.id];
+  if (!ex && Object.keys(store).length >= CONTEST_CAP) return { ok: false, status: 409, reason: "limit" };
+  const rec = ex ? { ...ex, ...value, updatedAt: now } : { ...value, id, status: "draft", origin, createdAt: now, updatedAt: now };
+  delete rec.value;
+  store[rec.id] = rec; return { ok: true, contest: rec };
+}
+export function reviewContest(store, id, decision, now) {
+  const c = store[id]; if (!c) return { ok: false, status: 404, reason: "not_found" };
+  if (decision === "delete") { delete store[id]; return { ok: true }; }
+  if (decision === "approve") { c.status = "approved"; c.approvedAt = now; }
+  else if (decision === "archive") c.status = "archived";
+  else if (decision === "draft") c.status = "draft";
+  else return { ok: false, status: 400, reason: "invalid" };
+  c.updatedAt = now; return { ok: true, contest: c };
+}
+// Public list: approved entries only; closed ones disappear 30 days after closing.
+export function listPublic(store, today) {
+  const cut = new Date(new Date(today + "T00:00:00Z").getTime() - 30 * 864e5).toISOString().slice(0, 10);
+  return Object.values(store).filter(c => c.status === "approved" && c.closesAt >= cut)
+    .map(c => ({ id: c.id, title: c.title, organizer: c.organizer, summary: c.summary, sourceUrl: c.sourceUrl, tracks: c.tracks, level: c.level, requires: c.requires, prepNote: c.prepNote, ageNote: c.ageNote, opensAt: c.opensAt, closesAt: c.closesAt, phase: phase(c, today) }))
+    .sort((a, b) => ({ open: 0, soon: 1, closed: 2 })[a.phase] - ({ open: 0, soon: 1, closed: 2 })[b.phase] || a.closesAt.localeCompare(b.closesAt));
+}
+export function listAdmin(store, today) {
+  return Object.values(store).map(c => ({ ...c, phase: phase(c, today) })).sort((a, b) => (a.status === "draft" ? 0 : 1) - (b.status === "draft" ? 0 : 1) || b.updatedAt - a.updatedAt);
+}
+// Matching uses real completed lessons only (never age). done = { python: n, ... }.
+// ready: every requirement met. Otherwise returns what is missing so the page can say "learn X first".
+export function match(contest, done) {
+  done = done || {};
+  const missing = contest.requires.filter(r => (Number(done[r.track]) || 0) < r.minDone).map(r => ({ track: r.track, need: r.minDone - (Number(done[r.track]) || 0) }));
+  return { ready: missing.length === 0, missing };
+}
+export function validateSource(d) {
+  d = d && typeof d === "object" && !Array.isArray(d) ? d : {};
+  const v = { name: str(d.name, 80), url: httpsUrl(d.url), enabled: d.enabled !== false };
+  if (!v.name || !v.url) return { ok: false, reason: "invalid" };
+  return { ok: true, value: v };
+}
+export function saveSource(store, id, value, now) {
+  const ex = value.id && store[value.id];
+  if (!ex && Object.keys(store).length >= SOURCE_CAP) return { ok: false, status: 409, reason: "limit" };
+  const rec = ex ? { ...ex, name: value.name, url: value.url, enabled: value.enabled, updatedAt: now } : { id, name: value.name, url: value.url, enabled: value.enabled, lastCheck: 0, lastResult: "never", createdAt: now, updatedAt: now };
+  store[rec.id] = rec; return { ok: true, source: rec };
+}
+export function deleteSource(store, id) { if (!store[id]) return { ok: false, status: 404, reason: "not_found" }; delete store[id]; return { ok: true }; }

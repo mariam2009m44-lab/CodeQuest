@@ -1,7 +1,8 @@
 // Extra Academy Directory actions: student profiles, sessions, code share, groups. Runs inside the Durable Object transaction (free plan).
 import * as S from "./academy-sessions-core.js";
 import * as G from "./academy-groups-core.js";
-export const EXTRA = new Set(["student", "summary", "guardians", "greview", "agroups", "scr", "sls", "scn", "cput", "cget", "gcr", "gls", "gjoin", "grev", "grem", "gmute", "garch", "gpost", "gread", "gdel", "grep", "myrole", "satt", "sattl", "acr", "als", "amk", "adl", "tls", "gco", "gdelg"]);
+import * as C from "./competitions-core.js";
+export const EXTRA = new Set(["student", "summary", "guardians", "greview", "agroups", "scr", "sls", "scn", "cput", "cget", "gcr", "gls", "gjoin", "grev", "grem", "gmute", "garch", "gpost", "gread", "gdel", "grep", "myrole", "satt", "sattl", "acr", "als", "amk", "adl", "tls", "gco", "gdelg", "cmpl", "cmpa", "cmps", "cmpr", "cmpsrc", "cmpsrd"]);
 const fail = (r) => ({ status: r.status || 400, data: { success: false, message: r.reason } });
 const ok = (data = {}) => ({ status: 200, data: { success: true, ...data } });
 export async function handleExtra(tx, action, b, now, newId) {
@@ -16,6 +17,17 @@ export async function handleExtra(tx, action, b, now, newId) {
   const canBrowse = privileged || activeStudent;
   const role = admin ? "admin" : trainer ? "trainer" : activeStudent ? "student" : stu ? "student_pending" : app ? "applicant_" + app.status : "none";
   const trainerName = admin && !trainer ? "الإدارة" : (app && app.fullName) || "";
+  // Competitions board: any signed-in account reads approved entries; only the exact admin writes. Entries start as drafts.
+  if (action === "cmpl") { const cmp = (await tx.get("cmp")) || {}; return ok({ items: C.listPublic(cmp, new Date(now).toISOString().slice(0, 10)) }); }
+  if (["cmpa", "cmps", "cmpr", "cmpsrc", "cmpsrd"].includes(action)) {
+    if (!admin) return fail({ status: 403, reason: "forbidden" });
+    const cmp = (await tx.get("cmp")) || {}, src = (await tx.get("cmpsrc")) || {}; let r;
+    if (action === "cmpa") return ok({ items: C.listAdmin(cmp, new Date(now).toISOString().slice(0, 10)), sources: Object.values(src) });
+    if (action === "cmps") { const v = C.validateContest(b.value); if (!v.ok) return fail({ status: 400, reason: v.reason }); r = C.saveContest(cmp, newId(), { ...v.value, id: String((b.value && b.value.id) || "") }, "manual", now); if (!r.ok) return fail(r); await tx.put("cmp", cmp); return ok({ id: r.contest.id }); }
+    if (action === "cmpr") { r = C.reviewContest(cmp, String(b.id || ""), String(b.decision || ""), now); if (!r.ok) return fail(r); await tx.put("cmp", cmp); return ok(); }
+    if (action === "cmpsrc") { const v = C.validateSource(b.value); if (!v.ok) return fail({ status: 400, reason: v.reason }); r = C.saveSource(src, newId(), { ...v.value, id: String((b.value && b.value.id) || "") }, now); if (!r.ok) return fail(r); await tx.put("cmpsrc", src); return ok({ id: r.source.id }); }
+    r = C.deleteSource(src, String(b.id || "")); if (!r.ok) return fail(r); await tx.put("cmpsrc", src); return ok();
+  }
   if (action === "myrole") { const sp = stu ? { ageBand: stu.ageBand, grade: stu.grade, skillLevel: stu.skillLevel, interests: stu.interests, learningGoals: stu.learningGoals, learningNeeds: stu.learningNeeds, preferredSchedule: stu.preferredSchedule, status: stu.status } : null;
     return ok({ role, application: app ? app.status : null, student: stu ? stu.status : null, studentProfile: sp }); }
   if (action === "student") {
