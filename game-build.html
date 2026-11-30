@@ -268,7 +268,7 @@
           document.getElementById('resultEmoji').textContent = '🏆';
           document.getElementById('resultTitle').textContent = 'اكتمل ترتيب الكود!';
           document.getElementById('resultMessage').textContent = `حصلت على ${earned} نقطة. البرنامج مرتّب صح وبيشتغل زي ما هو متوقع.`;
-          document.getElementById('buildLearning').textContent = correctSeq.join('\\n') + '\\n\\n# Expected output:\\n' + ({easy:'Hello\\n5',medium:'Hello Cody',hard:'Cody'}[currentLevel]);
+          document.getElementById('buildLearning').textContent = correctSeq.join('\n') + '\n\n# Expected output:\n' + ({easy:'Hello\n5',medium:'Hello Cody',hard:'Cody'}[currentLevel]);
           window.CodeQuestExperience?.reward({ gems: 0, title: 'البازل اكتمل!', message: 'تم ترتيب الكود بشكل صحيح! كودي فخور بيك.' });
         }, 800);
       } else {
