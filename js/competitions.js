@@ -39,7 +39,10 @@ function render() {
 }
 document.querySelectorAll(".chip").forEach(b => b.addEventListener("click", () => { filter = b.dataset.f; document.querySelectorAll(".chip").forEach(x => x.setAttribute("aria-pressed", String(x === b))); render(); }));
 (async () => {
-  let user; try { user = await requireUser(); } catch { return; }
+  let user; try { user = await requireUser(); } catch {
+    const msg = el("p", "status", "سجّل الدخول لعرض المسابقات المناسبة لك. "), a = el("a", "", "تسجيل الدخول");
+    a.href = "login.html?next=competitions.html"; msg.append(a); listEl.replaceChildren(msg); return;
+  }
   const r = await academyWorker(user, "competitions/list", {});
   if (!r.ok) { listEl.replaceChildren(el("p", "status", r.unreachable ? "تعذر الوصول للخادم. جرّب مرة أخرى بعد قليل." : "المسابقات غير متاحة الآن. جرّب لاحقًا.")); return; }
   items = r.data.items || [];
