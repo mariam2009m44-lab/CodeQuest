@@ -1,0 +1,32 @@
+// Aggregate metrics: counters only, admin-only read, no ids stored. Fixture tokens.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { boot } from "./helpers-boot.mjs";
+import * as M from "../metrics-core.js";
+const P = "/api/academy/";
+async function world() { const w = boot({}); w.env.ACADEMY_APPLICATIONS = "on"; w.env.ACADEMY_ADMIN_UIDS = "uidE"; return { w, c: (p, token, body = {}) => w.call(P + p, { token, body }) }; }
+test("distinct accounts counted once a day; only counters stored; admin-only read", async () => {
+  const { w, c } = await world();
+  assert.equal((await c("metrics/ping", "tokA", { kind: "visit", newDevice: true })).status, 200);
+  await c("metrics/ping", "tokA", { kind: "lesson", name: "python-01" });
+  await c("metrics/ping", "tokB", { kind: "visit" });
+  await c("metrics/ping", "tokB", { kind: "game", name: "snake" });
+  assert.equal((await c("metrics/ping", "tokB", { kind: "bogus" })).status, 400);
+  assert.equal((await c("metrics/ping", "tokB", { kind: "game", name: "<script>" })).status, 200);
+  assert.equal((await c("admin/metrics", "tokA")).status, 403);
+  const r = await c("admin/metrics", "tokE");
+  assert.equal(r.status, 200);
+  const d = r.data.days[r.data.days.length - 1];
+  assert.equal(d.active, 2); assert.equal(d.visits, 2); assert.equal(d.newDevices, 1);
+  assert.deepEqual(r.data.topLessons, [{ name: "python-01", count: 1 }]);
+  assert.deepEqual(r.data.topGames, [{ name: "snake", count: 1 }]);
+  const text = JSON.stringify(r.data);
+  assert.ok(!text.includes("uidA") && !text.includes("uidB"));
+});
+test("hash list resets on a new day and old days are pruned", async () => {
+  const m = M.emptyMetrics(); const t = Date.UTC(2026, 0, 1);
+  await M.recordPing(m, "u", { kind: "visit" }, t); await M.recordPing(m, "u", { kind: "visit" }, t + 864e5);
+  assert.equal(m.hashes.list.length, 1); assert.equal(Object.keys(m.days).length, 2);
+  for (let i = 2; i < 100; i++) await M.recordPing(m, "u", { kind: "visit" }, t + i * 864e5);
+  assert.equal(Object.keys(m.days).length, M.KEEP_DAYS);
+});

@@ -23,6 +23,7 @@ import {
 } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
 
 import { auth, db, functions, authPersistenceReady } from "./firebase-config.js";
+import { pingEvent } from "./usage-ping.js";
 import { httpsCallable } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-functions.js";
 
 const USERS_COLLECTION = "users";
@@ -606,6 +607,7 @@ export async function saveLessonProgress({
       throw new Error("لم يؤكد الخادم حفظ تقدم الدرس.");
     }
 
+    pingEvent("lesson", language, chapter, lesson);
     return {
       id: data.id || getLessonDocumentId(language, chapter, lesson),
       language,

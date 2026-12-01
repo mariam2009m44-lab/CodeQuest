@@ -2,7 +2,8 @@
 import * as S from "./academy-sessions-core.js";
 import * as G from "./academy-groups-core.js";
 import * as C from "./competitions-core.js";
-export const EXTRA = new Set(["student", "summary", "guardians", "greview", "agroups", "scr", "sls", "scn", "cput", "cget", "gcr", "gls", "gjoin", "grev", "grem", "gmute", "garch", "gpost", "gread", "gdel", "grep", "myrole", "satt", "sattl", "acr", "als", "amk", "adl", "tls", "gco", "gdelg", "cmpl", "cmpa", "cmps", "cmpr", "cmpsrc", "cmpsrd", "cmpsync"]);
+import * as M from "./metrics-core.js";
+export const EXTRA = new Set(["student", "summary", "guardians", "greview", "agroups", "scr", "sls", "scn", "cput", "cget", "gcr", "gls", "gjoin", "grev", "grem", "gmute", "garch", "gpost", "gread", "gdel", "grep", "myrole", "satt", "sattl", "acr", "als", "amk", "adl", "tls", "gco", "gdelg", "cmpl", "cmpa", "cmps", "cmpr", "cmpsrc", "cmpsrd", "cmpsync", "mping", "mread"]);
 const fail = (r) => ({ status: r.status || 400, data: { success: false, message: r.reason } });
 const ok = (data = {}) => ({ status: 200, data: { success: true, ...data } });
 export async function handleExtra(tx, action, b, now, newId) {
@@ -18,6 +19,9 @@ export async function handleExtra(tx, action, b, now, newId) {
   const role = admin ? "admin" : trainer ? "trainer" : activeStudent ? "student" : stu ? "student_pending" : app ? "applicant_" + app.status : "none";
   const trainerName = admin && !trainer ? "الإدارة" : (app && app.fullName) || "";
   // Competitions board: any signed-in account reads approved entries; only the exact admin writes. Entries start as drafts.
+  // Aggregate counters: any signed-in account may send one ping; only the exact admin may read.
+  if (action === "mping") { const m = (await tx.get("metrics")) || M.emptyMetrics(); const r = await M.recordPing(m, uid, b.value || {}, now); if (!r.ok) return fail({ status: 400, reason: r.reason }); await tx.put("metrics", m); return ok(); }
+  if (action === "mread") { if (!admin) return fail({ status: 403, reason: "forbidden" }); const m = (await tx.get("metrics")) || M.emptyMetrics(); return ok(M.readMetrics(m, now, 30)); }
   // Internal only (scheduled job); not in the public route table.
   if (action === "cmpsync") { const cmp = (await tx.get("cmp")) || {}; const r = C.syncDrafts(cmp, Array.isArray(b.items) ? b.items.slice(0, 50) : [], now); if (r.added || r.updated) await tx.put("cmp", cmp); return ok(r); }
   if (action === "cmpl") { const cmp = (await tx.get("cmp")) || {}; return ok({ items: C.listPublic(cmp, new Date(now).toISOString().slice(0, 10)) }); }
