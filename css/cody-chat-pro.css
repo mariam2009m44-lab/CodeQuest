@@ -866,3 +866,5 @@ html[data-theme="light"] #codyChatPanel .cody-from-bot{
 html[data-theme="light"] #codyChatPanel .cody-chat-status{
   background:rgba(248,250,255,.98);
 }
+
+.cody-message-body .cody-table-wrap{overflow-x:auto;margin:9px 0;border:1px solid rgba(148,190,226,.25);border-radius:10px}.cody-message-body table{border-collapse:collapse;width:100%;font-size:.92em}.cody-message-body th,.cody-message-body td{padding:7px 10px;border-bottom:1px solid rgba(148,190,226,.15);text-align:start;vertical-align:top}.cody-message-body th{background:rgba(139,120,255,.14)}

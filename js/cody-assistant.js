@@ -143,6 +143,26 @@ function renderFormattedMessage(container, source) {
     paragraph = [];
   };
   const flushList = () => { list = null; };
+  let tableRows = [];
+  const splitRow = (row) => row.replace(/^\|/, "").replace(/\|$/, "").split("|").map((c) => c.trim());
+  const flushTable = () => {
+    if (!tableRows.length) return;
+    const rows = tableRows; tableRows = [];
+    const isSep = (r) => /^\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?$/.test(r);
+    const sepAt = rows.findIndex(isSep);
+    const head = sepAt === 1 ? splitRow(rows[0]) : null;
+    const body = rows.filter((r, i) => !isSep(r) && !(head && i === 0)).map(splitRow);
+    const wrap = document.createElement("div"); wrap.className = "cody-table-wrap";
+    const table = document.createElement("table");
+    if (head) {
+      const tr = document.createElement("tr");
+      head.forEach((c) => { const th = document.createElement("th"); appendInlineFormatting(th, c); tr.append(th); });
+      const thead = document.createElement("thead"); thead.append(tr); table.append(thead);
+    }
+    const tbody = document.createElement("tbody");
+    body.forEach((cells) => { const tr = document.createElement("tr"); cells.forEach((c) => { const td = document.createElement("td"); appendInlineFormatting(td, c); tr.append(td); }); tbody.append(tr); });
+    table.append(tbody); wrap.append(table); container.append(wrap);
+  };
   const addListItem = (kind, content) => {
     flushParagraph();
     const tag = kind === "ol" ? "ol" : "ul";
@@ -172,6 +192,8 @@ function renderFormattedMessage(container, source) {
       continue;
     }
     if (codeLines) { codeLines.push(line); continue; }
+    if (/^\|.*\|$/.test(trimmed)) { flushParagraph(); flushList(); tableRows.push(trimmed); continue; }
+    flushTable();
     if (!trimmed) { flushParagraph(); flushList(); continue; }
     const heading = trimmed.match(/^(#{1,6})\s+(.+)$/);
     if (heading) {
@@ -203,6 +225,7 @@ function renderFormattedMessage(container, source) {
   if (codeLines) {
     appendCodeBlock(container, codeLines.join("\n"), codeLanguage);
   }
+  flushTable();
   flushParagraph();
 }
 
