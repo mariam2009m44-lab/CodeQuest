@@ -58,7 +58,8 @@ for (const [w, h] of [[320, 640], [360, 740], [390, 844], [412, 915]]) for (cons
     await page.waitForSelector('#gameGrid .card');
     // Phone browsers: the visible height changes with the address bar; the canvas must follow innerHeight exactly (not 100vh).
     for (const hh of [h, h - 70]) {
-      await page.setViewportSize({ width: w, height: hh }); await page.waitForTimeout(300);
+      await page.setViewportSize({ width: w, height: hh });
+      await page.waitForFunction(() => { const r = document.getElementById('board3d').getBoundingClientRect(); return Math.round(r.width) === innerWidth && Math.round(r.height) === innerHeight; }, null, { timeout: 5000 }).catch(() => {});
       const c = await page.evaluate(() => { const r = document.getElementById('board3d').getBoundingClientRect(); return { w: Math.round(r.width), h: Math.round(r.height), iw: innerWidth, ih: innerHeight }; });
       assert.deepEqual([c.w, c.h], [c.iw, c.ih], 'canvas box equals the visible viewport');
     }
