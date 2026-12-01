@@ -1,6 +1,7 @@
 // Learner page for suggested competitions. Matching uses the learner's own completed lessons per track, never age.
 import { requireUser, getLessonProgress } from "./auth.js";
 import { academyWorker } from "./academy-api.js";
+import { authPersistenceReady } from "./firebase-config.js";
 const TRACKS = { python: "Python", javascript: "JavaScript", cpp: "C++", java: "Java", web: "ويب" };
 const LEVELS = { all: "كل المستويات", beginner: "مبتدئ", basic: "أساسي", intermediate: "متوسط" };
 const PHASE = { open: "مفتوحة الآن", soon: "تفتح قريبًا", closed: "انتهت" };
@@ -44,9 +45,15 @@ function render() {
 }
 document.querySelectorAll(".chip").forEach(b => b.addEventListener("click", () => { filter = b.dataset.f; document.querySelectorAll(".chip").forEach(x => x.setAttribute("aria-pressed", String(x === b))); render(); }));
 (async () => {
-  let user; try { user = await requireUser(); } catch {
+  let user; try { user = await requireUser(); } catch (e) {
     const msg = el("p", "status", "سجّل الدخول لعرض المسابقات المناسبة لك. "), a = el("a", "", "تسجيل الدخول");
-    a.href = "login.html?next=competitions.html"; msg.append(a); listEl.replaceChildren(msg); return;
+    a.href = "login.html?next=competitions.html"; msg.append(a);
+    // Technical reason line (no personal data) so a failed session check can be diagnosed from a screenshot.
+    let store = "ok"; try { localStorage.setItem("cq_probe", "1"); localStorage.removeItem("cq_probe"); } catch { store = "blocked"; }
+    let persist = "ok"; try { if ((await authPersistenceReady) === false) persist = "failed"; } catch { persist = "failed"; }
+    const standalone = (window.matchMedia && matchMedia("(display-mode: standalone)").matches) || navigator.standalone === true;
+    const why = el("p", "meta", "سبب تقني: لا توجد جلسة دخول محفوظة على هذا العنوان (" + location.host + ") · التخزين: " + store + " · حفظ الجلسة: " + persist + " · تطبيق مثبّت: " + (standalone ? "نعم" : "لا") + " · الخطأ: " + String((e && (e.code || e.message)) || "").slice(0, 80));
+    why.dir = "ltr"; listEl.replaceChildren(msg, why); return;
   }
   const r = await academyWorker(user, "competitions/list", {});
   if (!r.ok) { listEl.replaceChildren(el("p", "status", r.unreachable ? "تعذر الوصول للخادم. جرّب مرة أخرى بعد قليل." : "المسابقات غير متاحة الآن. جرّب لاحقًا.")); return; }
