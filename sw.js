@@ -1,4 +1,4 @@
-const CACHE_NAME = "cody-academy-v8";
+const CACHE_NAME = "cody-academy-v9";
 const START_URL = "./index.html";
 
 self.addEventListener("install", event => {
@@ -70,7 +70,26 @@ self.addEventListener("fetch", event => {
     return;
   }
 
-  // الملفات الثابتة: استخدم النسخة المخزنة إن وجدت،
+  // السكربتات والأنماط والبيانات: الشبكة أولًا حتى يظهر آخر تحديث من أول زيارة،
+  // والنسخة المخزنة فقط عند انقطاع الاتصال.
+  if (request.destination === "script" || request.destination === "style" || request.destination === "" || /\.(?:json|mjs)$/.test(url.pathname)) {
+    event.respondWith(
+      fetch(request)
+        .then(response => {
+          if (response.ok && response.type === "basic") {
+            const copy = response.clone();
+            event.waitUntil(
+              caches.open(CACHE_NAME).then(cache => cache.put(request, copy)).catch(() => {})
+            );
+          }
+          return response;
+        })
+        .catch(async () => (await caches.match(request)) || new Response("Offline", { status: 503 }))
+    );
+    return;
+  }
+
+  // الصور والخطوط: استخدم النسخة المخزنة إن وجدت،
   // وحدّثها من الشبكة في الخلفية.
   event.respondWith(
     caches.match(request).then(cached => {
