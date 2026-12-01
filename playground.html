@@ -1027,82 +1027,30 @@ int main() {
           return;
         }
 
-        const response = await fetch(
-          "https://ce.judge0.com/submissions?base64_encoded=true&wait=false",
-          {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json"
-            },
-            body: JSON.stringify({
-              source_code: encodeBase64Utf8(code),
-              language_id: judge0LanguageIds[language],
-              stdin: encodeBase64Utf8($("stdinInput").value)
-            })
-          }
+        // Same checked Worker runner the lessons use (the public Judge0 host
+        // blocks browser calls, so the old direct request failed to fetch).
+        const { runCodeOnServer } = await import("./js/code-runner.js");
+        const result = await runCodeOnServer(
+          language,
+          code,
+          $("stdinInput").value || ""
         );
 
-        if (!response.ok) {
-          throw new Error("خدمة تشغيل الكود غير متاحة حاليًا.");
-        }
-
-        const submission = await response.json();
-
-        if (!submission.token) {
-          throw new Error("لم يتم استلام رقم تشغيل من الخدمة.");
-        }
-
-        let result = null;
-
-        for (let attempt = 0; attempt < 20; attempt++) {
-          await sleep(1000);
-
-          const resultResponse = await fetch(
-            `https://ce.judge0.com/submissions/${encodeURIComponent(submission.token)}?base64_encoded=true&fields=stdout,stderr,compile_output,message,status`,
-            { method: "GET" }
-          );
-
-          if (!resultResponse.ok) {
-            throw new Error("تعذّر الحصول على نتيجة التشغيل.");
-          }
-
-          result = await resultResponse.json();
-
-          if (
-            result.status &&
-            ![1, 2].includes(result.status.id)
-          ) {
-            break;
-          }
-        }
-
-        if (!result || !result.status || [1, 2].includes(result.status.id)) {
-          setOutput(
-            "استغرق التشغيل وقتًا أطول من المتوقع. حاول مرة أخرى.",
-            "error"
-          );
-          return;
-        }
-
         const outputText = [
-          result.stdout ? decodeBase64Utf8(result.stdout) : "",
-          result.stderr ? decodeBase64Utf8(result.stderr) : "",
-          result.compile_output
-            ? decodeBase64Utf8(result.compile_output)
-            : "",
-          result.message || ""
+          result.stdout,
+          result.stderr,
+          result.compileOutput,
+          result.message
         ]
           .filter(Boolean)
           .join("\n");
 
-        const successful = result.status.id === 3;
-
         setOutput(
           outputText ||
-            (successful
+            (result.ok
               ? "تم التشغيل بنجاح، لكن الكود لم يُنتج أي مخرجات."
-              : `انتهى التشغيل: ${result.status.description || "حدث خطأ"}`),
-          successful ? "normal" : "error"
+              : `انتهى التشغيل: ${result.status || "حدث خطأ"}`),
+          result.ok ? "normal" : "error"
         );
 
       } catch (error) {
