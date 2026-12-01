@@ -1029,6 +1029,24 @@ int main() {
 
         // Same checked Worker runner the lessons use (the public Judge0 host
         // blocks browser calls, so the old direct request failed to fetch).
+        // Python runs in the learner's own browser (Pyodide), like the lessons.
+        // If that runtime cannot load, fall back to the server runner.
+        if (language === "python") {
+          try {
+            const { runPython } = await import("./learning-studio/pyodide-runner.mjs");
+            setOutput("جاري تشغيل بايثون في متصفحك (أول مرة قد تأخذ لحظات)...");
+            const local = await runPython(code, $("stdinInput").value || "", { timeoutMs: 15000 });
+            const text = [local.stdout, local.ok ? "" : local.message].filter(Boolean).join("\n");
+            setOutput(
+              text || "تم التشغيل بنجاح، لكن الكود لم يُنتج أي مخرجات.",
+              local.ok ? "normal" : "error"
+            );
+            return;
+          } catch (localError) {
+            if (localError?.code !== "NO_PYODIDE") throw localError;
+          }
+        }
+
         const { runCodeOnServer } = await import("./js/code-runner.js");
         const result = await runCodeOnServer(
           language,
