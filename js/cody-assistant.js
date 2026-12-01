@@ -173,7 +173,7 @@ function renderFormattedMessage(container, source) {
     }
     if (codeLines) { codeLines.push(line); continue; }
     if (!trimmed) { flushParagraph(); flushList(); continue; }
-    const heading = trimmed.match(/^(#{1,3})\s+(.+)$/);
+    const heading = trimmed.match(/^(#{1,6})\s+(.+)$/);
     if (heading) {
       flushParagraph(); flushList();
       const h = document.createElement(heading[1].length === 1 ? "h2" : heading[1].length === 2 ? "h3" : "h4");
