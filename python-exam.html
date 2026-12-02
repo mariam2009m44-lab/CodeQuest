@@ -915,11 +915,15 @@
               payload: {}
             });
             if (!out || !out.ok || !out.data || out.data.success !== true || !out.data.exams || typeof out.data.exams !== "object") return "unknown";
+            const missing = [];
+            const pct = {};
             for (let u = 1; u <= 12; u++) {
               const e = out.data.exams["python-" + u];
-              if (!(e && e.passed === true)) return "incomplete";
+              if (!(e && e.passed === true)) { missing.push(u); if (e && Number.isFinite(e.percent)) pct[u] = Math.round(e.percent); }
             }
-            return "passed";
+            serverUnitsGate.missing = missing;
+            serverUnitsGate.percent = pct;
+            return missing.length ? "incomplete" : "passed";
           } catch (error) {
             return "unknown";
           }
@@ -990,6 +994,28 @@
           statusMessage.style.color = isError
             ? "var(--red)"
             : "var(--muted)";
+        }
+
+        // Lists the exact unit exams the account has not passed, each with a link to it.
+        function showMissingUnits(missing, pct) {
+          statusMessage.replaceChildren();
+          statusMessage.style.color = "var(--red)";
+          const p = document.createElement("p");
+          p.id = "missingUnitsText";
+          p.textContent = "الامتحان الشامل بيفتح بعد النجاح في امتحانات الوحدات الاثنا عشر. الباقي عليك: " + missing.length + " من 12. النجاح من ٥٠٪.";
+          statusMessage.append(p);
+          const ul = document.createElement("div");
+          ul.id = "missingUnits";
+          ul.style.cssText = "display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:12px";
+          missing.forEach(u => {
+            const a = document.createElement("a");
+            a.href = "/learning-studio/quiz.html?lang=python&unit=" + u;
+            a.dataset.unit = String(u);
+            a.textContent = "امتحان الوحدة " + u + (pct[u] !== undefined ? " (آخر نتيجة " + pct[u] + "٪)" : " (لسه ما اتحلّش)");
+            a.style.cssText = "padding:8px 12px;border-radius:10px;background:#674ac1;color:#fff;text-decoration:none;font-weight:700";
+            ul.append(a);
+          });
+          statusMessage.append(ul);
         }
 
         // بدء الامتحان
@@ -1354,7 +1380,7 @@
               }
               completedAll = gate === "passed";
               if (!completedAll) {
-                showStatus("لازم تجتاز امتحانات الوحدات الاثنا عشر في مسار بايثون الأول، وبعدها يفتح الامتحان الشامل.", true);
+                showMissingUnits(serverUnitsGate.missing || [], serverUnitsGate.percent || {});
                 return;
               }
             } else {
