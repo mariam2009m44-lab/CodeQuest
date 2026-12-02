@@ -997,7 +997,12 @@
         }
 
         // Lists the exact unit exams the account has not passed, each with a link to it.
-        function showMissingUnits(missing, pct) {
+        async function showMissingUnits(missing, pct) {
+          let titles = {};
+          try {
+            const packs = await fetch("learning-studio/units.json").then(r => r.json());
+            packs.filter(x => x.language === "python").forEach(x => { if (x.title) titles[x.unit] = x.title; });
+          } catch (e) { titles = {}; }
           statusMessage.replaceChildren();
           statusMessage.style.color = "var(--red)";
           const p = document.createElement("p");
@@ -1011,7 +1016,7 @@
             const a = document.createElement("a");
             a.href = "/learning-studio/quiz.html?lang=python&unit=" + u;
             a.dataset.unit = String(u);
-            a.textContent = "امتحان الوحدة " + u + (pct[u] !== undefined ? " (آخر نتيجة " + pct[u] + "٪)" : " (لسه ما اتحلّش)");
+            a.textContent = "امتحان الوحدة " + u + (titles[u] ? ": " + titles[u] : "") + (pct[u] !== undefined ? " (آخر نتيجة " + pct[u] + "٪)" : " (لسه ما اتحلّش)");
             a.style.cssText = "padding:8px 12px;border-radius:10px;background:#674ac1;color:#fff;text-decoration:none;font-weight:700";
             ul.append(a);
           });
@@ -1380,7 +1385,7 @@
               }
               completedAll = gate === "passed";
               if (!completedAll) {
-                showMissingUnits(serverUnitsGate.missing || [], serverUnitsGate.percent || {});
+                await showMissingUnits(serverUnitsGate.missing || [], serverUnitsGate.percent || {});
                 return;
               }
             } else {

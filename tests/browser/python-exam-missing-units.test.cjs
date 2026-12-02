@@ -15,7 +15,7 @@ const run=async(exams)=>{const c=await b.newContext({viewport:{width:390,height:
 try{
  const ex={};for(let u=1;u<=10;u++)ex['python-'+u]={percent:100,passed:true};ex['python-11']={percent:40,passed:false};
  let o=await run(ex);
- assert.deepEqual(o.units.map(x=>x.u),['11','12']);assert.equal(o.units[0].h,'/learning-studio/quiz.html?lang=python&unit=11');assert.match(o.units[0].t,/40/);assert.match(o.units[1].t,/لسه/);assert.match(o.text,/2 من 12/);assert.equal(o.exam,false);assert.equal(o.ov,false);
+ assert.deepEqual(o.units.map(x=>x.u),['11','12']);assert.equal(o.units[0].h,'/learning-studio/quiz.html?lang=python&unit=11');assert.match(o.units[0].t,/40/);assert.match(o.units[0].t,/أدوات موثوقة من المكتبة/);assert.match(o.units[1].t,/بطاقة المستكشف المتكاملة/);assert.match(o.units[1].t,/لسه/);assert.match(o.text,/2 من 12/);assert.equal(o.exam,false);assert.equal(o.ov,false);
  for(let u=11;u<=12;u++)ex['python-'+u]={percent:60,passed:true};
  o=await run(ex);assert.equal(o.units.length,0);assert.equal(o.exam,true);
  console.log('python exam missing-units ok (fixtures)')}finally{await b.close();srv.close()}})().catch(e=>{console.error(String(e.stack||e).slice(0,600));process.exit(1)});
