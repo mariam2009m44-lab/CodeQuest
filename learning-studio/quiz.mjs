@@ -78,7 +78,11 @@ else{
   if(answers.filter(Boolean).length<items.length)return;
   sameAccount().then(ok=>{if(ok)finish();else lockOut()})}
  function finish(){
-  if(serverOn)Promise.all(pendingSync).then(states=>durable('ex:'+lang+':'+unit,'/api/progress/exam',examPayload({language:lang,unit,quiz:data,answers}),{defer:states.some(x=>x.state!=='saved'&&x.state!=='off')}));
+  let examSync=null;if(serverOn)examSync=Promise.all(pendingSync).then(async states=>{const P=()=>examPayload({language:lang,unit,quiz:data,answers});
+   // Send the exam now even if a code check is still waiting: holding it behind a code check that cannot run (server runner down) left finished units unrecorded. The server scores the multiple-choice part now (code counts only when it verified it). A second copy waits behind the code check, so a later verified code result can only raise the saved best.
+   const o=await durable('ex:'+lang+':'+unit,'/api/progress/exam',P());
+   if(states.some(x=>x.state!=='saved'&&x.state!=='off'))await durable('ex2:'+lang+':'+unit,'/api/progress/exam',P(),{defer:true});
+   return o});
   const s=summarize(items,answers);const r=$('quizResult');r.hidden=false;r.replaceChildren();
   const h=document.createElement('h2');h.textContent='نتيجتك: '+s.percent+'% ('+s.earned+' من '+s.total+') - '+s.band;r.append(h);const ok=isPassed(s.percent);const st=document.createElement('p');st.className='quiz-status '+(ok?'pass':'review');st.textContent=ok?'ناجح: تقدر تكمّل للوحدة الجاية.':'محتاج مراجعة: النجاح من '+PASS_PERCENT+'%. راجع الدروس تحت ثم أعد الاختبار.';r.append(st);
   const n=document.createElement('p');n.textContent=s.missedLessons.length?'راجع: '+s.missedLessons.map(titleOf).join('، '):'كل الإجابات صح.';r.append(n);
@@ -90,6 +94,13 @@ else{
   if(ok&&nu){const g=document.createElement('a');g.className='primary';g.href='/learning.html?lang='+encodeURIComponent(lang)+'&unit='+nu.unit+'&lesson='+encodeURIComponent(nu.lessons[0].id);g.textContent='كمّل: الوحدة '+nu.unit+' - '+nu.title;g.style.marginInlineEnd='10px';r.append(g)}
   else if(ok){const e=document.createElement('p');e.textContent='ده آخر اختبار في المسار.';r.append(e);const fl=afterLastUnit({language:lang,passed:ok,hasNextUnit:!!nu,serverOn});if(fl){const g=document.createElement('a');g.className='primary';g.href=fl.href;g.textContent=fl.text;g.style.marginInlineEnd='10px';r.append(g)}}
   const again=document.createElement('a');again.className='primary';again.href=location.href;again.textContent='ابدأ اختبار جديد';r.append(again);
+  if(examSync){const sv=document.createElement('p');sv.id='serverStatus';sv.className='small';sv.setAttribute('role','status');sv.textContent='بنسجّل النتيجة على حسابك...';r.append(sv);
+   examSync.then(o=>{const d=o&&o.data;
+    if(o&&o.state==='saved'&&d&&d.passed===true&&Number.isFinite(d.percent))sv.textContent='اتسجّل على حسابك: ناجح ('+Math.round(d.percent)+'%).';
+    else if(o&&o.state==='saved'&&d&&Number.isFinite(d.percent))sv.textContent='حسابك سجّل '+Math.round(d.percent)+'% وده لسه أقل من النجاح'+(d.codeVerified===false?' لأن تحقق الكود على السيرفر مش شغال دلوقتي، فالكود ما اتحسبش':'')+'. الامتحان الشامل بيفتح بس لما كل اختبارات الوحدات تتسجّل ناجحة على حسابك، فالوحدة دي لسه ناقصة.';
+    else if(o&&o.state==='saved')sv.textContent='اتسجّل على حسابك.';else if(o&&o.state==='off')sv.remove();
+    else sv.textContent='النتيجة محفوظة على جهازك بس، ولسه ما اتسجّلتش على حسابك. الامتحان الشامل والشهادة بيعتمدوا على تسجيلها، فافتح الصفحة تاني بعد شوية.';
+   }).catch(()=>{sv.textContent='النتيجة محفوظة على جهازك بس، ولسه ما اتسجّلتش على حسابك.'})}
   if(uid)try{localStorage.setItem('codequest_studio_quiz_'+uid+'_'+lang+'_'+unit,JSON.stringify({percent:s.percent,passed:ok,earned:s.earned,total:s.total,lessons:byLesson(items,answers),at:Date.now(),source:'studio-device-only'}))}catch{}
   r.scrollIntoView();
  }

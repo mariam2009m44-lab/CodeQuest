@@ -1,4 +1,4 @@
-const CACHE_NAME = "cody-academy-v9";
+const CACHE_NAME = "cody-academy-v10";
 const START_URL = "./index.html";
 
 self.addEventListener("install", event => {

@@ -182,7 +182,7 @@ function render(chapters,records,local){
    if(!lastPassed)endLink={href:"/learning-studio/quiz.html?lang="+encodeURIComponent(language)+"&unit="+last,text:"اختبار الوحدة "+last+": انجح فيه (٥٠٪ أو أكثر) علشان تكمل المسار"};
    else if(language==="python"&&finalLinkOn)endLink={href:"/python-exam.html",text:"الامتحان الشامل لبايثون: بيفتح بعد ما تنجح في امتحانات الوحدات كلها"};
   }
-  if(endLink){const a=document.createElement("a");a.id="cwExamGate";a.className="cw-exam-gate";a.href=endLink.href;a.textContent=endLink.text;a.style.cssText="display:block;margin:12px auto;max-width:520px;padding:12px 16px;border-radius:12px;background:#674ac1;color:#fff;text-align:center;font-weight:700;text-decoration:none";document.getElementById("cwProgressBar").closest("section,div")?.after(a)}
+  if(endLink){const a=document.createElement("a");a.id="cwExamGate";a.className="cw-exam-gate";a.href=endLink.href;a.textContent=endLink.text;a.style.cssText="display:block;margin:12px auto;max-width:520px;padding:12px 16px;border-radius:12px;background:#674ac1;color:#fff;text-align:center;font-weight:700;text-decoration:none";document.getElementById("cwProgressBar").closest("section,div")?.after(a);if(endLink.href==="/python-exam.html")nameMissingOnBanner(a)}
   if(examGate){const a=document.createElement("a");a.id="cwExamGate";a.className="cw-exam-gate";a.href="/learning-studio/quiz.html?lang="+encodeURIComponent(language)+"&unit="+examGate;a.textContent="اختبار الوحدة "+examGate+": انجح فيه (٥٠٪ أو أكثر) علشان تفتح الوحدة اللي بعدها";a.style.cssText="display:block;margin:12px auto;max-width:520px;padding:12px 16px;border-radius:12px;background:#674ac1;color:#fff;text-align:center;font-weight:700;text-decoration:none";document.getElementById("cwProgressBar").closest("section,div")?.after(a)}}
  const units=chapters.map((chapter,ci)=>{
   const lessons=chapter.lessons||[],unitDone=lessons.filter((lesson,li)=>isDone(lesson,ci,li,records,local)).length;
@@ -263,6 +263,33 @@ async function refreshProgress(){
 let finalLinkOn=false,projectsOn=false,certOn=false;
 // Server-verified certificate. OFF unless features.json has serverAssessment AND certificateIssue true. The server decides eligibility from its own
 // records (all unit exams passed, plus the Python final exam for Python); the page only asks and shows what the server returns. Nothing is derived or stored on the device.
+// The final-exam banner asks the server which unit exams are missing and, if any, names the first one and links straight to it.
+async function nameMissingOnBanner(a){
+ const owner=uid;if(!owner)return;
+ try{
+  const {auth}=await import('/js/firebase-config.js');const {postProgress}=await import('/learning-studio/progress-api.mjs');
+  const out=await postProgress({enabled:true,getToken:async f=>auth.currentUser?.getIdToken(f===true)??null,fetchFn:(u,o)=>fetch(u,o),path:"/api/progress/get",payload:{}});
+  if(!out||!out.ok||!out.data||out.data.success!==true||!out.data.exams||uid!==owner||!a.isConnected)return;
+  const units=await fetch("/learning-studio/units.json").then(r=>r.json()).catch(()=>[]);
+  const miss=units.filter(u=>u.language==="python"&&!(out.data.exams["python-"+u.unit]&&out.data.exams["python-"+u.unit].passed===true));
+  if(!miss.length)return;const f=miss[0];
+  a.href="/learning-studio/quiz.html?lang=python&unit="+f.unit;
+  a.textContent="الامتحان الشامل لسه مقفول: ناقص "+(miss.length===1?"امتحان الوحدة "+f.unit+": "+f.title:miss.length+" امتحانات وحدات، أولهم الوحدة "+f.unit+": "+f.title);
+ }catch{}
+}
+
+// Names the unit exams the account has not passed yet, from the server's own record. Only for tracks with Studio unit exams.
+async function listMissingUnits(owner,lang,box){
+ try{
+  const {auth}=await import('/js/firebase-config.js');const {postProgress}=await import('/learning-studio/progress-api.mjs');
+  const out=await postProgress({enabled:true,getToken:async f=>auth.currentUser?.getIdToken(f===true)??null,fetchFn:(u,o)=>fetch(u,o),path:"/api/progress/get",payload:{}});
+  if(!out||!out.ok||!out.data||out.data.success!==true||!out.data.exams||auth.currentUser?.uid!==owner||uid!==owner)return;
+  const units=await fetch("/learning-studio/units.json").then(r=>r.json()).catch(()=>[]);const b=box();if(!b)return;
+  const miss=units.filter(u=>u.language===lang&&!(out.data.exams[lang+"-"+u.unit]&&out.data.exams[lang+"-"+u.unit].passed===true));
+  if(!miss.length)return;b.querySelectorAll(".cw-cert-missing").forEach(x=>x.remove());const ul=document.createElement("ul");ul.className="cw-cert-missing";
+  miss.forEach(u=>{const li=document.createElement("li"),a=document.createElement("a");a.href="/learning-studio/quiz.html?lang="+encodeURIComponent(lang)+"&unit="+u.unit;a.textContent="امتحان الوحدة "+u.unit+": "+u.title;li.append(a);ul.append(li)});b.append(ul);
+ }catch{}
+}
 async function requestCertificate(){
  const box=()=>document.getElementById("cwCertBox"),owner=uid,lang=language;if(!owner||!box())return;
  const say=(text,href)=>{const b=box();if(!b||uid!==owner||language!==lang)return;b.textContent="";
@@ -275,7 +302,8 @@ async function requestCertificate(){
   const res=await fetch(ENDPOINT+'/api/certificates/issue',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({language:lang}),cache:'no-store'});
   if(auth.currentUser?.uid!==owner||uid!==owner)return;
   if(res.status===409){let left=0,fin=false;try{const d=await res.clone().json();for(const x of d?.blockers||[]){if(x?.code==="unit_exams")left=Number(x.remaining)||0;if(x?.code==="final_exam")fin=true}}catch{}
-   say(left?"الشهادة بتتصدر بعد ما تنجح في اختبارات الوحدات كلها على حسابك. فاضل "+left+" اختبار وحدة.":fin?"الشهادة بتتصدر بعد ما تنجح في الاختبار النهائي على حسابك.":"الشهادة بتتصدر بعد ما تنجح في اختبارات الوحدات كلها على حسابك.");return}
+   if(left){say("الشهادة بتتصدر بعد ما تنجح في اختبارات الوحدات كلها على حسابك. فاضل "+left+" اختبار وحدة.");listMissingUnits(owner,lang,box);return}
+   say(left?"":fin?"الشهادة بتتصدر بعد ما تنجح في الاختبار النهائي على حسابك.":"الشهادة بتتصدر بعد ما تنجح في اختبارات الوحدات كلها على حسابك.");return}
   if(!res.ok){say("الشهادة مش متاحة دلوقتي. جرّب بعد شوية.");return}
   const d=await res.json(),rec=(d?.certificates||[]).find(c=>c?.track===lang&&/^[A-Za-z0-9_-]{8,64}$/.test(String(c.recordId||"")));
   if(!rec){say("الشهادة مش متاحة دلوقتي. جرّب بعد شوية.");return}

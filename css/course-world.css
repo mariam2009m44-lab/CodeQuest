@@ -509,3 +509,4 @@ body.cw-welcome-open{overflow:hidden}
 .cw-cert-btn:focus-visible{outline:3px solid #ffd66b;outline-offset:3px}
 .cw-cert-note{margin:10px auto;max-width:440px;color:#c7d3ee;font-size:.9rem;line-height:1.8}
 .cw-cert-box{margin:14px 0 20px}
+.cw-cert-missing{list-style:none;margin:8px auto;padding:0;max-width:440px;text-align:right}.cw-cert-missing a{display:block;margin:6px 0;padding:10px 14px;border-radius:12px;background:#674ac1;color:#fff;font-weight:700;text-decoration:none;line-height:1.6}
