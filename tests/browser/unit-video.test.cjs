@@ -38,6 +38,18 @@ const open=async(url,seed,viewport)=>{const c=await b.newContext({viewport});awa
   await p.goto(L+'/learning-studio/index.html');await p.evaluate(s=>{for(const [k,v] of Object.entries(s))localStorage.setItem(k,v)},seed);
   await p.goto(L+url);await p.waitForTimeout(900);return {c,p,errs}};
 try{
+ // 2. the Python unit 1 video card: watch only, above the questions, native controls, poster frame
+ {const {c,p,errs}=await open('/learning-studio/quiz.html?lang=python&unit=1&uid=u1&gate=1',passes('python',1,'u1'),{width:390,height:844});
+  await p.waitForSelector('#unitVideo');
+  const k=await p.evaluate(()=>{const box=document.getElementById('unitVideo'),v=box.querySelector('video'),first=document.querySelector('.quiz-item');
+   return {title:box.querySelector('h2').textContent,controls:v.controls,preload:v.getAttribute('preload'),src:v.getAttribute('src'),poster:v.getAttribute('poster'),above:!!first&&!!(box.compareDocumentPosition(first)&4),ov:document.documentElement.scrollWidth>innerWidth+1,items:document.querySelectorAll('.quiz-item').length,locked:!!document.getElementById('examLockedMap')}});
+  assert.equal(k.locked,false,'the exam is open for this fixture');
+  assert.equal(k.title,'رسائل من قاعدة كودي');assert.equal(k.controls,true);assert.equal(k.preload,'none');
+  assert.equal(k.src,'/assets/videos/cody-python-unit-1.mp4');assert.equal(k.poster,'/assets/videos/cody-python-unit-1.jpg');
+  assert.equal(k.above,true,'the card sits above the questions');assert.equal(k.ov,false);assert.ok(k.items>=1);
+  assert.deepEqual(errs,[]);
+  await p.setViewportSize({width:1280,height:900});await p.waitForTimeout(300);assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false);
+  await c.close()}
  // 1. C++ unit 1 exam: card above the questions, plays, exam flow intact
  {const {c,p,errs}=await open('/learning-studio/quiz.html?lang=cpp&unit=1&uid=u1&gate=1',passes('cpp',1,'u1'),{width:390,height:844});
   assert.equal(await p.locator('#examLockedMap').count(),0,'the exam is open for this fixture');
@@ -156,8 +168,8 @@ try{
   assert.ok(await p.locator('.quiz-item .bubble:not([hidden])').count()>0,'answering works');assert.deepEqual(errs,[]);
   await p.setViewportSize({width:1280,height:900});await p.waitForTimeout(300);assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false);
   await c.close()}
- // 2. a unit with no video shows nothing (Python unit 1)
- {const {c,p}=await open('/learning-studio/quiz.html?lang=python&unit=1&uid=u1&gate=1',passes('python',1,'u1'),{width:390,height:844});
+ // 2b. a unit with no video shows nothing (Python unit 2)
+ {const {c,p}=await open('/learning-studio/quiz.html?lang=python&unit=2&uid=u1&gate=1',{...passes('python',2,'u1'),codequest_studio_quiz_u1_python_1:JSON.stringify({passed:true})},{width:390,height:844});
   await p.waitForSelector('.quiz-item');assert.equal(await p.locator('#unitVideo').count(),0,'no card where the unit has no video');await c.close()}
  // 3. a locked exam (lessons not finished) shows no card
  {const {c,p}=await open('/learning-studio/quiz.html?lang=cpp&unit=1&uid=u1&gate=1',{}, {width:390,height:844});

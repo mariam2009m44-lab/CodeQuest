@@ -1,4 +1,11 @@
 {
+  "python-1": {
+    "src": "/assets/videos/cody-python-unit-1.mp4",
+    "poster": "/assets/videos/cody-python-unit-1.jpg",
+    "badge": "فيديو الوحدة",
+    "title": "رسائل من قاعدة كودي",
+    "description": "فيديو الوحدة الأولى كامل. مشاهدة فقط: مفيش خطوات درس ولا تتبع تقدم. المدة 10 دقايق."
+  },
   "cpp-1": {
     "src": "/assets/videos/cody-cpp-unit-1.mp4",
     "poster": "/assets/videos/cody-cpp-unit-1.jpg",
