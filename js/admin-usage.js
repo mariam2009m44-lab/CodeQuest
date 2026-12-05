@@ -44,5 +44,12 @@ export function renderUsage(root, data) {
   const note = el("p", "usage-note", "العدّ يبدأ من " + (data.since ? lbl(data.since) + "/" + data.since.slice(0, 4) : "اليوم") + " ولا يشمل ما قبله. الأرقام عدّادات مجمّعة: لا أسماء ولا بريد ولا معرّفات، و«نشط» يعني حسابًا فتح المنصة مرة على الأقل في ذلك اليوم.");
   const hb = el("div", "usage-block"); hb.append(el("h3", "", "كم واحد أنجز كام درس (عدد الحسابات)"));
   if (Array.isArray(data.hist) && data.total) { const mx = Math.max(1, ...data.hist.map(h => h.count)); for (const h of data.hist) { const row = el("div", "usage-row"); const bar = el("i"); bar.style.width = Math.max(h.count ? 4 : 0, Math.round(h.count / mx * 100)) + "%"; row.append(el("span", "", h.label === "0" ? "لم ينجز درسًا" : h.label + " دروس"), el("b", "", nf.format(h.count)), bar); hb.append(row); } hb.append(el("p", "usage-note", "تقريبي: يُعدّ الإنجاز عند أول إكمال للدرس على الجهاز، وبدون أسماء أو معرّفات.")); } else hb.append(el("p", "admin-empty", "لا توجد بيانات بعد."));
-  root.append(grid, cw, hb, cols, note);
+  const pb = el("div", "usage-block"); pb.append(el("h3", "", "المستخدمون (تراه أنتِ فقط)"));
+  const ppl = data.people && Array.isArray(data.people.items) ? data.people.items : [];
+  if (!ppl.length) pb.append(el("p", "admin-empty", "لا توجد بيانات بعد. الأسماء تظهر لمن يسجل دخوله من الآن."));
+  else { const tb = el("div", "usage-people"); const head = el("div", "usage-prow usage-phead"); head.append(el("span", "", "الاسم"), el("span", "", "آخر دخول"), el("span", "", "دروس")); tb.append(head);
+    for (const p of ppl) { const r = el("div", "usage-prow"); const nm = el("span", "", p.name || "بدون اسم"); if (!p.name) nm.className = "usage-noname"; r.append(nm, el("span", "", lbl(p.last) + "/" + p.last.slice(0, 4)), el("span", "", nf.format(p.lessons))); tb.append(r); }
+    pb.append(tb); if (data.people.total > ppl.length) pb.append(el("p", "usage-note", "يظهر آخر " + nf.format(ppl.length) + " من " + nf.format(data.people.total) + "."));
+    pb.append(el("p", "usage-note", "الاسم هو اسم الحساب كما كتبه صاحبه، بدون بريد أو رقم. الأسماء تُحفظ عند أول دخول بعد هذا التحديث، ومن دخل قبله يظهر بدون اسم لحد ما يدخل تاني.")); }
+  root.append(grid, cw, hb, pb, cols, note);
 }

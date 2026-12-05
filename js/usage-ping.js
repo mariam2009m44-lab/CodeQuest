@@ -24,7 +24,7 @@ export function startVisitPing() {
       let last = ""; try { last = localStorage.getItem("cq_visit_day") || ""; } catch { return; }
       if (last === today) return;
       const first = !last;
-      send(user, { kind: "visit", newDevice: first }).then(ok => { if (ok) { try { localStorage.setItem("cq_visit_day", today); } catch { /* ignore */ } } });
+      send(user, { kind: "visit", newDevice: first, name: String(user.displayName || "").slice(0, 40) }).then(ok => { if (ok) { try { localStorage.setItem("cq_visit_day", today); } catch { /* ignore */ } } });
     });
   } catch { /* ignore */ }
 }

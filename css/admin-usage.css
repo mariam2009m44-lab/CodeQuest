@@ -8,3 +8,5 @@
 .usage-row{position:relative;display:grid;grid-template-columns:1fr auto;gap:2px 8px;font-size:.85rem;padding:4px 0}.usage-row b{font-variant-numeric:tabular-nums}.usage-row i{grid-column:1/-1;display:block;height:5px;border-radius:3px;background:#6d5ae6}
 .usage-note{font-size:.78rem;color:var(--cq-muted,#5b6478);margin:4px 0 0}
 @media(max-width:680px){.usage-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.usage-cols{grid-template-columns:1fr}.usage-stat strong{font-size:1.35rem}}
+
+.usage-people{display:grid;gap:6px}.usage-prow{display:grid;grid-template-columns:minmax(0,1fr) 5.5rem 3rem;gap:8px;align-items:center;padding:8px 10px;border-radius:10px;background:var(--cq-surface,#f6f7fb);font-size:.9rem}.usage-prow span:first-child{overflow-wrap:anywhere}.usage-phead{background:transparent;font-size:.8rem;color:var(--cq-muted,#5b6478);font-weight:700}.usage-noname{color:var(--cq-muted,#5b6478);font-style:normal}

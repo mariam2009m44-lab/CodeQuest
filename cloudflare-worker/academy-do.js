@@ -20,8 +20,8 @@ export async function handleExtra(tx, action, b, now, newId) {
   const trainerName = admin && !trainer ? "الإدارة" : (app && app.fullName) || "";
   // Competitions board: any signed-in account reads approved entries; only the exact admin writes. Entries start as drafts.
   // Aggregate counters: any signed-in account may send one ping; only the exact admin may read.
-  if (action === "mping") { const m = (await tx.get("metrics")) || M.emptyMetrics(); const r = await M.recordPing(m, uid, b.value || {}, now); if (!r.ok) return fail({ status: 400, reason: r.reason }); await tx.put("metrics", m); return ok(); }
-  if (action === "mread") { if (!admin) return fail({ status: 403, reason: "forbidden" }); const m = (await tx.get("metrics")) || M.emptyMetrics(); return ok(M.readMetrics(m, now, 30)); }
+  if (action === "mping") { const m = (await tx.get("metrics")) || M.emptyMetrics(); const r = await M.recordPing(m, uid, b.value || {}, now); if (!r.ok) return fail({ status: 400, reason: r.reason }); await tx.put("metrics", m); if (b.value && b.value.kind === "visit") { const people = (await tx.get("people")) || {}; if (await M.recordPerson(people, uid, b.value.name, now)) await tx.put("people", people); } return ok(); }
+  if (action === "mread") { if (!admin) return fail({ status: 403, reason: "forbidden" }); const m = (await tx.get("metrics")) || M.emptyMetrics(); return ok({ ...M.readMetrics(m, now, 30), people: M.readPeople((await tx.get("people")) || {}, m) }); }
   // Internal only (scheduled job); not in the public route table.
   if (action === "cmpsync") { const cmp = (await tx.get("cmp")) || {}; const r = C.syncDrafts(cmp, Array.isArray(b.items) ? b.items.slice(0, 50) : [], now); if (r.added || r.updated) await tx.put("cmp", cmp); return ok(r); }
   if (action === "cmpl") { const cmp = (await tx.get("cmp")) || {}; return ok({ items: C.listPublic(cmp, new Date(now).toISOString().slice(0, 10)) }); }

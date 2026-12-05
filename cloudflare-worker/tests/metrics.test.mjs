@@ -52,3 +52,25 @@ test('account cap stops growth and flags it', async () => {
   assert.equal(Object.keys(m.acc).length, M.MAX_ACCOUNTS);
   assert.equal(M.readMetrics(m, t, 1).capped, true);
 });
+
+test("owner roster: names, last sign-in and lessons for the admin only; no uid, email or contact details", async () => {
+  const { c } = await world();
+  await c("metrics/ping", "tokA", { kind: "visit", name: "Sara Test" });
+  await c("metrics/ping", "tokA", { kind: "lesson", name: "cpp-cpp_l1" });
+  await c("metrics/ping", "tokA", { kind: "lesson", name: "cpp-cpp_l2" });
+  await c("metrics/ping", "tokB", { kind: "visit", name: "someone@example.com" });
+  assert.equal((await c("admin/metrics", "tokA")).status, 403);
+  const r = await c("admin/metrics", "tokE");
+  assert.equal(r.status, 200);
+  assert.equal(r.data.people.total, 2);
+  const byName = Object.fromEntries(r.data.people.items.map(p => [p.name, p]));
+  assert.equal(byName["Sara Test"].lessons, 2);
+  assert.ok(byName[""], "a contact-like name is dropped, the account stays listed with no name");
+  const text = JSON.stringify(r.data);
+  assert.ok(!text.includes("uidA") && !text.includes("uidB") && !text.includes("@"));
+});
+test("cleanName drops emails, links and phone-like text", () => {
+  for (const bad of ["a@b.co", "https://x.y", "www.site.com", "01507938088", "+201507938088"]) assert.equal(M.cleanName(bad), "");
+  assert.equal(M.cleanName("  Sara   Test "), "Sara Test");
+  assert.equal(M.cleanName("مريم أحمد"), "مريم أحمد");
+});

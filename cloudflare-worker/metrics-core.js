@@ -37,3 +37,27 @@ export function readMetrics(m, nowMs, span = 30) {
   const hist = bucket.map(([label, lo, hi]) => ({ label, count: acc.filter(n => n >= lo && n <= hi).length }));
   return { since: first, total: acc.length, capped: !!m.capped, maxAccounts: MAX_ACCOUNTS, hist, days: out, topLessons: top("lessons"), topGames: top("games"), topPages: top("pages") };
 }
+
+// Owner-only roster: display name, last sign-in day and (from the account counter) lessons completed. Keyed by a one-way hash, never by uid.
+// No email, phone, link or other contact detail is kept: a name that looks like one is dropped.
+export const MAX_PEOPLE = 5000;
+export function cleanName(v) {
+  const t = String(v == null ? "" : v).replace(/[\u0000-\u001f\u007f<>]/g, " ").replace(/\s+/g, " ").trim().slice(0, 40);
+  if (!t || /@|https?:|www\.|\.[a-z]{2,}\b|\d{6,}|\+\d/i.test(t)) return "";
+  return t;
+}
+export async function accHash(uid) { return (await sha("acc|" + uid)).slice(0, 12); }
+export async function recordPerson(people, uid, name, nowMs) {
+  if (typeof uid !== "string" || !uid) return false;
+  const h = await accHash(uid), n = cleanName(name);
+  if (!(h in people) && Object.keys(people).length >= MAX_PEOPLE) return false;
+  const old = people[h] || {};
+  people[h] = { n: n || old.n || "", t: nowMs };
+  return true;
+}
+export function readPeople(people, m, limit = 300) {
+  const acc = (m && m.acc) || {};
+  const rows = Object.entries(people || {}).map(([h, p]) => ({ name: p.n || "", last: dayKey(p.t), t: p.t, lessons: acc[h] || 0 }));
+  rows.sort((a, b) => b.t - a.t);
+  return { total: rows.length, items: rows.slice(0, limit).map(({ name, last, lessons }) => ({ name, last, lessons })) };
+}
