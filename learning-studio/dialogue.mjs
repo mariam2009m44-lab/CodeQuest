@@ -32,7 +32,8 @@ export function renderDialogue(container,turns,intro){
     if(mine)mine.r.remove();if(answer)answer.r.remove();
     mine=row(doc,'student');setProse(mine.b,option.text);
     answer=row(doc,'cody',option.fit?'fit':'retry');setProse(answer.b,option.reply);
-    log.append(mine.r,answer.r);answer.r.setAttribute('role','status');
+    // Keep the reply under its own question even if an earlier question is answered again after later ones are shown.
+    choices.after(mine.r,answer.r);answer.r.setAttribute('role','status');
     if(option.fit&&!done){done=true;show(i+1)}
    };
    choices.append(button);
