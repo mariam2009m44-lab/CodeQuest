@@ -57,6 +57,7 @@ bdi.code{font-family:ui-monospace,Consolas,monospace;background:rgba(120,140,200
 .quiz-progress{max-width:760px;margin:8px auto 14px}.quiz-progress-text{font-size:14px;margin-bottom:6px;opacity:.85}.quiz-bar{height:8px;border-radius:99px;background:#1d2a4a;overflow:hidden}.quiz-bar span{display:block;height:100%;width:0;background:#7c5ce0;transition:width .25s}
 .quiz-item{max-width:760px;margin:0 auto 16px;padding:18px;border:1px solid #2b3a63;border-radius:14px;background:#111a33}
 .quiz-item h2{font-size:15px;color:#e8c16a;margin:0 0 8px}.quiz-snippet{overflow-x:auto;max-width:100%;padding:12px;border-radius:10px;background:#050a18;text-align:left}
+.quiz-item .choices button.quiz-prev{border-color:#6b7f9e;border-style:dashed}
 .quiz-item .choices button.quiz-right{border-color:#2fbf8a;background:#12372e}.quiz-item .choices button.quiz-wrong{border-color:#e0707a;background:#3a1a22}
 .quiz-code{width:100%;box-sizing:border-box;font-family:ui-monospace,monospace;font-size:15px;border-radius:10px;padding:12px;background:#050a18;color:#e6edf7;border:1px solid #2b3a63}
 .quiz-out{white-space:pre-wrap;overflow-x:auto;padding:10px;border-radius:10px;background:#050a18;text-align:left;min-height:1em}
@@ -91,6 +92,7 @@ html[data-theme=light] .quiz-item,html[data-theme=light] .quiz-lessons li{backgr
 html[data-theme=light] .quiz-item h2,html[data-theme=light] .quiz-lessons li em{color:#8a5a00}
 html[data-theme=light] .quiz-snippet,html[data-theme=light] .quiz-code,html[data-theme=light] .quiz-out,html[data-theme=light] .quiz-stdin{background:#f8faff;color:#14203d;border-color:#9fb1d3}
 html[data-theme=light] .quiz-bar{background:#d5deef}
+html[data-theme=light] .quiz-item .choices button.quiz-prev{border-color:#8a97ad;border-style:dashed}
 html[data-theme=light] .quiz-item .choices button.quiz-right{background:#dcf4e8;border-color:#1f9a6b}
 html[data-theme=light] .quiz-item .choices button.quiz-wrong{background:#fbe3e7;border-color:#c24b59}
 html[data-theme=light] .quiz-lessons a{color:#2c4fd0;background:none}

@@ -4,6 +4,7 @@ import './snippet-hint.mjs';
 import {showUnitVideo} from './unit-video.mjs';
 import {selectExecutor} from './execution.mjs';
 import {setProse} from './prose.mjs';
+import {draftKey,readDraft,writeDraft,clearDraft} from './quiz-draft.mjs';
 import {postProgress,postDurable,flushPending,examPayload,codeTaskPayload} from './progress-api.mjs';
 const q=new URLSearchParams(location.search),lang=q.get('lang')||'python',unit=Number(q.get('unit')||1);
 const localHost=location.hostname==='localhost'||location.hostname==='127.0.0.1';
@@ -45,7 +46,7 @@ else{
  const items=[...data.mcq.map(x=>({...x,kind:'mcq'})),...data.code.map(x=>({...x,kind:'code'}))];
  const titleOf=id=>pack.lessons.find(l=>l.id===id)?.title||id;
  $('quizIntro').textContent='الاختبار ده بيحسب نسبة. كل سؤال اختيار إجابته الأولى بتتحسب، وكل مهمة كود بتتحسب لما تضغط "سلّم الحل" مرة واحدة. زر "جرّب" بيشغّل الكود بس ومش بيتحسب. مفيش تلميحات أثناء الاختبار.';
- const answers=[];let busy=false;const cards=[];
+ const answers=[];let busy=false;const cards=[],restorers=[];let prevPicks=0;const dkey=draftKey(uid,lang,unit),savedDraft=readDraft(localStorage,dkey);
  const prog=document.createElement('div');prog.className='quiz-progress';prog.innerHTML='<div class="quiz-progress-text"></div><div class="quiz-bar"><span></span></div>';$('quizBody').before(prog);
  const upd=()=>{const n=answers.filter(Boolean).length;prog.querySelector('.quiz-progress-text').textContent='أجبت على '+n+' من '+items.length;prog.querySelector('.quiz-bar span').style.width=Math.round(n*100/items.length)+'%'};upd();
  items.forEach((it,i)=>{
@@ -55,7 +56,10 @@ else{
   if(it.kind==='mcq'){
    const box=document.createElement('div');box.className='choices';
    const order=it.options.map((_,k)=>k);for(let a=order.length-1;a>0;a--){const r=Math.floor(Math.random()*(a+1));[order[a],order[r]]=[order[r],order[a]]}
-   order.forEach(k=>{const o=it.options[k];const b=document.createElement('button');b.type='button';setProse(b,o);b.onclick=()=>{if(answers[i])return;answers[i]={correct:k===it.answer,picked:k};box.querySelectorAll('button').forEach(x=>x.disabled=true);b.setAttribute('aria-pressed','true');box.querySelectorAll('button').forEach((x,xi)=>{if(order[xi]===it.answer)x.classList.add('quiz-right');else if(x===b)x.classList.add('quiz-wrong')});fb.className='bubble reply '+(k===it.answer?'fit':'retry');setProse(fb,(k===it.answer?'صح. ':'إجابتك مش صح، والصح: '+it.options[it.answer]+'. ')+it.why);fb.hidden=false;upd();done()};box.append(b)});
+   order.forEach(k=>{const o=it.options[k];const b=document.createElement('button');b.type='button';b.dataset.opt=k;setProse(b,o);b.onclick=()=>{if(answers[i])return;answers[i]={correct:k===it.answer,picked:k};writeDraft(localStorage,dkey,i,{picked:k});box.querySelectorAll('button').forEach(x=>x.disabled=true);b.setAttribute('aria-pressed','true');box.querySelectorAll('button').forEach((x,xi)=>{if(order[xi]===it.answer)x.classList.add('quiz-right');else if(x===b)x.classList.add('quiz-wrong')});fb.className='bubble reply '+(k===it.answer?'fit':'retry');setProse(fb,(k===it.answer?'صح. ':'إجابتك مش صح، والصح: '+it.options[it.answer]+'. ')+it.why);fb.hidden=false;upd();done()};box.append(b)});
+   // The pick from a previous visit is marked so nothing is lost, but this attempt still needs its own answer:
+   // the exam counts the first answer given now, and the page must never look answered before it is.
+   restorers[i]=v=>{if(!Number.isInteger(v?.picked))return;const b=box.querySelector('button[data-opt="'+v.picked+'"]');if(!b)return;b.setAttribute('aria-pressed','true');b.classList.add('quiz-prev');prevPicks++};
    card.append(box,fb);
   }else{
    const ta=document.createElement('textarea');ta.className='quiz-code';ta.dir='ltr';ta.rows=8;ta.value=it.starter||'';ta.setAttribute('aria-label','كود السؤال '+(i+1));
@@ -68,11 +72,17 @@ else{
     let g;try{g=await gradeCode(it,ta.value,await selectExecutor(lang))}catch(e){g={passed:false,results:[],ran:false}}
     if(!await sameAccount()){lockOut();return}
     if(!g.ran&&!g.passed&&g.results.every(r=>!r.ran)){answers[i]=undefined;sub.disabled=tryBtn.disabled=false;ta.readOnly=false;fb.className='bubble reply retry';fb.textContent='الكود ما اشتغلش أو الخدمة مش متاحة، فالتسليم ما اتحسبش. صلّح الخطأ وسلّم تاني. '+(g.results[0]?.message||'');busy=false;return}
-    answers[i]={correct:g.passed};if(serverOn)pendingSync.push(durable('ct:'+lang+':'+unit+':'+(i-data.mcq.length),'/api/progress/code-task',codeTaskPayload({language:lang,unit,quiz:data,item:i-data.mcq.length,code:ta.value})));fb.className='bubble reply '+(g.passed?'fit':'retry');const se=g.results.find(r=>r.student)?.message;setProse(fb,(g.passed?'صح. الناتج مطابق في كل الحالات. ':se?'في الكود خطأ فالإجابة اتحسبت غلط: '+se+'. ':'الناتج مش مطابق في حالة أو أكتر. ')+it.why);busy=false;upd();done()};
+    answers[i]={correct:g.passed};writeDraft(localStorage,dkey,i,{code:ta.value});if(serverOn)pendingSync.push(durable('ct:'+lang+':'+unit+':'+(i-data.mcq.length),'/api/progress/code-task',codeTaskPayload({language:lang,unit,quiz:data,item:i-data.mcq.length,code:ta.value})));fb.className='bubble reply '+(g.passed?'fit':'retry');const se=g.results.find(r=>r.student)?.message;setProse(fb,(g.passed?'صح. الناتج مطابق في كل الحالات. ':se?'في الكود خطأ فالإجابة اتحسبت غلط: '+se+'. ':'الناتج مش مطابق في حالة أو أكتر. ')+it.why);busy=false;upd();done()};
+   ta.addEventListener('input',()=>{if(!answers[i])writeDraft(localStorage,dkey,i,{code:ta.value})});
+   restorers[i]=v=>{if(typeof v?.code==='string')ta.value=v.code};
    card.append(ta);if(stdinBox)card.append(stdinBox);card.append(tryBtn,sub,out,fb);
   }
   $('quizBody').append(card);cards.push(card);
  });
+ // Restore what she already answered on this device: the picked option and the typed code come back as she left them.
+ items.forEach((it,i)=>{const v=savedDraft[i];if(v&&restorers[i])restorers[i](v)});
+ upd();
+ if(prevPicks){const note=document.createElement('p');note.className='small';note.textContent='الخيار المحدد بخط متقطع هو اختيارك من زيارة سابقة، والإجابة بتتحسب لما تختار في المحاولة دي.';prog.after(note)}
  const cu0=import('/js/firebase-config.js').then(({auth})=>auth.currentUser?.uid||null).catch(()=>null);
  let dead=false;
  async function sameAccount(){if(dead)return false;try{const {auth}=await import('/js/firebase-config.js');const cu=auth.currentUser?.uid||null;const base=await cu0;return localHost?(base?cu===base&&(!uid||cu===uid):(!cu||cu===uid)):cu===uid}catch{return localHost}}
@@ -96,7 +106,7 @@ else{
   const nu=units.find(u=>u.language===lang&&u.unit===unit+1);
   if(ok&&nu){const g=document.createElement('a');g.className='primary';g.href='/learning.html?lang='+encodeURIComponent(lang)+'&unit='+nu.unit+'&lesson='+encodeURIComponent(nu.lessons[0].id);g.textContent='كمّل: الوحدة '+nu.unit+' - '+nu.title;g.style.marginInlineEnd='10px';r.append(g)}
   else if(ok){const e=document.createElement('p');e.textContent='ده آخر اختبار في المسار.';r.append(e);const fl=afterLastUnit({language:lang,passed:ok,hasNextUnit:!!nu,serverOn});if(fl){const g=document.createElement('a');g.className='primary';g.href=fl.href;g.textContent=fl.text;g.style.marginInlineEnd='10px';r.append(g)}}
-  const again=document.createElement('a');again.className='primary';again.href=location.href;again.textContent='ابدأ اختبار جديد';r.append(again);
+  const again=document.createElement('a');again.className='primary';again.href=location.href;again.textContent='ابدأ اختبار جديد';again.onclick=()=>clearDraft(localStorage,dkey);r.append(again);
   if(examSync){const sv=document.createElement('p');sv.id='serverStatus';sv.className='small';sv.setAttribute('role','status');sv.textContent='بنسجّل النتيجة على حسابك...';r.append(sv);
    examSync.then(o=>{const d=o&&o.data;
     if(o&&o.state==='saved'&&d&&d.passed===true&&Number.isFinite(d.percent))sv.textContent='اتسجّل على حسابك: ناجح ('+Math.round(d.percent)+'%).';
