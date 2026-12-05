@@ -1,8 +1,3 @@
 {
-  "py-1-1": {
-    "src": "/assets/videos/cody-python-lesson-1.mp4",
-    "poster": "/assets/videos/cody-python-lesson-1.jpg",
-    "title": "فيديو الدرس: كودي يشرح أمر print",
-    "note": "To swap the video, replace the two files above (same names) or edit the paths here."
-  }
+  "_note": "No per-lesson video is enabled right now. To enable one, add an entry keyed by the lesson id, for example \"py-1-1\": {\"src\": \"/assets/videos/cody-python-lesson-1.mp4\", \"poster\": \"/assets/videos/cody-python-lesson-1.jpg\", \"title\": \"فيديو الدرس\"}. The py-1-1 files are still in assets/videos and can be re-added as they are. A lesson with no entry shows no video section."
 }
