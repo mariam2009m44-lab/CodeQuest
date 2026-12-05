@@ -4,6 +4,7 @@ const {chromium}=require('playwright'),http=require('http'),fs=require('fs'),pat
 const root=path.resolve(__dirname,'../..');const types={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript','.json':'application/json','.css':'text/css','.webp':'image/webp','.svg':'image/svg+xml','.png':'image/png','.jpg':'image/jpeg','.mp4':'video/mp4'};
 const quiz=JSON.parse(fs.readFileSync(path.join(root,'learning-studio/quizzes.json'),'utf8'))['cpp-1'];
 const esc=s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+const shotPath=n=>{const d=fs.existsSync('/downloads')?'/downloads':path.join(require('os').tmpdir(),'cq-shots');fs.mkdirSync(d,{recursive:true});return path.join(d,n)};
 (async()=>{
  const srv=http.createServer((q,s)=>{
  if(q.url.startsWith('/__local_verify')){s.writeHead(200,{'content-type':'application/json'});s.end(JSON.stringify({ok:true,stdout:'7\n',quota:{remaining:42,limit:100,resetAt:new Date(Date.now()+3600e3).toISOString()}}));return}
@@ -29,7 +30,7 @@ const esc=s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
   const text=await it.locator('.quiz-quota').textContent();
   const vis=await it.locator('.quiz-quota').isVisible();
   const ov=await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1);
-  const shot=`/downloads/quiz-quota-${width}${theme==='light'?'-light':''}.png`;
+  const shot=shotPath(`quiz-quota-${width}${theme==='light'?'-light':''}.png`);
   await it.locator('.quiz-quota').scrollIntoViewIfNeeded();await p.waitForTimeout(250);
   await p.screenshot({path:shot});
   assert.equal(before,true,'the counter is not shown before the first run');

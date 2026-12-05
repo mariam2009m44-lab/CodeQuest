@@ -2,6 +2,7 @@
 // and no overflow at 390/1200. Fixtures only: mock sign-in, mock academy API, mock callables.
 const {chromium}=require('playwright'),http=require('http'),fs=require('fs'),path=require('path'),assert=require('assert/strict');
 const root=path.resolve(__dirname,'../..');
+const shotPath=n=>{const d=fs.existsSync('/downloads')?'/downloads':path.join(require('os').tmpdir(),'cq-shots');fs.mkdirSync(d,{recursive:true});return path.join(d,n)};
 const types={'.html':'text/html; charset=utf-8','.js':'text/javascript','.mjs':'text/javascript','.json':'application/json','.css':'text/css','.svg':'image/svg+xml','.png':'image/png','.jpg':'image/jpeg','.webp':'image/webp'};
 const PEOPLE=[
   {uid:'s1',displayName:'سارة أحمد',email:'sara@example.invalid',ageBand:'13-15',grade:'الثاني الإعدادي',skillLevel:'beginner',interests:['python'],learningGoals:'أتعلم بايثون',learningNeeds:'شرح أبطأ',preferredSchedule:'مساءً',status:'active',guardianVerified:true,createdAt:Date.UTC(2026,10,20,9,0),updatedAt:Date.UTC(2026,11,4,18,30)},
@@ -44,7 +45,7 @@ const API="const S="+JSON.stringify(PEOPLE)+";const data={ok:true,data:{items:S,
     const classesBox=await p.locator('#adminClasses').innerText();
     assert.doesNotMatch(classesBox,/لم يُنفَّذ بعد/,'class monitoring is filled from the owner listing');
     const classText=await p.locator('#adminClasses .admin-class').first().innerText();
-    assert.match(classText,/أساسيات Python/);assert.match(classText,/مجدول/);assert.match(classText,/الحضور: 7/);assert.match(classText,/المدة: 60/);await p.locator('#sec-classes').screenshot({path:`/downloads/admin-classes-${w}.png`});
+    assert.match(classText,/أساسيات Python/);assert.match(classText,/مجدول/);assert.match(classText,/الحضور: 7/);assert.match(classText,/المدة: 60/);await p.locator('#sec-classes').screenshot({path:shotPath(`admin-classes-${w}.png`)});
 
     const card=p.locator('#adminStudents .admin-student').first();
     await card.locator('button',{hasText:'عرض التقدم'}).click();
@@ -55,7 +56,7 @@ const API="const S="+JSON.stringify(PEOPLE)+";const data={ok:true,data:{items:S,
 
     const ov=await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1);
     await p.locator('#sec-students').scrollIntoViewIfNeeded();
-    await p.screenshot({path:`/downloads/admin-directory-${w}.png`});
+    await p.screenshot({path:shotPath(`admin-directory-${w}.png`)});
     console.log(w,'count=',JSON.stringify(count),'names=',JSON.stringify(names),'filtered=',filtered,'after=',JSON.stringify(countAfter),'empty=',JSON.stringify(empty),'ov=',ov,'errs=',JSON.stringify(errs.slice(0,2)));
     assert.match(count,/من 3 ملف طالب/);
     assert.match(count,/إجمالي المسجلين: 3/);
