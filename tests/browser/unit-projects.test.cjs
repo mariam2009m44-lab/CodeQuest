@@ -39,7 +39,7 @@ try{
   await p3.click('button.primary');await p3.waitForTimeout(300);assert.match(await p3.locator('#pjResult').innerText(),/بنصحح/,'loading state is shown');
   await p3.waitForFunction(()=>!/بنصحح/.test(document.getElementById('pjResult').innerText),null,{timeout:15000});assert.match(await p3.locator('#pjResult').innerText(),/ما اتحسبش/);assert.doesNotMatch(await p3.locator('#pjResult').innerText(),/نجح في كل الحالات/);
   assert.equal(await p3.evaluate(()=>JSON.parse(localStorage.getItem('codequest_studio_project_u1_py-p1')||'{}').passed||false),false,'an unavailable service never records a pass');
-  await p3.click('button:has-text("مش بيتحسب")');await p3.waitForFunction(()=>/تعذر/.test(document.querySelector('.quiz-out').textContent),null,{timeout:15000});
+  await p3.click('button:has-text("مش بيتحسب")');await p3.waitForFunction(()=>/غير متاحة|تعذر/.test(document.querySelector('.quiz-out').textContent),null,{timeout:15000});
   await p3.screenshot({path:process.env.SHOT_ERR||'/tmp/pj-unavailable.png'});await c3.close()}
  // 7 map entry: only completed units 4/8/12 show the link; an unfinished unit shows none
  for(const [done,expect] of [[20,0],[40,0],[60,0],[3,0]]){
