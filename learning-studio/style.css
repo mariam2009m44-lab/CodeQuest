@@ -175,3 +175,4 @@ html[data-theme=light] .unit-review h2{color:#14203d}
 html[data-theme=light] .unit-review__desc{color:#33415f}
 html[data-theme=light] .unit-review__badge{background:#e7edff;border-color:#9bb0e6;color:#22336b}
 @media(max-width:760px){.unit-review{padding:14px;border-radius:16px}.unit-review h2{font-size:17px}}
+.quiz-quota{margin:6px 0 0;font-size:.85rem;opacity:.8}

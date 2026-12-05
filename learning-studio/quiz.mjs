@@ -64,10 +64,14 @@ else{
   }else{
    const ta=document.createElement('textarea');ta.className='quiz-code';ta.dir='ltr';ta.rows=8;ta.value=it.starter||'';ta.setAttribute('aria-label','كود السؤال '+(i+1));
    const out=document.createElement('pre');out.dir='ltr';out.className='quiz-out';out.textContent='';
+   // The day's run counter, shown before it runs out instead of as a surprise. It is the server's own number; nothing is
+   // counted or decided here.
+   const quotaLine=document.createElement('p');quotaLine.className='quiz-quota';quotaLine.hidden=true;
+   const showQuota=q=>{if(!q||!Number.isFinite(q.remaining)||!Number.isFinite(q.limit))return;quotaLine.textContent='فاضل لك '+q.remaining+' تشغيل النهاردة من '+q.limit+'. بيتجدد بعد نص الليل بتوقيت القاهرة.';quotaLine.hidden=false};
    const stdinBox=it.tests.some(t=>t.stdin)?Object.assign(document.createElement('textarea'),{rows:2,dir:'ltr',className:'quiz-stdin',placeholder:'مدخلات للتجربة (اختياري)'}):null;
    const tryBtn=document.createElement('button');tryBtn.type='button';tryBtn.textContent='جرّب (مش بيتحسب)';
    const sub=document.createElement('button');sub.type='button';sub.className='primary';sub.textContent='سلّم الحل (مرة واحدة)';
-   tryBtn.onclick=async()=>{if(busy)return;busy=true;out.textContent='بيشتغل...';try{const ex=await selectExecutor(lang);const r=await ex(ta.value,stdinBox?stdinBox.value:'');if(!await sameAccount()){lockOut();return}out.textContent=r.ok?r.stdout:(r.message||r.stdout||'حصل خطأ')}catch(e){out.textContent=learnerReason(e,'تعذر التشغيل دلوقتي.')}busy=false};
+   tryBtn.onclick=async()=>{if(busy)return;busy=true;out.textContent='بيشتغل...';try{const ex=await selectExecutor(lang);const r=await ex(ta.value,stdinBox?stdinBox.value:'');if(!await sameAccount()){lockOut();return}out.textContent=r.ok?r.stdout:(r.message||r.stdout||'حصل خطأ');showQuota(r.quota)}catch(e){out.textContent=learnerReason(e,'تعذر التشغيل دلوقتي.')}busy=false};
    sub.onclick=async()=>{if(busy||answers[i])return;busy=true;sub.disabled=tryBtn.disabled=true;ta.readOnly=true;fb.hidden=false;fb.className='bubble reply';fb.textContent='بنصحح...';
     let g;try{g=await gradeCode(it,ta.value,await selectExecutor(lang))}catch(e){g={passed:false,results:[],ran:false}}
     if(!await sameAccount()){lockOut();return}
@@ -75,7 +79,7 @@ else{
     answers[i]={correct:g.passed};writeDraft(localStorage,dkey,i,{code:ta.value});if(serverOn)pendingSync.push(durable('ct:'+lang+':'+unit+':'+(i-data.mcq.length),'/api/progress/code-task',codeTaskPayload({language:lang,unit,quiz:data,item:i-data.mcq.length,code:ta.value})));fb.className='bubble reply '+(g.passed?'fit':'retry');const se=g.results.find(r=>r.student)?.message;setProse(fb,(g.passed?'صح. الناتج مطابق في كل الحالات. ':se?'في الكود خطأ فالإجابة اتحسبت غلط: '+se+'. ':'الناتج مش مطابق في حالة أو أكتر. ')+it.why);busy=false;upd();done()};
    ta.addEventListener('input',()=>{if(!answers[i])writeDraft(localStorage,dkey,i,{code:ta.value})});
    restorers[i]=v=>{if(typeof v?.code==='string')ta.value=v.code};
-   card.append(ta);if(stdinBox)card.append(stdinBox);card.append(tryBtn,sub,out,fb);
+   card.append(ta);if(stdinBox)card.append(stdinBox);card.append(tryBtn,sub,out,quotaLine,fb);
   }
   $('quizBody').append(card);cards.push(card);
  });
