@@ -3,6 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { boot } from "./helpers-boot.mjs";
 import * as SESS_CORE from "../academy-sessions-core.js";
+import * as AUDIT from "../academy-audit-core.js";
 const app = { fullName: "سارة أحمد", specialties: ["python"], bio: "مدرسة برمجة للأطفال لديها خبرة سنتين في التدريس.", availability: "مساءً" };
 const adult = { ageBand: "18+", skillLevel: "beginner", interests: ["python"] };
 const kid = { ageBand: "13-15", skillLevel: "beginner", interests: ["python"], guardianConsent: true };
@@ -257,4 +258,24 @@ test("class monitoring: owner only, with the state and attendance of each class"
   assert.ok(!("linkUrl" in row), "the class link is not handed to the console listing");
   const live = SESS_CORE.listAdminSessions({ a: { id: "a", title: "حصة", track: "python", ownerName: "م", startsAt: Date.now() - 60000, durationMin: 60, att: { u1: 1, u2: 2 } }, b: { id: "b", title: "قديمة", track: "python", ownerName: "م", startsAt: Date.now() - 86400000 * 3, durationMin: 60 } }, Date.now());
   assert.deepEqual(live.map(x => [x.id, x.status, x.attended]), [["a", "live", 2]], "a finished class from days ago drops out, a running one is live");
+});
+
+test("audit trail: owner only, records the decisions the owner makes", async () => {
+  const { c } = await world();
+  assert.equal((await c("admin/audit", "tokA")).status, 403, "a learner cannot read the trail");
+  assert.equal((await c("admin/audit", "tokV")).status, 403, "a trainer cannot either");
+  const first = await c("admin/audit", "tokE");
+  assert.equal(first.data.items[0].action, "instructor_application_approved", "the trainer approval is recorded");
+  assert.equal(first.data.items[0].targetUid, "uidV");
+  assert.equal((await c("admin/guardian-review", "tokE", { target: "uidB", decision: "verified" })).status, 200);
+  const r = await c("admin/audit", "tokE"); assert.equal(r.status, 200);
+  const row = r.data.items[0];
+  assert.equal(row.action, "student_guardian_consent_verified");
+  assert.equal(row.targetUid, "uidB"); assert.equal(typeof row.createdAt, "number");
+  assert.equal(r.data.items[1].action, "instructor_application_approved", "newest decision first");
+  const live = AUDIT.recordAudit([], { action: "contest_saved", actorUid: "a", targetId: "c1" }, 5, "i1");
+  assert.equal(live.row.action, "contest_saved"); assert.equal(AUDIT.listAudit(live.log).length, 1);
+  const many = []; for (let i = 0; i < 260; i++) AUDIT.recordAudit(many, { action: "x", actorUid: "a" }, i, "i" + i);
+  assert.equal(many.length, AUDIT.AUDIT_KEEP, "the trail stays capped");
+  assert.equal(AUDIT.listAudit(many)[0].id, "i259", "newest first");
 });

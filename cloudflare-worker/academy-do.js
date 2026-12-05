@@ -3,7 +3,8 @@ import * as S from "./academy-sessions-core.js";
 import * as G from "./academy-groups-core.js";
 import * as C from "./competitions-core.js";
 import * as M from "./metrics-core.js";
-export const EXTRA = new Set(["student", "students", "summary", "guardians", "greview", "agroups", "scr", "sls", "scn", "cput", "cget", "gcr", "gls", "gjoin", "grev", "grem", "gmute", "garch", "gpost", "gread", "gdel", "grep", "myrole", "satt", "sattl", "acr", "als", "amk", "adl", "tls", "gco", "gdelg", "cmpl", "cmpa", "cmps", "cmpr", "cmpsrc", "cmpsrd", "cmpsync", "mping", "mread", "asess"]);
+import * as A from "./academy-audit-core.js";
+export const EXTRA = new Set(["student", "students", "summary", "guardians", "greview", "agroups", "scr", "sls", "scn", "cput", "cget", "gcr", "gls", "gjoin", "grev", "grem", "gmute", "garch", "gpost", "gread", "gdel", "grep", "myrole", "satt", "sattl", "acr", "als", "amk", "adl", "tls", "gco", "gdelg", "cmpl", "cmpa", "cmps", "cmpr", "cmpsrc", "cmpsrd", "cmpsync", "mping", "mread", "asess", "audit"]);
 const fail = (r) => ({ status: r.status || 400, data: { success: false, message: r.reason } });
 const ok = (data = {}) => ({ status: 200, data: { success: true, ...data } });
 export async function handleExtra(tx, action, b, now, newId) {
@@ -18,6 +19,8 @@ export async function handleExtra(tx, action, b, now, newId) {
   const canBrowse = privileged || activeStudent;
   const role = admin ? "admin" : trainer ? "trainer" : activeStudent ? "student" : stu ? "student_pending" : app ? "applicant_" + app.status : "none";
   const trainerName = admin && !trainer ? "الإدارة" : (app && app.fullName) || "";
+  // Owner console audit trail: one capped array in this object, written with the decision it records.
+  const audit = async (what, fields = {}) => { const log = (await tx.get("audit")) || []; const r = A.recordAudit(log, { action: what, actorUid: uid, ...fields }, now, newId()); if (r.ok) await tx.put("audit", r.log); };
   // Competitions board: any signed-in account reads approved entries; only the exact admin writes. Entries start as drafts.
   // Aggregate counters: any signed-in account may send one ping; only the exact admin may read.
   if (action === "mping") { const m = (await tx.get("metrics")) || M.emptyMetrics(); const r = await M.recordPing(m, uid, b.value || {}, now); if (!r.ok) return fail({ status: 400, reason: r.reason }); await tx.put("metrics", m); if (b.value && b.value.kind === "visit") { const people = (await tx.get("people")) || {}; if (await M.recordPerson(people, uid, b.value.name, now)) await tx.put("people", people); } return ok(); }
@@ -29,10 +32,10 @@ export async function handleExtra(tx, action, b, now, newId) {
     if (!admin) return fail({ status: 403, reason: "forbidden" });
     const cmp = (await tx.get("cmp")) || {}, src = (await tx.get("cmpsrc")) || {}; let r;
     if (action === "cmpa") return ok({ items: C.listAdmin(cmp, new Date(now).toISOString().slice(0, 10)), sources: Object.values(src) });
-    if (action === "cmps") { const v = C.validateContest(b.value); if (!v.ok) return fail({ status: 400, reason: v.reason }); r = C.saveContest(cmp, newId(), { ...v.value, id: String((b.value && b.value.id) || "") }, "manual", now); if (!r.ok) return fail(r); await tx.put("cmp", cmp); return ok({ id: r.contest.id }); }
-    if (action === "cmpr") { r = C.reviewContest(cmp, String(b.id || ""), String(b.decision || ""), now); if (!r.ok) return fail(r); await tx.put("cmp", cmp); return ok(); }
+    if (action === "cmps") { const v = C.validateContest(b.value); if (!v.ok) return fail({ status: 400, reason: v.reason }); r = C.saveContest(cmp, newId(), { ...v.value, id: String((b.value && b.value.id) || "") }, "manual", now); if (!r.ok) return fail(r); await tx.put("cmp", cmp); await audit("contest_saved", { targetId: r.contest.id }); return ok({ id: r.contest.id }); }
+    if (action === "cmpr") { r = C.reviewContest(cmp, String(b.id || ""), String(b.decision || ""), now); if (!r.ok) return fail(r); await tx.put("cmp", cmp); await audit("contest_review_" + String(b.decision || ""), { targetId: String(b.id || "") }); return ok(); }
     if (action === "cmpsrc") { const v = C.validateSource(b.value); if (!v.ok) return fail({ status: 400, reason: v.reason }); r = C.saveSource(src, newId(), { ...v.value, id: String((b.value && b.value.id) || "") }, now); if (!r.ok) return fail(r); await tx.put("cmpsrc", src); return ok({ id: r.source.id }); }
-    r = C.deleteSource(src, String(b.id || "")); if (!r.ok) return fail(r); await tx.put("cmpsrc", src); return ok();
+    r = C.deleteSource(src, String(b.id || "")); if (!r.ok) return fail(r); await tx.put("cmpsrc", src); await audit("contest_source_deleted", { targetId: String(b.id || "") }); return ok();
   }
   if (action === "myrole") { const sp = stu ? { ageBand: stu.ageBand, grade: stu.grade, skillLevel: stu.skillLevel, interests: stu.interests, learningGoals: stu.learningGoals, learningNeeds: stu.learningNeeds, preferredSchedule: stu.preferredSchedule, status: stu.status } : null;
     return ok({ role, application: app ? app.status : null, student: stu ? stu.status : null, studentProfile: sp }); }
@@ -67,12 +70,14 @@ export async function handleExtra(tx, action, b, now, newId) {
   if (admin && action === "greview") {
     const target = String(b.target || ""); const rec = await tx.get("stu:" + target);
     const r = S.reviewGuardian(stuIdx, rec, String(b.decision || ""), now); if (!r.ok) return fail(r);
-    await tx.put("stu:" + target, r.rec); await tx.put("stuidx", stuIdx); return ok({ status: r.rec.status });
+    await tx.put("stu:" + target, r.rec); await tx.put("stuidx", stuIdx); await audit("student_guardian_consent_" + (r.rec.guardianVerified ? "verified" : "held"), { targetUid: target, reason: String(b.decision || "") }); return ok({ status: r.rec.status });
   }
   if (admin && action === "agroups") {
     const grp = (await tx.get("grp")) || {}; const rep = (await tx.get("rep")) || [];
     return ok({ groups: G.listGroups(grp, uid, true), reports: rep.slice(-50).reverse() });
   }
+  // Owner console: the decisions recorded so far.
+  if (action === "audit") { if (!admin) return fail({ status: 403, reason: "forbidden" }); return ok({ items: A.listAudit((await tx.get("audit")) || []) }); }
   // Owner console: every class in the store, not only the caller's.
   if (action === "asess") { if (!admin) return fail({ status: 403, reason: "forbidden" }); return ok({ sessions: S.listAdminSessions((await tx.get("ses")) || {}, now) }); }
   if (["agroups", "summary", "guardians", "greview", "students"].includes(action)) return fail({ status: 403, reason: "forbidden" });
@@ -147,7 +152,7 @@ export async function handleExtra(tx, action, b, now, newId) {
     if (!admin) return fail({ status: 403, reason: "forbidden" });
     if (!group) return fail({ status: 404, reason: "not_found" });
     delete grp[gid]; const asg = (await tx.get("asg")) || {}; for (const k of Object.keys(asg)) if (asg[k] && asg[k].gid === gid) delete asg[k];
-    await tx.put("grp", grp); await tx.put("asg", asg); await tx.put("msg:" + gid, []); return ok();
+    await tx.put("grp", grp); await tx.put("asg", asg); await tx.put("msg:" + gid, []); await audit("teacher_group_deleted", { targetId: gid }); return ok();
   }
   if (r) { if (!r.ok) return fail(r); await tx.put("grp", grp); return ok(); }
   const msgs = (await tx.get("msg:" + gid)) || [];
