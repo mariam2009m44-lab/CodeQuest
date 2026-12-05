@@ -132,6 +132,18 @@ try{
   assert.ok(await p.locator('.quiz-item .bubble:not([hidden])').count()>0,'answering works');assert.deepEqual(errs,[]);
   await p.setViewportSize({width:1280,height:900});await p.waitForTimeout(300);assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false);
   await c.close()}
+ // 1f. C++ unit 2 review card: configured, above the questions, plays, exam flow intact
+ {assert.ok(cfg['cpp-2'],'the C++ unit 2 review is configured');
+  const {c,p,errs}=await open('/learning-studio/quiz.html?lang=cpp&unit=2&uid=u1&gate=1',{...passes('cpp',2,'u1'),codequest_studio_quiz_u1_cpp_1:JSON.stringify({passed:true})},{width:390,height:844});
+  await p.waitForSelector('#unitVideo');
+  const k=await p.evaluate(()=>{const box=document.getElementById('unitVideo'),v=box.querySelector('video'),first=document.querySelector('.quiz-item');return {title:box.querySelector('h2').textContent,controls:v.controls,preload:v.getAttribute('preload'),above:!!first&&!!(box.compareDocumentPosition(first)&4),ov:document.documentElement.scrollWidth>innerWidth+1,items:document.querySelectorAll('.quiz-item').length}});
+  assert.equal(k.title,'أبواب تتخذ قرارًا');assert.equal(k.controls,true);assert.equal(k.preload,'none');assert.equal(k.above,true);assert.equal(k.ov,false);assert.ok(k.items>=1);
+  const pl=await p.evaluate(async()=>{const v=document.querySelector('#unitVideo video');v.muted=true;const m=new Promise(r=>{if(v.readyState>=1)return r();v.addEventListener('loadedmetadata',()=>r(),{once:true});setTimeout(r,10000)});const pr=v.play().then(()=>null,e=>'fail '+e.message);await m;const f=await pr;if(f)return {err:f};await new Promise(r=>setTimeout(r,2500));return {dur:v.duration,t:v.currentTime,vw:v.videoWidth}});
+  assert.ok(!pl.err,pl.err);assert.ok(pl.t>0.5);assert.ok(pl.dur>54.5&&pl.dur<57.5,'duration '+pl.dur);assert.ok(pl.vw>0);
+  await p.locator('.quiz-item .choices button').first().click();await p.waitForTimeout(300);
+  assert.ok(await p.locator('.quiz-item .bubble:not([hidden])').count()>0,'answering works');assert.deepEqual(errs,[]);
+  await p.setViewportSize({width:1280,height:900});await p.waitForTimeout(300);assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false);
+  await c.close()}
  // 2. a unit with no video shows nothing (Python unit 1)
  {const {c,p}=await open('/learning-studio/quiz.html?lang=python&unit=1&uid=u1&gate=1',passes('python',1,'u1'),{width:390,height:844});
   await p.waitForSelector('.quiz-item');assert.equal(await p.locator('#unitVideo').count(),0,'no card where the unit has no video');await c.close()}

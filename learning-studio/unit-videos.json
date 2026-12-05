@@ -6,6 +6,13 @@
     "title": "تشغيل لوحة القيادة",
     "description": "مراجعة سريعة قبل اختبار الوحدة: طباعة أول تقرير بـ std::cout، والمتغيرات، وقراءة المدخلات بـ std::cin. المدة دقيقة و19 ثانية."
   },
+  "cpp-2": {
+    "src": "/assets/videos/cody-cpp-unit-2.mp4",
+    "poster": "/assets/videos/cody-cpp-unit-2.jpg",
+    "badge": "مراجعة الوحدة",
+    "title": "أبواب تتخذ قرارًا",
+    "description": "مراجعة سريعة قبل اختبار الوحدة: if بيختبر شرط، وelse بتمسك الحالة التانية، وelse if بيرتب كذا حالة ورا بعض. المدة 56 ثانية."
+  },
   "cpp-3": {
     "src": "/assets/videos/cody-cpp-unit-3.mp4",
     "poster": "/assets/videos/cody-cpp-unit-3.jpg",
