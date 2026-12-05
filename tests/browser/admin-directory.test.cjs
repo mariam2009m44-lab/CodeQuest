@@ -11,7 +11,7 @@ const PEOPLE=[
 const FAKE="export const firebaseConfig={};export const firebaseApp={};export const auth={currentUser:{uid:'owner',email:'owner@example.invalid',getIdToken:async()=>'t',getIdTokenResult:async()=>({claims:{admin:true}})},onAuthStateChanged:()=>()=>{}};export const authPersistenceReady=Promise.resolve();export const db={};export const functions={};";
 const AUTHMOD="export function onAuthStateChanged(_a,cb){cb({uid:'owner',email:'owner@example.invalid'});return()=>{}}";
 const FNMOD="export function httpsCallable(){return async()=>({data:{isAdmin:true,owner:true,stats:{},records:[],items:[]}})}";
-const API="const S="+JSON.stringify(PEOPLE)+";const data={ok:true,data:{items:S,total:S.length}};export async function academyWorker(u,action,body){if(action==='admin/applications')return{ok:true,data:{items:[],cursor:null}};if(action==='admin/students')return data;if(action==='admin/student-progress')return{ok:true,data:{progress:{lessonsDone:9,lessonTestsPassed:7,examsPassed:3,bestExamPercent:88,lastActivityAt:Date.UTC(2026,11,5,20,0)}}};if(action==='admin/summary')return{ok:true,data:{trainersPending:0,trainersApproved:0,students:S.length,guardiansPending:1,sessionsUpcoming:0,groups:0,reports:0}};if(action==='admin/guardians')return{ok:true,data:{items:[{uid:'s3',email:'mona@example.invalid',ageBand:'10-12'}]}};if(action==='admin/groups')return{ok:true,data:{groups:[],reports:[]}};if(action==='admin/metrics')return{ok:true,data:{}};return{ok:false,data:{}}}";
+const API="const S="+JSON.stringify(PEOPLE)+";const data={ok:true,data:{items:S,total:S.length}};export async function academyWorker(u,action,body){if(action==='admin/applications')return{ok:true,data:{items:[],cursor:null}};if(action==='admin/students')return data;if(action==='admin/student-progress')return{ok:true,data:{progress:{lessonsDone:9,lessonTestsPassed:7,examsPassed:3,bestExamPercent:88,lastActivityAt:Date.UTC(2026,11,5,20,0)}}};if(action==='admin/summary')return{ok:true,data:{trainersPending:0,trainersApproved:0,students:S.length,guardiansPending:1,sessionsUpcoming:0,groups:0,reports:0}};if(action==='admin/guardians')return{ok:true,data:{items:[{uid:'s3',email:'mona@example.invalid',ageBand:'10-12'}]}};if(action==='admin/groups')return{ok:true,data:{groups:[],reports:[]}};if(action==='admin/metrics')return{ok:true,data:{}};if(action==='admin/sessions')return{ok:true,data:{sessions:[{id:'c1',title:'أساسيات Python',track:'python',kind:'lesson',ownerName:'سارة أحمد',startsAt:Date.UTC(2026,11,6,18,0),durationMin:60,attended:7,groupId:'',status:'scheduled'}]}};return{ok:false,data:{}}}";
 (async()=>{
   const srv=http.createServer((q,s)=>{const u=q.url.split('?')[0];let d;try{d=fs.readFileSync(path.join(root,decodeURIComponent(u)))}catch{if(!s.headersSent)s.writeHead(404);return s.end('x')}s.writeHead(200,{'content-type':types[path.extname(u)]||'text/plain'});s.end(d)});
   await new Promise(r=>srv.listen(0,r));const L='http://localhost:'+srv.address().port;
@@ -41,6 +41,11 @@ const API="const S="+JSON.stringify(PEOPLE)+";const data={ok:true,data:{items:S,
     const empty=await p.locator('#adminStudents .admin-empty').textContent().catch(()=>'');
     await p.locator('#studentSearch').fill('');
     await p.waitForTimeout(200);
+    const classesBox=await p.locator('#adminClasses').innerText();
+    assert.doesNotMatch(classesBox,/لم يُنفَّذ بعد/,'class monitoring is filled from the owner listing');
+    const classText=await p.locator('#adminClasses .admin-class').first().innerText();
+    assert.match(classText,/أساسيات Python/);assert.match(classText,/مجدول/);assert.match(classText,/الحضور: 7/);assert.match(classText,/المدة: 60/);await p.locator('#sec-classes').screenshot({path:`/downloads/admin-classes-${w}.png`});
+
     const card=p.locator('#adminStudents .admin-student').first();
     await card.locator('button',{hasText:'عرض التقدم'}).click();
     await p.waitForTimeout(400);

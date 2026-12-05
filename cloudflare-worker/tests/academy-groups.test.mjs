@@ -2,6 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { boot } from "./helpers-boot.mjs";
+import * as SESS_CORE from "../academy-sessions-core.js";
 const app = { fullName: "سارة أحمد", specialties: ["python"], bio: "مدرسة برمجة للأطفال لديها خبرة سنتين في التدريس.", availability: "مساءً" };
 const adult = { ageBand: "18+", skillLevel: "beginner", interests: ["python"] };
 const kid = { ageBand: "13-15", skillLevel: "beginner", interests: ["python"], guardianConsent: true };
@@ -240,4 +241,20 @@ test("only the admin deletes a whole group; trainer cannot", async () => {
   assert.equal((await c("groups/delete", "tokV", { gid: tg.data.id })).status, 403);
   assert.equal((await c("groups/delete", "tokE", { gid: mk.data.id })).status, 200);
   assert.ok(!(await c("groups/list", "tokE")).data.groups.some(x => x.id === mk.data.id));
+});
+
+test("class monitoring: owner only, with the state and attendance of each class", async () => {
+  const { c } = await world();
+  const mk = await c("sessions/create", "tokV", sess); assert.equal(mk.status, 200);
+  const id = mk.data.id;
+  assert.equal((await c("admin/sessions", "tokA")).status, 403, "a learner cannot list every class");
+  assert.equal((await c("admin/sessions", "tokV")).status, 403, "a trainer cannot either");
+  const r = await c("admin/sessions", "tokE"); assert.equal(r.status, 200);
+  const row = r.data.sessions.find(x => x.id === id);
+  assert.ok(row, "the scheduled class is listed for the owner");
+  assert.equal(row.status, "scheduled"); assert.equal(row.ownerName, "سارة أحمد");
+  assert.equal(row.durationMin, 60); assert.equal(row.attended, 0);
+  assert.ok(!("linkUrl" in row), "the class link is not handed to the console listing");
+  const live = SESS_CORE.listAdminSessions({ a: { id: "a", title: "حصة", track: "python", ownerName: "م", startsAt: Date.now() - 60000, durationMin: 60, att: { u1: 1, u2: 2 } }, b: { id: "b", title: "قديمة", track: "python", ownerName: "م", startsAt: Date.now() - 86400000 * 3, durationMin: 60 } }, Date.now());
+  assert.deepEqual(live.map(x => [x.id, x.status, x.attended]), [["a", "live", 2]], "a finished class from days ago drops out, a running one is live");
 });

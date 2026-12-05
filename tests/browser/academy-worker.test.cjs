@@ -56,7 +56,7 @@ test('worker ON: applicant submits through the Worker, reload shows pending and 
   const dirs = a.w; const adminSetup = await setup(t, { workerOn: true, token: 'tokE' }); const svcKey = 'svc-academy-' + 'x'.repeat(130); adminSetup.w.stores.set(svcKey, a.w.stores.get(svcKey));
   const admin = await page(adminSetup.context, 'academy-admin.html'); await admin.p.waitForSelector('#pendingInstructors .admin-application');
   assert.match(await admin.p.textContent('#adminStats'), /طلبات مدربين جديدة/);
-  assert.match(await admin.p.textContent('#adminStudents'), /لا توجد موافقات أولياء أمور معلقة/); assert.match(await admin.p.textContent('#adminClasses'), /لم يُنفَّذ بعد/); assert.match(await admin.p.textContent('.academy-intro p'), /تراجع طلبات المدربين/); assert.doesNotMatch(await admin.p.textContent('.academy-intro p'), /في مكان واحد/); assert.match(await admin.p.textContent('#adminState'), /تم تحديث الطلبات والملفات والمجموعات/);
+  assert.match(await admin.p.textContent('#adminStudents'), /لا توجد ملفات طلاب حتى الآن/); assert.match(await admin.p.textContent('#adminClasses'), /لا توجد فصول مجدولة/); assert.match(await admin.p.textContent('.academy-intro p'), /تراجع طلبات المدربين/); assert.doesNotMatch(await admin.p.textContent('.academy-intro p'), /في مكان واحد/); assert.match(await admin.p.textContent('#adminState'), /تم تحديث الطلبات والملفات والمجموعات/);
   await admin.p.screenshot({ path: path.join(artifactDir, 'academy-admin-worker.png'), fullPage: true });
   await admin.p.locator('#pendingInstructors .admin-action').first().click();
   await admin.p.waitForFunction(() => document.querySelector('#pendingInstructors').textContent.includes('لا توجد طلبات'));

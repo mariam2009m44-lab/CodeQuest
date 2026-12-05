@@ -69,6 +69,17 @@ export function listSessions(sessions, uid, now, visible) {
   return Object.values(sessions).filter(s => !s.canceled && s.startsAt + s.durationMin * 60000 > now - 30 * 60000 && (!visible || visible(s)))
     .sort((a, b) => a.startsAt - b.startsAt).slice(0, 60).map(s => ({ id: s.id, title: s.title, description: s.description, track: s.track, startsAt: s.startsAt, durationMin: s.durationMin, linkUrl: s.linkUrl, groupId: s.groupId || "", kind: s.kind || "lesson", ownerName: s.ownerName, mine: s.owner === uid, ...(s.owner === uid ? { attended: Object.keys(s.att || {}).length } : {}) }));
 }
+// Owner console: every class in the store, not only the caller's, with the state a monitor needs.
+export function listAdminSessions(sessions, now, limit = 60) {
+  const RANK = { live: 0, scheduled: 1, ended: 2, canceled: 3 };
+  const rows = Object.values(sessions).filter(s => !s.canceled ? s.startsAt + s.durationMin * 60000 > now - 86400000 : (s.canceledAt || s.createdAt || 0) > now - 86400000)
+    .map(s => {
+      const end = s.startsAt + s.durationMin * 60000;
+      const status = s.canceled ? "canceled" : now < s.startsAt ? "scheduled" : now < end ? "live" : "ended";
+      return { id: s.id, title: String(s.title || ""), track: String(s.track || ""), kind: s.kind === "demo" ? "demo" : "lesson", ownerName: String(s.ownerName || ""), startsAt: s.startsAt, durationMin: s.durationMin, attended: Object.keys(s.att || {}).length, groupId: s.groupId || "", status };
+    });
+  return rows.sort((a, b) => (RANK[a.status] - RANK[b.status]) || (a.startsAt - b.startsAt)).slice(0, limit);
+}
 export function cancelSession(sessions, id, uid, isAdmin) {
   const s = sessions[id]; if (!s) return { ok: false, status: 404, reason: "not_found" };
   if (s.owner !== uid && !isAdmin) return { ok: false, status: 403, reason: "forbidden" };

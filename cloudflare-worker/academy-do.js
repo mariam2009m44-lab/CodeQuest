@@ -3,7 +3,7 @@ import * as S from "./academy-sessions-core.js";
 import * as G from "./academy-groups-core.js";
 import * as C from "./competitions-core.js";
 import * as M from "./metrics-core.js";
-export const EXTRA = new Set(["student", "students", "summary", "guardians", "greview", "agroups", "scr", "sls", "scn", "cput", "cget", "gcr", "gls", "gjoin", "grev", "grem", "gmute", "garch", "gpost", "gread", "gdel", "grep", "myrole", "satt", "sattl", "acr", "als", "amk", "adl", "tls", "gco", "gdelg", "cmpl", "cmpa", "cmps", "cmpr", "cmpsrc", "cmpsrd", "cmpsync", "mping", "mread"]);
+export const EXTRA = new Set(["student", "students", "summary", "guardians", "greview", "agroups", "scr", "sls", "scn", "cput", "cget", "gcr", "gls", "gjoin", "grev", "grem", "gmute", "garch", "gpost", "gread", "gdel", "grep", "myrole", "satt", "sattl", "acr", "als", "amk", "adl", "tls", "gco", "gdelg", "cmpl", "cmpa", "cmps", "cmpr", "cmpsrc", "cmpsrd", "cmpsync", "mping", "mread", "asess"]);
 const fail = (r) => ({ status: r.status || 400, data: { success: false, message: r.reason } });
 const ok = (data = {}) => ({ status: 200, data: { success: true, ...data } });
 export async function handleExtra(tx, action, b, now, newId) {
@@ -73,6 +73,8 @@ export async function handleExtra(tx, action, b, now, newId) {
     const grp = (await tx.get("grp")) || {}; const rep = (await tx.get("rep")) || [];
     return ok({ groups: G.listGroups(grp, uid, true), reports: rep.slice(-50).reverse() });
   }
+  // Owner console: every class in the store, not only the caller's.
+  if (action === "asess") { if (!admin) return fail({ status: 403, reason: "forbidden" }); return ok({ sessions: S.listAdminSessions((await tx.get("ses")) || {}, now) }); }
   if (["agroups", "summary", "guardians", "greview", "students"].includes(action)) return fail({ status: 403, reason: "forbidden" });
   if (action === "tls") { if (!canBrowse) return fail({ status: 403, reason: "profile_required" }); return ok({ trainers: G.listTrainers(dir.apps, (await tx.get("grp")) || {}) }); }
   // Sessions
