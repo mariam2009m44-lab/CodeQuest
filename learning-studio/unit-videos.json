@@ -27,6 +27,13 @@
     "title": "وحدات تحكم قابلة لإعادة الاستخدام",
     "description": "مراجعة سريعة قبل اختبار الوحدة: دوال void بدون نتيجة، وتمرير قيمة بين القوسين، وreturn اللي بيرجّع نتيجة. المدة 55 ثانية."
   },
+  "cpp-5": {
+    "src": "/assets/videos/cody-cpp-unit-5.mp4",
+    "poster": "/assets/videos/cody-cpp-unit-5.jpg",
+    "badge": "مراجعة الوحدة",
+    "title": "مخزن القراءات والنصوص",
+    "description": "مراجعة سريعة قبل اختبار الوحدة: المصفوفة بتشيل قيم كتير، والعدّ بيبدأ من 0، والنص بيتحفظ في string. المدة دقيقة وثانية واحدة."
+  },
   "cpp-6": {
     "src": "/assets/videos/cody-cpp-unit-6.mp4",
     "poster": "/assets/videos/cody-cpp-unit-6.jpg",
