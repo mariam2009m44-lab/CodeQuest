@@ -3,7 +3,7 @@ const root=path.join(__dirname,'..','..');
 const PUBLIC=['index.html','languages.html','competitions.html'];
 test('seo: only public pages are indexable and listed in the sitemap',()=>{
   const sm=fs.readFileSync(path.join(root,'sitemap.xml'),'utf8');
-  for(const f of fs.readdirSync(root).filter(x=>x.endsWith('.html'))){
+  for(const f of fs.readdirSync(root).filter(x=>x.endsWith('.html')&&!/^google[0-9a-f]{16}\.html$/.test(x))){
     const s=fs.readFileSync(path.join(root,f),'utf8');
     const noindex=/name="robots" content="[^"]*noindex/.test(s);
     if(PUBLIC.includes(f)){
