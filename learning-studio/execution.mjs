@@ -27,3 +27,17 @@ async function serverExecutor(language){
  }
  const {runCodeOnServer}=await import('/js/code-runner.js');return compilerAdapter(language,runCodeOnServer);
 }
+// Lesson steps only (not quizzes, projects or exams): beginner C++ and Java run in the learner's browser through the
+// intro interpreter, which already defines the lesson scope. Anything it does not support goes to the server runner
+// unchanged, and if that is down the honest message shows. The interpreter never guesses output for unsupported code.
+export async function selectLessonExecutor(language){
+ if(!['cpp','java'].includes(language)||typeof document==='undefined'||new URLSearchParams(location.search).has('serverrun'))return selectExecutor(language);
+ const {runIntro,UnsupportedSyntax}=await import('./intro-runner.mjs');let server;
+ return async(code,stdin='')=>{
+  try{const r=runIntro(code,language,stdin);return {ok:true,stdout:r.stdout}}
+  catch(e){
+   if(e instanceof UnsupportedSyntax||e?.name==='RangeError'){server??=await serverExecutor(language);return server(code,stdin)}
+   return {ok:false,stdout:'',message:String(e?.message||'الكود فيه خطأ'),student:true}
+  }
+ };
+}
