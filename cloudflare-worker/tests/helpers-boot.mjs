@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import vm from "node:vm";
 import { checkIntroConcept } from "../studio/concept.mjs";
+import { runIntro } from "../studio/intro-runner.mjs";
 import * as core from "../progress-core.js";
 import * as academy from "../academy-core.js";
 import * as parentCore from "../parent-core.js";
@@ -14,7 +15,7 @@ export const SVC = { academy: "svc-academy-" + "x".repeat(130), parent: "svc-par
 export function boot({ fetchImpl, jose } = {}) {
   let source = fs.readFileSync(new URL("../worker.js", import.meta.url), "utf8");
   source = source.replace(/^import .*;$/gm, "").replace("export default {", "globalThis.worker = {").replace(/export class (\w+)/g, "globalThis.$1 = class $1");
-  const sb = { globalThis: null, URL, Response, console: { log() {}, warn() {}, error() {} }, AbortSignal, setTimeout, Date, JSON, Number, Promise, TextEncoder, TextDecoder, Request, Headers, crypto, ...core, ...academy, ...parentCore, ...pushCore, handleExtra, EXTRA, sendAdminNotice, readLastNotice, checkIntroConcept, CURRICULUM_INDEX: index, LESSON_ANSWERS: key, PRACTICE_INDEX: practice, PYTHON_FINAL: rd("../python-final.json"), fetch: fetchImpl,
+  const sb = { globalThis: null, URL, Response, console: { log() {}, warn() {}, error() {} }, AbortSignal, setTimeout, Date, JSON, Number, Promise, TextEncoder, TextDecoder, Request, Headers, crypto, ...core, ...academy, ...parentCore, ...pushCore, handleExtra, EXTRA, sendAdminNotice, readLastNotice, checkIntroConcept, runIntro, CURRICULUM_INDEX: index, LESSON_ANSWERS: key, PRACTICE_INDEX: practice, PYTHON_FINAL: rd("../python-final.json"), fetch: fetchImpl,
     createRemoteJWKSet() {},
     // Mock Firebase verification: token names map to claims. Anything else (expired, wrong audience, bad signature) throws like jose.
     async jwtVerify(token, _k, opts) {

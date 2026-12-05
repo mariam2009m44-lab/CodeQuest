@@ -14,6 +14,7 @@ import CURRICULUM_INDEX from "./curriculum-index.json";
 import PRACTICE_INDEX from "./practice-index.json";
 import PYTHON_FINAL from "./python-final.json";
 import { checkIntroConcept } from "./studio/concept.mjs";
+import { runIntro } from "./studio/intro-runner.mjs";
 
 // Per-account cap on verification executions per day. A policy placeholder, not a promise of provider capacity.
 // Per account and UTC day, counted in test-case runs. A full track needs at most 14 runs (python), so 100 leaves room for retries. Runs that produced no verdict are refunded.
@@ -235,11 +236,29 @@ async function readJudge0Response(response) {
 
 // Runs one program in the existing isolated Judge0 executor (never on the Worker host) and returns its stdout.
 // Fail closed: anything other than a clean accepted run returns ok:false and is never counted as a pass.
-async function executeForVerification(env, language, code, stdin, fetchFn = fetch) {
+async function executeForVerification(env, language, code, stdin, fetchFn = fetch, { builtin = false } = {}) {
   // One bounded retry, only when the provider never produced a verdict (timeout/unreachable). A real verdict is never retried.
   const first = await executeOnce(env, language, code, stdin, fetchFn);
-  if (first.ok || !["timeout", "executor_unreachable"].includes(first.reason)) return first;
-  return executeOnce(env, language, code, stdin, fetchFn);
+  if (first.ok || !executorDown(first.reason)) return first;
+  const second = await executeOnce(env, language, code, stdin, fetchFn);
+  if (second.ok || !executorDown(second.reason)) return second;
+  return (builtin && builtinFallback(language, code, stdin)) || second;
+}
+// The provider never produced a verdict (timeout, unreachable, 5xx, rate limit). A real verdict, including a wrong answer, is never "down".
+function executorDown(reason) {
+  const r = String(reason || "");
+  return r === "timeout" || r === "executor_unreachable" || r === "no_token" || /^submit_(5\d\d|429)$/.test(r);
+}
+// Fallback only when the provider is down: our own intro interpreter (the same one that runs the C++/Java lesson steps in the browser).
+// It covers the basic lesson subset. Anything it does not support, or any error, returns null so the caller keeps "executor_unavailable".
+// It never decides pass or fail: it only supplies stdout, which is then compared with the stored expected output as usual.
+function builtinFallback(language, code, stdin) {
+  if (!["python", "cpp", "java"].includes(language)) return null;
+  try {
+    const r = runIntro(code, language, String(stdin || ""));
+    if (r && r.ok === true && typeof r.stdout === "string") return { ok: true, stdout: r.stdout, reason: null, via: "builtin" };
+  } catch {}
+  return null;
 }
 async function executeOnce(env, language, code, stdin, fetchFn) {
   const languageId = EXECUTABLE_LANGUAGES[language];
@@ -756,7 +775,7 @@ async function handleProgressInner(request, env, origin, action, ctx) {
     if (conceptApproved) {
       const begin = await stub.fetch("https://progress.internal/codebegin", { method: "POST", body: JSON.stringify({ n: plan.cases.length }) });
       if (!begin.ok) { const bd = await begin.json(); await dedupeFinish(stub, reqId, begin.status, null); return jsonResponse(bd, begin.status, origin); }
-      for (const c of plan.cases) results.push(await executeForVerification(env, input.language, body.code, c.stdin));
+      for (const c of plan.cases) results.push(await executeForVerification(env, input.language, body.code, c.stdin, fetch, { builtin: true }));
       if (results.some(r => !r.ok && (!String(r.reason || "").startsWith("status_") || r.reason === "status_13"))) {
         await stub.fetch("https://progress.internal/coderefund", { method: "POST", body: JSON.stringify({ n: plan.cases.length }) });
         await dedupeFinish(stub, reqId, 503, null);
