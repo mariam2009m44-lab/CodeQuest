@@ -33,23 +33,62 @@
     if (entry) entry.remove();
   }
 
+  // The entry never covers the page: it sits above any fixed bottom bar (measured, not guessed), can be dismissed for 14 days,
+  // and stays out of the way of lesson and editor pages where the learner is working.
+  var DISMISS_KEY = "cq_install_dismissed";
+  function dismissed() {
+    try { var t = Number(localStorage.getItem(DISMISS_KEY) || 0); return t && Date.now() - t < 14 * 864e5; } catch (e) { return false; }
+  }
+  function bottomBarHeight() {
+    var h = 0;
+    try {
+      var all = document.body ? document.body.querySelectorAll("*") : [];
+      for (var k = 0; k < all.length && k < 4000; k++) {
+        var el = all[k];
+        if (el.id === "cqInstallEntry" || el.closest("#cqInstallEntry")) continue;
+        var cs = getComputedStyle(el);
+        if (cs.position !== "fixed" || cs.display === "none" || cs.visibility === "hidden") continue;
+        var r = el.getBoundingClientRect();
+        if (r.width < innerWidth * 0.5 || r.height < 30 || r.height > 160) continue;
+        if (Math.abs(innerHeight - r.bottom) <= 28 && r.top > innerHeight * 0.5) h = Math.max(h, r.height + (innerHeight - r.bottom));
+      }
+    } catch (e) {}
+    return h;
+  }
+  function placeEntry() {
+    var entry = document.getElementById("cqInstallEntry");
+    if (!entry) return;
+    entry.style.bottom = (Math.round(bottomBarHeight()) + 14) + "px";
+  }
   function showInstallEntry() {
-    if (isStandalone || document.getElementById("cqInstallEntry")) return;
+    if (isStandalone || dismissed() || document.getElementById("cqInstallEntry")) return;
+    if (/\/(learning-studio|game-[a-z-]+|lecture|learning)(\/|\.html|$)/.test(location.pathname)) return;
+    var box = document.createElement("div");
+    box.id = "cqInstallEntry";
+    box.style.cssText = "position:fixed;right:14px;bottom:14px;z-index:900;display:inline-flex;align-items:center;gap:6px;direction:rtl;max-width:calc(100vw - 28px)";
     var btn = document.createElement("button");
     btn.type = "button";
-    btn.id = "cqInstallEntry";
     btn.setAttribute("aria-label", "ثبّت تطبيق CodeQuest على جهازك");
     btn.innerHTML = '<i class="ri-rocket-2-line" aria-hidden="true"></i><span>ثبّت التطبيق</span>';
     btn.style.cssText = [
-      "position:fixed", "inset-inline-end:14px", "bottom:14px", "z-index:2147483000",
       "display:inline-flex", "align-items:center", "gap:8px",
-      "padding:11px 18px", "border:none", "border-radius:999px", "cursor:pointer",
+      "padding:9px 14px", "border:none", "border-radius:999px", "cursor:pointer",
       "font-family:Cairo,system-ui,sans-serif", "font-size:13px", "font-weight:800",
       "color:#fff", "background:linear-gradient(135deg,#5b55cf,#8a5cf6)",
-      "box-shadow:0 10px 26px rgba(91,85,207,.45)", "direction:rtl"
+      "box-shadow:0 8px 20px rgba(91,85,207,.4)"
     ].join(";");
     btn.addEventListener("click", onInstallClick);
-    document.body.appendChild(btn);
+    var x = document.createElement("button");
+    x.type = "button";
+    x.setAttribute("aria-label", "إخفاء زر التثبيت");
+    x.textContent = "×";
+    x.style.cssText = "width:28px;height:28px;border-radius:50%;border:1px solid rgba(255,255,255,.25);background:rgba(18,26,58,.9);color:#fff;font-size:16px;line-height:1;cursor:pointer";
+    x.addEventListener("click", function () { try { localStorage.setItem(DISMISS_KEY, String(Date.now())); } catch (e) {} removeEntry(); });
+    box.appendChild(btn); box.appendChild(x);
+    document.body.appendChild(box);
+    placeEntry();
+    setTimeout(placeEntry, 600); setTimeout(placeEntry, 2000);
+    window.addEventListener("resize", placeEntry);
   }
 
   async function onInstallClick() {
