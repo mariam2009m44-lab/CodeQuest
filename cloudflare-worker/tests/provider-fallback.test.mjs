@@ -109,3 +109,25 @@ test("no key or token of ours is ever sent to a fallback provider", async () => 
   const paizaBody = ours.filter(c => c.url.includes("create")).map(c => c.body).join("&");
   assert.ok(paizaBody.includes("api_key=guest"), paizaBody);
 });
+
+test("public probe reports each fallback without running learner code", async () => {
+  const fetchImpl = net({ paiza: { kind: "ok", stdout: "7\n" }, wandbox: { kind: "down" } });
+  const { call } = boot({ fetchImpl });
+  const r = await call("/api/code/providers", { method: "GET", origin: "https://codequest-mu-six.vercel.app" });
+  assert.equal(r.status, 200, JSON.stringify(r.data));
+  assert.equal(r.data.paiza.ok, true);
+  assert.equal(r.data.wandbox.ok, false);
+  assert.equal(r.data.wandbox.reason, "executor_unavailable");
+  for (const c of fetchImpl.calls) {
+    assert.ok(!/authorization/i.test(JSON.stringify(c.headers)), "no token is sent to a provider");
+    assert.ok(!c.body.includes("Bearer"), "no token in a provider body");
+  }
+});
+test("the probe is cached so it cannot be used to hammer a provider", async () => {
+  const fetchImpl = net({ paiza: { kind: "ok", stdout: "7\n" }, wandbox: { kind: "ok", stdout: "7\n" } });
+  const { call } = boot({ fetchImpl });
+  await call("/api/code/providers", { method: "GET" });
+  const before = fetchImpl.calls.length;
+  await call("/api/code/providers", { method: "GET" });
+  assert.equal(fetchImpl.calls.length, before, "the second call is answered from the cache");
+});

@@ -351,6 +351,26 @@ async function executeFallback(language, code, stdin, fetchFn = fetch) {
   if (paiza && wandbox && paiza.reason === "status_11" && wandbox.reason === "status_11") return paiza;
   return { ok: false, reason: "executor_unavailable", provider: null };
 }
+// Public, read-only reachability probe for the ordered fallbacks. It runs one tiny fixed program on each provider and
+// reports whether it answered, its reason code and how long it took: no learner code, no keys, no user data. Results are
+// cached for a minute so the endpoint cannot be used to hammer a provider.
+let providerProbeCache = { at: 0, body: null };
+async function handleProviderProbe(origin) {
+  const now = Date.now();
+  if (providerProbeCache.body && now - providerProbeCache.at < 60000) return jsonResponse(providerProbeCache.body, 200, origin);
+  const code = '#include <iostream>\nint main() { std::cout << 7 << std::endl; }';
+  const probe = async run => {
+    const t0 = Date.now();
+    try {
+      const r = await run();
+      return { answered: r !== null && r !== undefined, ok: r ? r.ok === true : false, reason: r ? (r.reason || null) : "no_result", provider: r ? (r.provider || null) : null, ms: Date.now() - t0 };
+    } catch { return { answered: false, ok: false, reason: "threw", ms: Date.now() - t0 }; }
+  };
+  const [paiza, wandbox] = await Promise.all([probe(() => paizaRun("cpp", code, "")), probe(() => wandboxRun("cpp", code, ""))]);
+  const body = { ok: true, at: now, paiza, wandbox };
+  providerProbeCache = { at: now, body };
+  return jsonResponse(body, 200, origin);
+}
 // The unscored run endpoint answers with whatever the first working provider produced, then the built-in interpreter.
 async function runForDisplay(language, code, stdin) {
   const run = await executeFallback(language, code, stdin, fetch);
@@ -1625,6 +1645,10 @@ export default {
           message: "حصل خطأ داخلي أثناء تجهيز إجابة كودي. تم تسجيل تفاصيل تقنية للمراجعة."
         }, 503, origin);
       }
+    }
+
+    if (url.pathname === "/api/code/providers" && request.method === "GET") {
+      return handleProviderProbe(origin);
     }
 
     if (
