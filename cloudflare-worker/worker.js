@@ -260,6 +260,23 @@ function builtinFallback(language, code, stdin) {
   } catch {}
   return null;
 }
+// The shape the unscored run endpoint returns for a successful execution, filled from the built-in interpreter's stdout.
+// Nothing here decides pass or fail: this endpoint only shows output to the learner.
+function builtinRunResponse(run) {
+  return {
+    ok: true,
+    stdout: safeOutput(run.stdout),
+    stderr: "",
+    compileOutput: "",
+    message: "",
+    status: "Accepted",
+    statusId: 3,
+    errorCode: null,
+    time: null,
+    memory: null,
+    via: "builtin"
+  };
+}
 async function executeOnce(env, language, code, stdin, fetchFn) {
   const languageId = EXECUTABLE_LANGUAGES[language];
   if (!languageId || typeof code !== "string" || !code.trim() || code.length > 15000) return { ok: false, reason: "bad_input" };
@@ -435,6 +452,11 @@ async function handleCodeRun(request, env, origin) {
       submissionError || "MISSING_SUBMISSION_TOKEN"
     );
 
+    // The provider produced no job at all: answer the unscored run with the built-in interpreter when it covers
+    // this program, instead of an error. This endpoint is never graded, so nothing is decided here.
+    const builtinRun = builtinFallback(body.language, body.code, body.stdin);
+    if (builtinRun) return jsonResponse(builtinRunResponse(builtinRun), 200, origin);
+
     const submissionFailed = Boolean(submissionError);
     return jsonResponse({
       success: false,
@@ -476,6 +498,10 @@ async function handleCodeRun(request, env, origin) {
       if (!response.ok) {
         const diagnosticCode = `JUDGE0_HTTP_${response.status}`;
         console.error("Judge0 rejected polling request:", diagnosticCode);
+        if (response.status >= 500) {
+          const builtinRun = builtinFallback(body.language, body.code, body.stdin);
+          if (builtinRun) return jsonResponse(builtinRunResponse(builtinRun), 200, origin);
+        }
         return jsonResponse({
           success: false,
           errorCode: diagnosticCode,
@@ -498,6 +524,8 @@ async function handleCodeRun(request, env, origin) {
 
   if (!result?.status || result.status.id <= 2) {
     console.error("Judge0 result polling exhausted:", lastPollingError);
+    const builtinRun = builtinFallback(body.language, body.code, body.stdin);
+    if (builtinRun) return jsonResponse(builtinRunResponse(builtinRun), 200, origin);
     return jsonResponse({
       success: false,
       message: lastPollingError
@@ -803,7 +831,7 @@ async function handleProgressInner(request, env, origin, action, ctx) {
     const begin = await stub.fetch("https://progress.internal/codebegin", { method: "POST", body: JSON.stringify({ n: t.tests.length }) });
     if (!begin.ok) { const bd = await begin.json(); await dedupeFinish(stub, reqId, begin.status, null); return jsonResponse(bd, begin.status, origin); }
     const results = [];
-    for (const c of t.tests) results.push(await executeForVerification(env, input.language, body.code, c.stdin));
+    for (const c of t.tests) results.push(await executeForVerification(env, input.language, body.code, c.stdin, fetch, { builtin: true }));
     if (results.some(r => !r.ok && (!String(r.reason || "").startsWith("status_") || r.reason === "status_13"))) {
       await stub.fetch("https://progress.internal/coderefund", { method: "POST", body: JSON.stringify({ n: t.tests.length }) });
       await dedupeFinish(stub, reqId, 503, null);

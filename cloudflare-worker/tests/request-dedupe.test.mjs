@@ -57,8 +57,10 @@ test("failed attempt (provider down) clears the id so the retry runs; a stuck in
   let down = true; const submits = [];
   const f = async (url, opts) => { if (opts && opts.method === "POST") { submits.push(1); return down ? { ok: false, status: 429, json: async () => ({}) } : { ok: true, status: 201, json: async () => ({ token: "t" }) }; } return { ok: true, status: 200, json: async () => ({ status: { id: 3 }, stdout: t[0].expected + "\n" }) }; };
   const { call, stores } = boot({ fetchImpl: f });
-  const a = await call("/api/progress/code-task", { token: "tokA", body, headers: H("req-eeee-0005") }); assert.equal(a.status, 503);
-  down = false; const b = await call("/api/progress/code-task", { token: "tokA", body, headers: H("req-eeee-0005") }); assert.notEqual(b.status, 503);
+  // Code outside the built-in interpreter subset, so the provider stays the only source of a verdict here.
+  const hard = { ...body, code: "import os\nprint(os.name)" };
+  const a = await call("/api/progress/code-task", { token: "tokA", body: hard, headers: H("req-eeee-0005") }); assert.equal(a.status, 503);
+  down = false; const b = await call("/api/progress/code-task", { token: "tokA", body: hard, headers: H("req-eeee-0005") }); assert.notEqual(b.status, 503);
 });
 test("crash between provider call and stored result: the stuck in-progress marker blocks briefly, then the retry re-executes once and records once", async () => {
   const never = new Promise(() => {});
@@ -83,16 +85,18 @@ test("only a recorded 200 is kept for replay; the id table is bounded", async ()
 test("an exception after the id was claimed releases it: the retry with the same id is NOT told request_in_progress", async () => {
   let boom = true; const ok = exec();
   const { call } = boot({ fetchImpl: async (u, o) => { if (boom) throw new Error("provider exploded"); return ok.f(u, o); } });
-  const a = await call("/api/progress/code-task", { token: "tokA", body, headers: H("req-eeee-0009") });
+  const hard = { ...body, code: "import os\nprint(os.name)" };
+  const a = await call("/api/progress/code-task", { token: "tokA", body: hard, headers: H("req-eeee-0009") });
   assert.equal(a.status, 503); assert.notEqual(a.data.message, "request_in_progress");
   boom = false;
-  const b = await call("/api/progress/code-task", { token: "tokA", body, headers: H("req-eeee-0009") });
+  const b = await call("/api/progress/code-task", { token: "tokA", body: hard, headers: H("req-eeee-0009") });
   assert.equal(b.status, 200, JSON.stringify(b.data));
 });
 test("daily verification budget: runs that gave no verdict are refunded, so a down executor never uses the learner's daily budget", async () => {
   const { call } = boot({ fetchImpl: async () => ({ ok: false, status: 500, json: async () => ({}) }) });
   let last;
-  for (let i = 0; i < 130; i++) last = await call("/api/progress/code-task", { token: "tokA", body, headers: H("req-ffff-" + String(i).padStart(4, "0")) });
+  const hard = { ...body, code: "import os\nprint(os.name)" };
+  for (let i = 0; i < 130; i++) last = await call("/api/progress/code-task", { token: "tokA", body: hard, headers: H("req-ffff-" + String(i).padStart(4, "0")) });
   assert.equal(last.status, 503); assert.equal(last.data.message, "executor_unavailable", "never verification_limit_reached");
 });
 test("daily verification budget: real verdicts do use it, and the cap is 100 runs, not 20", async () => {
