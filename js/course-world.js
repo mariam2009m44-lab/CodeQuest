@@ -307,6 +307,7 @@ async function requestCertificate(){
   if(!res.ok){say("الشهادة مش متاحة دلوقتي. جرّب بعد شوية.");return}
   const d=await res.json(),rec=(d?.certificates||[]).find(c=>c?.track===lang&&/^[A-Za-z0-9_-]{8,64}$/.test(String(c.recordId||"")));
   if(!rec){say("الشهادة مش متاحة دلوقتي. جرّب بعد شوية.");return}
+  if(d?.created===true){try{import('/js/usage-ping.js').then(m=>m.pingEvent('page','cert',lang)).catch(()=>{})}catch{}}
   say("اطبع شهادة إتمام المسار","/learning-studio/certificate.html?id="+encodeURIComponent(rec.recordId));
  }catch{say("الشهادة مش متاحة دلوقتي. جرّب بعد شوية.")}
 }
