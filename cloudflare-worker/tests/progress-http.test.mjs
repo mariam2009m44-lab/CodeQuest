@@ -99,7 +99,8 @@ test("code-task over HTTP: server-owned expected output, executor verdict only, 
 test("executor: one bounded retry only when no verdict came back; a real verdict is never retried", async () => {
   const { sb } = boot();
   let posts = 0;
-  const fetchFn = async (u, o) => { if (o && o.method === "POST") { posts++; throw new Error("net"); } return { ok: true, status: 200, json: async () => ({}) }; };
+  // Only the primary provider is counted here; the fallback providers are covered in provider-fallback.test.mjs.
+  const fetchFn = async (u, o) => { if (o && o.method === "POST" && String(u).includes("judge0")) { posts++; throw new Error("net"); } return { ok: true, status: 200, json: async () => ({}) }; };
   const r = await sb.executeForVerification({}, "python", "print(1)", "", fetchFn);
   assert.equal(r.ok, false); assert.equal(posts, 2);
   let p2 = 0;

@@ -242,6 +242,9 @@ async function executeForVerification(env, language, code, stdin, fetchFn = fetc
   if (first.ok || !executorDown(first.reason)) return first;
   const second = await executeOnce(env, language, code, stdin, fetchFn);
   if (second.ok || !executorDown(second.reason)) return second;
+  // The primary provider never produced a verdict: try the ordered fallback providers before the built-in interpreter.
+  const fallback = await executeFallback(language, code, stdin, fetchFn);
+  if (fallback.reason !== "executor_unavailable") return fallback;
   return (builtin && builtinFallback(language, code, stdin)) || second;
 }
 // The provider never produced a verdict (timeout, unreachable, 5xx, rate limit). A real verdict, including a wrong answer, is never "down".
@@ -276,6 +279,99 @@ function builtinRunResponse(run) {
     memory: null,
     via: "builtin"
   };
+}
+
+// Ordered fallbacks, part 2: paiza.io then Wandbox, both free public runners with no account and no key.
+// They are consulted only when the primary provider never produced a verdict. Each returns the same shape as
+// executeOnce ({ ok, stdout, reason }) and never decides pass or fail by itself: the caller compares stdout with the
+// stored expected output exactly as it does for the primary provider.
+const PAIZA_LANGUAGE = Object.freeze({ cpp: "cpp", java: "java", python: "python3", javascript: "javascript" });
+// Wandbox compiles Java in a file named prog.java, so a public class Main cannot build there; Java skips it.
+const WANDBOX_COMPILER = Object.freeze({ cpp: "gcc-head", python: "cpython-3.13.18", javascript: "nodejs-20.17.0" });
+async function paizaRun(language, code, stdin, fetchFn = fetch) {
+  const lang = PAIZA_LANGUAGE[language];
+  if (!lang) return null;
+  const deadline = Date.now() + 20000;
+  try {
+    const created = await fetchFn("https://api.paiza.io/runners/create", {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: [["source_code", code], ["language", lang], ["input", String(stdin || "")], ["api_key", "guest"]].map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(v)}`).join("&"),
+      signal: AbortSignal.timeout(8000)
+    });
+    if (!created.ok) return { ok: false, reason: "executor_unavailable", provider: "paiza" };
+    const job = await created.json().catch(() => null);
+    const id = typeof job?.id === "string" ? job.id : "";
+    if (!id) return { ok: false, reason: "executor_unavailable", provider: "paiza" };
+    for (let i = 0; i < 16 && Date.now() < deadline; i++) {
+      await new Promise(r => setTimeout(r, 600));
+      const res = await fetchFn(`https://api.paiza.io/runners/get_details?id=${encodeURIComponent(id)}&api_key=guest`, { headers: { Accept: "application/json" }, signal: AbortSignal.timeout(6000) });
+      if (!res.ok) continue;
+      const data = await res.json().catch(() => null);
+      const status = typeof data?.status === "string" ? data.status.toLowerCase() : "";
+      if (!status) return { ok: false, reason: "executor_unavailable", provider: "paiza" };
+      if (status === "failed" || (status === "completed" && data.build_result === "failure")) return { ok: false, reason: "status_6", provider: "paiza", stderr: "" };
+      if (status !== "completed") continue;
+      const clean = String(data?.exit_code ?? "") === "0";
+      return { ok: clean, stdout: typeof data?.stdout === "string" ? data.stdout : "", stderr: typeof data?.stderr === "string" ? data.stderr : "", reason: clean ? null : "status_11", provider: "paiza" };
+    }
+    return { ok: false, reason: "timeout", provider: "paiza" };
+  } catch { return { ok: false, reason: "executor_unreachable", provider: "paiza" }; }
+}
+async function wandboxRun(language, code, stdin, fetchFn = fetch) {
+  const compiler = WANDBOX_COMPILER[language];
+  if (!compiler) return null;
+  try {
+    const res = await fetchFn("https://wandbox.org/api/compile.json", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ code, compiler, stdin: String(stdin || "") }),
+      signal: AbortSignal.timeout(25000)
+    });
+    if (!res.ok) return { ok: false, reason: "executor_unavailable", provider: "wandbox" };
+    const data = await res.json().catch(() => null);
+    if (!data || typeof data.status !== "string") return { ok: false, reason: "executor_unavailable", provider: "wandbox" };
+    if (typeof data.compiler_error === "string" && data.compiler_error.trim()) return { ok: false, reason: "status_6", provider: "wandbox", stderr: "" };
+    const clean = data.status === "0";
+    return { ok: clean, stdout: typeof data.program_output === "string" ? data.program_output : "", stderr: typeof data.program_error === "string" ? data.program_error : "", reason: clean ? null : "status_11", provider: "wandbox" };
+  } catch { return { ok: false, reason: "executor_unreachable", provider: "wandbox" }; }
+}
+// Ordered fallbacks, only when the primary provider produced no verdict at all:
+// - a clean run from either provider supplies stdout, compared with the expected output as usual;
+// - a compile error is deterministic, so it stands as a verdict on its own;
+// - a runtime error counts only when both providers ran the program and it failed, so one flaky sandbox cannot
+//   turn a correct solution into a wrong one;
+// - anything else is "executor_unavailable", which the caller turns into a retryable 503, never a wrong answer.
+async function executeFallback(language, code, stdin, fetchFn = fetch) {
+  const paiza = await paizaRun(language, code, stdin, fetchFn);
+  if (paiza && paiza.ok) return paiza;
+  const wandbox = await wandboxRun(language, code, stdin, fetchFn);
+  if (wandbox && wandbox.ok) return wandbox;
+  for (const r of [paiza, wandbox]) if (r && r.reason === "status_6") return r;
+  if (paiza && wandbox && paiza.reason === "status_11" && wandbox.reason === "status_11") return paiza;
+  return { ok: false, reason: "executor_unavailable", provider: null };
+}
+// The unscored run endpoint answers with whatever the first working provider produced, then the built-in interpreter.
+async function runForDisplay(language, code, stdin) {
+  const run = await executeFallback(language, code, stdin, fetch);
+  if (run && run.reason !== "executor_unavailable") {
+    const compileError = run.reason === "status_6";
+    return {
+      ok: run.ok === true,
+      stdout: safeOutput(run.stdout),
+      stderr: compileError ? "" : safeOutput(run.stderr),
+      compileOutput: compileError ? safeOutput(run.stderr || "Compilation error") : "",
+      message: "",
+      status: compileError ? "Compilation Error" : run.ok ? "Accepted" : "Runtime Error",
+      statusId: compileError ? 6 : run.ok ? 3 : 11,
+      errorCode: null,
+      time: null,
+      memory: null,
+      via: run.provider || "builtin"
+    };
+  }
+  const builtinRun = builtinFallback(language, code, stdin);
+  return builtinRun ? builtinRunResponse(builtinRun) : null;
 }
 async function executeOnce(env, language, code, stdin, fetchFn) {
   const languageId = EXECUTABLE_LANGUAGES[language];
@@ -452,10 +548,10 @@ async function handleCodeRun(request, env, origin) {
       submissionError || "MISSING_SUBMISSION_TOKEN"
     );
 
-    // The provider produced no job at all: answer the unscored run with the built-in interpreter when it covers
-    // this program, instead of an error. This endpoint is never graded, so nothing is decided here.
-    const builtinRun = builtinFallback(body.language, body.code, body.stdin);
-    if (builtinRun) return jsonResponse(builtinRunResponse(builtinRun), 200, origin);
+    // The provider produced no job at all: answer the unscored run from the ordered fallbacks, then the built-in
+    // interpreter, instead of an error. This endpoint is never graded, so nothing is decided here.
+    const fallbackRun = await runForDisplay(body.language, body.code, body.stdin);
+    if (fallbackRun) return jsonResponse(fallbackRun, 200, origin);
 
     const submissionFailed = Boolean(submissionError);
     return jsonResponse({
@@ -499,8 +595,8 @@ async function handleCodeRun(request, env, origin) {
         const diagnosticCode = `JUDGE0_HTTP_${response.status}`;
         console.error("Judge0 rejected polling request:", diagnosticCode);
         if (response.status >= 500) {
-          const builtinRun = builtinFallback(body.language, body.code, body.stdin);
-          if (builtinRun) return jsonResponse(builtinRunResponse(builtinRun), 200, origin);
+          const fallbackRun = await runForDisplay(body.language, body.code, body.stdin);
+          if (fallbackRun) return jsonResponse(fallbackRun, 200, origin);
         }
         return jsonResponse({
           success: false,
@@ -524,8 +620,8 @@ async function handleCodeRun(request, env, origin) {
 
   if (!result?.status || result.status.id <= 2) {
     console.error("Judge0 result polling exhausted:", lastPollingError);
-    const builtinRun = builtinFallback(body.language, body.code, body.stdin);
-    if (builtinRun) return jsonResponse(builtinRunResponse(builtinRun), 200, origin);
+    const fallbackRun = await runForDisplay(body.language, body.code, body.stdin);
+    if (fallbackRun) return jsonResponse(fallbackRun, 200, origin);
     return jsonResponse({
       success: false,
       message: lastPollingError
