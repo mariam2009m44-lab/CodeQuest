@@ -56,7 +56,7 @@ export async function handleExtra(tx, action, b, now, newId) {
     for (const id of ids.slice(0, 200)) {
       const rec = (await tx.get("stu:" + id)) || {};
       const at = stuIdx[id] && stuIdx[id].t;
-      items.push({ uid: id, email: rec.email || (stuIdx[id] && stuIdx[id].e) || "", ageBand: rec.ageBand || (stuIdx[id] && stuIdx[id].a) || "", grade: rec.grade || "",
+      items.push({ uid: id, displayName: rec.displayName || "", email: rec.email || (stuIdx[id] && stuIdx[id].e) || "", ageBand: rec.ageBand || (stuIdx[id] && stuIdx[id].a) || "", grade: rec.grade || "",
         skillLevel: rec.skillLevel || "", interests: rec.interests || [], learningGoals: rec.learningGoals || "", learningNeeds: rec.learningNeeds || "",
         preferredSchedule: rec.preferredSchedule || "", status: rec.status || (stuIdx[id] && stuIdx[id].s) || "", guardianVerified: rec.guardianVerified === true,
         createdAt: rec.createdAt || at || null, updatedAt: rec.updatedAt || at || null });

@@ -4,7 +4,7 @@ const {chromium}=require('playwright'),http=require('http'),fs=require('fs'),pat
 const root=path.resolve(__dirname,'../..');
 const types={'.html':'text/html; charset=utf-8','.js':'text/javascript','.mjs':'text/javascript','.json':'application/json','.css':'text/css','.svg':'image/svg+xml','.png':'image/png','.jpg':'image/jpeg','.webp':'image/webp'};
 const PEOPLE=[
-  {uid:'s1',email:'sara@example.invalid',ageBand:'13-15',grade:'الثاني الإعدادي',skillLevel:'beginner',interests:['python'],learningGoals:'أتعلم بايثون',learningNeeds:'شرح أبطأ',preferredSchedule:'مساءً',status:'active',guardianVerified:true,createdAt:Date.UTC(2026,10,20,9,0),updatedAt:Date.UTC(2026,11,4,18,30)},
+  {uid:'s1',displayName:'سارة أحمد',email:'sara@example.invalid',ageBand:'13-15',grade:'الثاني الإعدادي',skillLevel:'beginner',interests:['python'],learningGoals:'أتعلم بايثون',learningNeeds:'شرح أبطأ',preferredSchedule:'مساءً',status:'active',guardianVerified:true,createdAt:Date.UTC(2026,10,20,9,0),updatedAt:Date.UTC(2026,11,4,18,30)},
   {uid:'s2',email:'omar@example.invalid',ageBand:'18+',grade:'',skillLevel:'intermediate',interests:[],learningGoals:'',learningNeeds:'',preferredSchedule:'',status:'active',guardianVerified:true,createdAt:Date.UTC(2026,10,28,12,0),updatedAt:Date.UTC(2026,11,5,8,0)},
   {uid:'s3',email:'mona@example.invalid',ageBand:'10-12',grade:'الخامس الابتدائي',skillLevel:'basic',interests:['scratch'],learningGoals:'',learningNeeds:'',preferredSchedule:'',status:'pending_guardian',guardianVerified:false,createdAt:Date.UTC(2026,11,1,15,0),updatedAt:Date.UTC(2026,11,1,15,0)}
 ];
@@ -32,6 +32,10 @@ const API="const S="+JSON.stringify(PEOPLE)+";const data={ok:true,data:{items:S,
     await p.waitForTimeout(200);
     const filtered=await p.locator('#adminStudents .admin-student').count();
     const countAfter=await p.locator('#studentCount').textContent();
+    await p.locator('#studentSearch').fill('سارة');
+    await p.waitForTimeout(200);
+    assert.equal(await p.locator('#adminStudents .admin-student').count(),1,'searching by name finds the learner');
+    assert.equal(await p.locator('#pendingGuardianBox .admin-student').count(),1,'pending guardian approvals stay visible while filtering');
     await p.locator('#studentSearch').fill('zzz');
     await p.waitForTimeout(200);
     const empty=await p.locator('#adminStudents .admin-empty').textContent().catch(()=>'');
@@ -43,8 +47,9 @@ const API="const S="+JSON.stringify(PEOPLE)+";const data={ok:true,data:{items:S,
     console.log(w,'count=',JSON.stringify(count),'names=',JSON.stringify(names),'filtered=',filtered,'after=',JSON.stringify(countAfter),'empty=',JSON.stringify(empty),'ov=',ov,'errs=',JSON.stringify(errs.slice(0,2)));
     assert.match(count,/من 3 ملف طالب/);
     assert.match(count,/إجمالي المسجلين: 3/);
-    assert.equal(names.length,4,'three learners plus the pending guardian block');
-    assert.deepEqual(names.slice(0,3),['sara@example.invalid','omar@example.invalid','mona@example.invalid'],'newest first');
+    assert.equal(await p.locator('#pendingGuardianBox .admin-student').count(),1,'the pending guardian sits in its own box');
+    assert.equal(names.length,3,'three learners in the directory');
+    assert.deepEqual(names.slice(0,3),['سارة أحمد','omar@example.invalid','mona@example.invalid'],'the account name when there is one, the email otherwise, newest first');
     assert.equal(filtered,1,'the search narrows the learners');
     assert.match(first,/تاريخ التسجيل:/);assert.match(first,/آخر تحديث للملف:/);
     assert.match(first,/تم التحقق إداريا|تم التحقق إداريًا/,'a verified guardian reads as verified, from the Worker field name');

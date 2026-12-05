@@ -18,7 +18,9 @@ export function hostAllowed(url) {
 }
 export function validateStudent(d) {
   d = d && typeof d === "object" && !Array.isArray(d) ? d : {};
-  const v = { ageBand: str(d.ageBand), grade: str(d.grade), skillLevel: str(d.skillLevel), interests: Array.isArray(d.interests) ? [...new Set(d.interests.map(String))] : [],
+  // The learner's own account name, when their Firebase account has one. Optional: a profile without it is still valid and
+  // the console falls back to the email. It is never required and never collected here.
+  const v = { displayName: str(d.displayName).slice(0, 80), ageBand: str(d.ageBand), grade: str(d.grade), skillLevel: str(d.skillLevel), interests: Array.isArray(d.interests) ? [...new Set(d.interests.map(String))] : [],
     learningGoals: str(d.learningGoals), learningNeeds: str(d.learningNeeds), preferredSchedule: str(d.preferredSchedule), guardianConsent: d.guardianConsent === true };
   if (!AGES.includes(v.ageBand) || v.grade.length > 60 || !LEVELS.includes(v.skillLevel) || v.interests.length < 1 || v.interests.length > 5 || v.interests.some(x => !INTERESTS.includes(x)) ||
     v.learningGoals.length > 500 || v.learningNeeds.length > 500 || v.preferredSchedule.length > 200) return { ok: false, reason: "invalid" };

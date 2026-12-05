@@ -37,6 +37,17 @@ test("learner directory: owner only, newest first, with the fields the console s
   const stamps = d.data.items.map(x => x.createdAt || 0);
   assert.deepEqual(stamps, [...stamps].sort((a, b) => b - a), "newest first");
 });
+test("the account name is optional, bounded, and shown to the owner when present", async () => {
+  const { c } = await world();
+  await c("student-profile", "tokA", { ...adult, displayName: "  نور حسن  " });
+  const withName = (await c("admin/students", "tokE")).data.items.find(x => x.uid === "uidA");
+  assert.equal(withName.displayName, "نور حسن", "trimmed, and stored with the profile");
+  const noName = (await c("admin/students", "tokE")).data.items.find(x => x.uid === "uidB");
+  assert.equal(noName.displayName, "", "a profile without an account name is still valid");
+  await c("student-profile", "tokA", { ...adult, displayName: "ن".repeat(200) });
+  const long = (await c("admin/students", "tokE")).data.items.find(x => x.uid === "uidA");
+  assert.equal(long.displayName.length, 80, "a long name is cut to 80 characters, never rejected");
+});
 test("student profile: adult active, under-18 pending until the owner confirms the guardian", async () => {
   const { c } = await world();
   assert.equal((await c("my-role", "tokA")).data.role, "student");

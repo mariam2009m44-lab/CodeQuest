@@ -81,7 +81,9 @@ studentForm.addEventListener("submit",async event=>{
  try{
   const interests=checkedValues(studentForm,"interests");
   if(!interests.length)throw new Error("اختار مجالًا واحدًا على الأقل.");
-  const saved=await submitStudent({ageBand:studentForm.elements.ageBand.value,grade:studentForm.elements.grade.value.trim(),skillLevel:studentForm.elements.skillLevel.value,interests,guardianConsent:studentForm.elements.guardianConsent.checked,learningGoals:studentForm.elements.learningGoals.value.trim(),learningNeeds:studentForm.elements.learningNeeds.value.trim(),preferredSchedule:studentForm.elements.preferredSchedule.value.trim()});
+  // The learner's own account name, when the account already has one, so the owner can find them by name. It is the
+  // name from their Firebase account, never a new field on this form.
+  const saved=await submitStudent({displayName:(currentUser?.displayName||"").trim().slice(0,80),ageBand:studentForm.elements.ageBand.value,grade:studentForm.elements.grade.value.trim(),skillLevel:studentForm.elements.skillLevel.value,interests,guardianConsent:studentForm.elements.guardianConsent.checked,learningGoals:studentForm.elements.learningGoals.value.trim(),learningNeeds:studentForm.elements.learningNeeds.value.trim(),preferredSchedule:studentForm.elements.preferredSchedule.value.trim()});
   setFeedback(studentFeedback,saved.data?.status==="pending_guardian"?"تم حفظ الملف. تبقى الجلسات والمجموعات مغلقة حتى تتحقق الإدارة من موافقة ولي الأمر.":"تم حفظ ملف الطالب وتفعيله. يمكنك الآن فتح الجلسات والمجموعات.");if(saved.data?.status!=="pending_guardian")hubLink(studentFeedback,"افتح مجتمع الأكاديمية ←");
  }catch(error){setFeedback(studentFeedback,acadMsg(error)||"تعذر حفظ البيانات.",true);}
  finally{button.disabled=false;}
