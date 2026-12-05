@@ -1,5 +1,5 @@
 import {CODY_HTML} from './cody-markup.mjs';
-import {gradeCode,summarize,byLesson,isPassed,afterLastUnit,PASS_PERCENT,MCQ_POINTS,CODE_POINTS} from './quiz-core.mjs';
+import {gradeCode,summarize,byLesson,isPassed,afterLastUnit,PASS_PERCENT,MCQ_POINTS,CODE_POINTS,learnerReason} from './quiz-core.mjs';
 import './snippet-hint.mjs';
 import {showUnitVideo} from './unit-video.mjs';
 import {selectExecutor} from './execution.mjs';
@@ -67,7 +67,7 @@ else{
    const stdinBox=it.tests.some(t=>t.stdin)?Object.assign(document.createElement('textarea'),{rows:2,dir:'ltr',className:'quiz-stdin',placeholder:'مدخلات للتجربة (اختياري)'}):null;
    const tryBtn=document.createElement('button');tryBtn.type='button';tryBtn.textContent='جرّب (مش بيتحسب)';
    const sub=document.createElement('button');sub.type='button';sub.className='primary';sub.textContent='سلّم الحل (مرة واحدة)';
-   tryBtn.onclick=async()=>{if(busy)return;busy=true;out.textContent='بيشتغل...';try{const ex=await selectExecutor(lang);const r=await ex(ta.value,stdinBox?stdinBox.value:'');if(!await sameAccount()){lockOut();return}out.textContent=r.ok?r.stdout:(r.message||r.stdout||'حصل خطأ')}catch(e){out.textContent='تعذر التشغيل دلوقتي.'}busy=false};
+   tryBtn.onclick=async()=>{if(busy)return;busy=true;out.textContent='بيشتغل...';try{const ex=await selectExecutor(lang);const r=await ex(ta.value,stdinBox?stdinBox.value:'');if(!await sameAccount()){lockOut();return}out.textContent=r.ok?r.stdout:(r.message||r.stdout||'حصل خطأ')}catch(e){out.textContent=learnerReason(e,'تعذر التشغيل دلوقتي.')}busy=false};
    sub.onclick=async()=>{if(busy||answers[i])return;busy=true;sub.disabled=tryBtn.disabled=true;ta.readOnly=true;fb.hidden=false;fb.className='bubble reply';fb.textContent='بنصحح...';
     let g;try{g=await gradeCode(it,ta.value,await selectExecutor(lang))}catch(e){g={passed:false,results:[],ran:false}}
     if(!await sameAccount()){lockOut();return}

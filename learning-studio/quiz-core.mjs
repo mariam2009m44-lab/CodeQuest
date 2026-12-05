@@ -1,5 +1,9 @@
 // Chapter quiz scoring. Only the graded answers count: one choice per question and one
 // submission per code task. Free "run" clicks, lesson steps and hints are never scored.
+// The reason a run failed is the useful part: keep our own Arabic explanation (service unavailable, session expired,
+// quota reached) instead of replacing it with one generic line, so the learner sees the real state. Anything that is not
+// one of our messages (a raw browser or network error) is never shown; the caller's plain fallback is used instead.
+export function learnerReason(e,fallback){const m=String(e&&e.message||'').trim();return /[\u0600-\u06FF]/.test(m)&&m.length<=200?m:fallback}
 export const MCQ_POINTS=1,CODE_POINTS=2;
 // Owner-approved (Mariam, 15:56): pass at 50 percent or more, inclusive.
 export const PASS_PERCENT=50;
@@ -10,7 +14,7 @@ export function outputMatches(actual,expected){return normalizeOutput(actual)===
 export async function gradeCode(item,code,execute){
  const results=[];
  for(const t of item.tests){
-  let r;try{r=await execute((t.prelude??'')+code+(t.append?'\n'+t.append:''),t.stdin??'')}catch(e){r={ok:false,stdout:'',message:'تعذر التشغيل'}}
+  let r;try{r=await execute((t.prelude??'')+code+(t.append?'\n'+t.append:''),t.stdin??'')}catch(e){r={ok:false,stdout:'',message:learnerReason(e,'تعذر التشغيل')}}
   results.push({ok:r.ok===true&&outputMatches(r.stdout,t.expected),ran:r.ok===true||r.student===true,student:r.student===true,stdout:r.stdout??'',message:r.message??''});
  }
  return {passed:results.every(x=>x.ok),results,ran:results.every(x=>x.ran)};

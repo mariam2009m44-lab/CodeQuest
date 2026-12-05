@@ -1,7 +1,7 @@
 // A unit project with less guidance than a lesson: goal + requirements, a hint ladder the learner opens on purpose,
 // run-before-submit, and a grade against visible and hidden cases. Everything stays on this device for this account:
 // no server record, no certificate or reward credit (the page says so).
-import {gradeCode} from './quiz-core.mjs';
+import {gradeCode,learnerReason} from './quiz-core.mjs';
 import {selectExecutor} from './execution.mjs';
 import {setProse} from './prose.mjs';
 const q=new URLSearchParams(location.search),id=q.get('project')||'';
@@ -49,7 +49,7 @@ else{
  const sameAccount=async()=>{if(localHost)return true;try{const {auth}=await import('/js/firebase-config.js');return !auth.currentUser||auth.currentUser.uid===uid}catch{return true}};
  const accountChanged=()=>{res.replaceChildren(el('p',{className:'bubble reply retry',textContent:'الحساب اتغيّر في تبويب تاني. حدّث الصفحة علشان تكمل بحسابك.'}))};
  tryBtn.onclick=async()=>{if(busy)return;if(!(await sameAccount())){accountChanged();return}busy=true;out.textContent='بيشتغل...';try{const ex=await selectExecutor(pj.language);
-   const code=pj.tryMode==='prelude'?tryTa.value+'\n'+ta.value:ta.value+'\n'+tryTa.value;const r=await ex(code,'');out.textContent=r.ok?(r.stdout||'(مفيش ناتج: استخدم print)'):(r.message||r.stdout||'حصل خطأ')}catch{out.textContent='تعذر التشغيل دلوقتي.'}busy=false};
+   const code=pj.tryMode==='prelude'?tryTa.value+'\n'+ta.value:ta.value+'\n'+tryTa.value;const r=await ex(code,'');out.textContent=r.ok?(r.stdout||'(مفيش ناتج: استخدم print)'):(r.message||r.stdout||'حصل خطأ')}catch(e){out.textContent=learnerReason(e,'تعذر التشغيل دلوقتي.')}busy=false};
  checkBtn.onclick=async()=>{if(busy)return;if(!(await sameAccount())){accountChanged();return}busy=true;checkBtn.disabled=true;res.replaceChildren(el('p',{textContent:'بنصحح...'}));
   let g;try{g=await gradeCode({tests:pj.tests},ta.value,await selectExecutor(pj.language))}catch{g={passed:false,results:[],ran:false}}
   busy=false;checkBtn.disabled=false;res.replaceChildren();
