@@ -1,0 +1,58 @@
+// Learner directory in the owner console: a count beside the list, a working search, registration and last-update dates,
+// and no overflow at 390/1200. Fixtures only: mock sign-in, mock academy API, mock callables.
+const {chromium}=require('playwright'),http=require('http'),fs=require('fs'),path=require('path'),assert=require('assert/strict');
+const root=path.resolve(__dirname,'../..');
+const types={'.html':'text/html; charset=utf-8','.js':'text/javascript','.mjs':'text/javascript','.json':'application/json','.css':'text/css','.svg':'image/svg+xml','.png':'image/png','.jpg':'image/jpeg','.webp':'image/webp'};
+const PEOPLE=[
+  {uid:'s1',email:'sara@example.invalid',ageBand:'13-15',grade:'الثاني الإعدادي',skillLevel:'beginner',interests:['python'],learningGoals:'أتعلم بايثون',learningNeeds:'شرح أبطأ',preferredSchedule:'مساءً',status:'active',guardianVerified:true,createdAt:Date.UTC(2026,10,20,9,0),updatedAt:Date.UTC(2026,11,4,18,30)},
+  {uid:'s2',email:'omar@example.invalid',ageBand:'18+',grade:'',skillLevel:'intermediate',interests:[],learningGoals:'',learningNeeds:'',preferredSchedule:'',status:'active',guardianVerified:true,createdAt:Date.UTC(2026,10,28,12,0),updatedAt:Date.UTC(2026,11,5,8,0)},
+  {uid:'s3',email:'mona@example.invalid',ageBand:'10-12',grade:'الخامس الابتدائي',skillLevel:'basic',interests:['scratch'],learningGoals:'',learningNeeds:'',preferredSchedule:'',status:'pending_guardian',guardianVerified:false,createdAt:Date.UTC(2026,11,1,15,0),updatedAt:Date.UTC(2026,11,1,15,0)}
+];
+const FAKE="export const firebaseConfig={};export const firebaseApp={};export const auth={currentUser:{uid:'owner',email:'owner@example.invalid',getIdToken:async()=>'t',getIdTokenResult:async()=>({claims:{admin:true}})},onAuthStateChanged:()=>()=>{}};export const authPersistenceReady=Promise.resolve();export const db={};export const functions={};";
+const AUTHMOD="export function onAuthStateChanged(_a,cb){cb({uid:'owner',email:'owner@example.invalid'});return()=>{}}";
+const FNMOD="export function httpsCallable(){return async()=>({data:{isAdmin:true,owner:true,stats:{},records:[],items:[]}})}";
+const API="const S="+JSON.stringify(PEOPLE)+";const data={ok:true,data:{items:S,total:S.length}};export async function academyWorker(u,action,body){if(action==='admin/applications')return{ok:true,data:{items:[],cursor:null}};if(action==='admin/students')return data;if(action==='admin/summary')return{ok:true,data:{trainersPending:0,trainersApproved:0,students:S.length,guardiansPending:1,sessionsUpcoming:0,groups:0,reports:0}};if(action==='admin/guardians')return{ok:true,data:{items:[{uid:'s3',email:'mona@example.invalid',ageBand:'10-12'}]}};if(action==='admin/groups')return{ok:true,data:{groups:[],reports:[]}};if(action==='admin/metrics')return{ok:true,data:{}};return{ok:false,data:{}}}";
+(async()=>{
+  const srv=http.createServer((q,s)=>{const u=q.url.split('?')[0];let d;try{d=fs.readFileSync(path.join(root,decodeURIComponent(u)))}catch{if(!s.headersSent)s.writeHead(404);return s.end('x')}s.writeHead(200,{'content-type':types[path.extname(u)]||'text/plain'});s.end(d)});
+  await new Promise(r=>srv.listen(0,r));const L='http://localhost:'+srv.address().port;
+  const b=await chromium.launch();
+  for(const [w,h] of [[390,844],[1200,900]]){
+    const c=await b.newContext({viewport:{width:w,height:h}});
+    await c.route('**/js/firebase-config.js',r=>r.fulfill({contentType:'text/javascript',body:FAKE}));
+    await c.route('**/firebase-auth.js',r=>r.fulfill({contentType:'text/javascript',body:AUTHMOD}));
+    await c.route('**/firebase-functions.js',r=>r.fulfill({contentType:'text/javascript',body:FNMOD}));
+    await c.route('**/js/academy-api.js',r=>r.fulfill({contentType:'text/javascript',body:API}));
+    const p=await c.newPage();const errs=[];p.on('pageerror',e=>errs.push(String(e.message).slice(0,140)));
+    await p.goto(L+'/academy-admin.html');
+    await p.waitForSelector('#adminStudents .admin-student',{timeout:20000});
+    const count=await p.locator('#studentCount').textContent();
+    const names=await p.locator('#adminStudents .admin-student h3').allTextContents();
+    const first=await p.locator('#adminStudents .admin-student').first().innerText();
+    await p.locator('#studentSearch').fill('omar');
+    await p.waitForTimeout(200);
+    const filtered=await p.locator('#adminStudents .admin-student').count();
+    const countAfter=await p.locator('#studentCount').textContent();
+    await p.locator('#studentSearch').fill('zzz');
+    await p.waitForTimeout(200);
+    const empty=await p.locator('#adminStudents .admin-empty').textContent().catch(()=>'');
+    await p.locator('#studentSearch').fill('');
+    await p.waitForTimeout(200);
+    const ov=await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1);
+    await p.locator('#sec-students').scrollIntoViewIfNeeded();
+    await p.screenshot({path:`/downloads/admin-directory-${w}.png`});
+    console.log(w,'count=',JSON.stringify(count),'names=',JSON.stringify(names),'filtered=',filtered,'after=',JSON.stringify(countAfter),'empty=',JSON.stringify(empty),'ov=',ov,'errs=',JSON.stringify(errs.slice(0,2)));
+    assert.match(count,/من 3 ملف طالب/);
+    assert.match(count,/إجمالي المسجلين: 3/);
+    assert.equal(names.length,4,'three learners plus the pending guardian block');
+    assert.deepEqual(names.slice(0,3),['sara@example.invalid','omar@example.invalid','mona@example.invalid'],'newest first');
+    assert.equal(filtered,1,'the search narrows the learners');
+    assert.match(first,/تاريخ التسجيل:/);assert.match(first,/آخر تحديث للملف:/);
+    assert.match(first,/تم التحقق إداريا|تم التحقق إداريًا/,'a verified guardian reads as verified, from the Worker field name');
+    assert.match(countAfter,/المعروض: 1 من 3/);
+    assert.match(empty,/مفيش طالب مطابق/);
+    assert.equal(ov,false,'no horizontal overflow at '+w);
+    assert.deepEqual(errs,[]);
+    await c.close();
+  }
+  await b.close();srv.close();console.log('admin learner directory ok (fixtures)');
+})().catch(e=>{console.error(String(e.stack||e).slice(0,500));process.exit(1)});

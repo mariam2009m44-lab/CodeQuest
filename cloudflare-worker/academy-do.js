@@ -3,7 +3,7 @@ import * as S from "./academy-sessions-core.js";
 import * as G from "./academy-groups-core.js";
 import * as C from "./competitions-core.js";
 import * as M from "./metrics-core.js";
-export const EXTRA = new Set(["student", "summary", "guardians", "greview", "agroups", "scr", "sls", "scn", "cput", "cget", "gcr", "gls", "gjoin", "grev", "grem", "gmute", "garch", "gpost", "gread", "gdel", "grep", "myrole", "satt", "sattl", "acr", "als", "amk", "adl", "tls", "gco", "gdelg", "cmpl", "cmpa", "cmps", "cmpr", "cmpsrc", "cmpsrd", "cmpsync", "mping", "mread"]);
+export const EXTRA = new Set(["student", "students", "summary", "guardians", "greview", "agroups", "scr", "sls", "scn", "cput", "cget", "gcr", "gls", "gjoin", "grev", "grem", "gmute", "garch", "gpost", "gread", "gdel", "grep", "myrole", "satt", "sattl", "acr", "als", "amk", "adl", "tls", "gco", "gdelg", "cmpl", "cmpa", "cmps", "cmpr", "cmpsrc", "cmpsrd", "cmpsync", "mping", "mread"]);
 const fail = (r) => ({ status: r.status || 400, data: { success: false, message: r.reason } });
 const ok = (data = {}) => ({ status: 200, data: { success: true, ...data } });
 export async function handleExtra(tx, action, b, now, newId) {
@@ -48,6 +48,22 @@ export async function handleExtra(tx, action, b, now, newId) {
       guardiansPending: S.listPendingGuardians(stuIdx, 1000).length, sessionsUpcoming: S.listSessions(ses, "", now).length, groups: Object.values(grp).filter(g => !g.archived).length, reports: rep.length });
   }
   if (admin && action === "guardians") return ok({ items: S.listPendingGuardians(stuIdx, 50) });
+  // Owner-only learner directory: every student profile the directory holds, newest first, with the fields the
+  // admin console shows. Read from the directory index, so it stays one bounded pass.
+  if (admin && action === "students") {
+    const ids = Object.keys(stuIdx);
+    const items = [];
+    for (const id of ids.slice(0, 200)) {
+      const rec = (await tx.get("stu:" + id)) || {};
+      const at = stuIdx[id] && stuIdx[id].t;
+      items.push({ uid: id, email: rec.email || (stuIdx[id] && stuIdx[id].e) || "", ageBand: rec.ageBand || (stuIdx[id] && stuIdx[id].a) || "", grade: rec.grade || "",
+        skillLevel: rec.skillLevel || "", interests: rec.interests || [], learningGoals: rec.learningGoals || "", learningNeeds: rec.learningNeeds || "",
+        preferredSchedule: rec.preferredSchedule || "", status: rec.status || (stuIdx[id] && stuIdx[id].s) || "", guardianVerified: rec.guardianVerified === true,
+        createdAt: rec.createdAt || at || null, updatedAt: rec.updatedAt || at || null });
+    }
+    items.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+    return ok({ items: items.slice(0, 100), total: ids.length });
+  }
   if (admin && action === "greview") {
     const target = String(b.target || ""); const rec = await tx.get("stu:" + target);
     const r = S.reviewGuardian(stuIdx, rec, String(b.decision || ""), now); if (!r.ok) return fail(r);
@@ -57,7 +73,7 @@ export async function handleExtra(tx, action, b, now, newId) {
     const grp = (await tx.get("grp")) || {}; const rep = (await tx.get("rep")) || [];
     return ok({ groups: G.listGroups(grp, uid, true), reports: rep.slice(-50).reverse() });
   }
-  if (["agroups", "summary", "guardians", "greview"].includes(action)) return fail({ status: 403, reason: "forbidden" });
+  if (["agroups", "summary", "guardians", "greview", "students"].includes(action)) return fail({ status: 403, reason: "forbidden" });
   if (action === "tls") { if (!canBrowse) return fail({ status: 403, reason: "profile_required" }); return ok({ trainers: G.listTrainers(dir.apps, (await tx.get("grp")) || {}) }); }
   // Sessions
   const ses = (await tx.get("ses")) || {}; const codes = (await tx.get("code")) || {};

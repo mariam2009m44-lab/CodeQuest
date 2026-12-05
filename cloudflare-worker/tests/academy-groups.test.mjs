@@ -17,7 +17,25 @@ const future = () => Date.now() + 3600e3;
 const sess = { title: "أساسيات Python", track: "python", startsAt: future(), durationMin: 60, linkUrl: "https://meet.google.com/abc-defg-hij" };
 test("off by default: new routes are 503 after auth and 401 anonymous", async () => {
   const w = boot({});
-  for (const p of ["student-profile", "sessions/list", "groups/list", "admin/summary"]) { assert.equal((await w.call(P + p, { token: "tokA", body: {} })).status, 503, p); assert.equal((await w.call(P + p, { body: {} })).status, 401, p); }
+  for (const p of ["student-profile", "sessions/list", "groups/list", "admin/summary", "admin/students"]) { assert.equal((await w.call(P + p, { token: "tokA", body: {} })).status, 503, p); assert.equal((await w.call(P + p, { body: {} })).status, 401, p); }
+});
+test("learner directory: owner only, newest first, with the fields the console shows", async () => {
+  const { c } = await world();
+  assert.equal((await c("admin/students", "tokA")).status, 403, "a learner cannot list the directory");
+  assert.equal((await c("admin/students", "tokB")).status, 403, "a pending learner cannot either");
+  const d = await c("admin/students", "tokE");
+  assert.equal(d.status, 200);
+  assert.ok(Array.isArray(d.data.items), "items is a list");
+  assert.equal(typeof d.data.total, "number");
+  assert.ok(d.data.total >= d.data.items.length);
+  for (const it of d.data.items) {
+    assert.equal(typeof it.uid, "string");
+    assert.ok("email" in it && "ageBand" in it && "status" in it, "the console fields are present");
+    assert.ok("createdAt" in it && "updatedAt" in it, "registration and last update are present");
+    assert.ok(!("guardianConsentToken" in it), "no internal token is exposed");
+  }
+  const stamps = d.data.items.map(x => x.createdAt || 0);
+  assert.deepEqual(stamps, [...stamps].sort((a, b) => b - a), "newest first");
 });
 test("student profile: adult active, under-18 pending until the owner confirms the guardian", async () => {
   const { c } = await world();
