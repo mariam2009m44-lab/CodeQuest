@@ -30,8 +30,7 @@ export function saveResume(state, index, { language, lessonId, phase, draft, sav
   const cur = state.resume[language];
   const sequential = !cur || baseRev === cur.rev;
   if (!sequential && adj <= cur.adj) return { ok: true, stale: true, resume: publicResume(cur, nowMs) };
-  const done = state.lessons[lessonId] && phase === "complete";
-  state.resume[language] = { lessonId, phase, draft: done || draft == null ? "" : draft, adj, rev: (cur?.rev ?? 0) + 1, storedAt: nowMs };
+  state.resume[language] = { lessonId, phase, draft: draft == null ? "" : draft, adj, rev: (cur?.rev ?? 0) + 1, storedAt: nowMs };
   return { ok: true, stale: false, resume: publicResume(state.resume[language], nowMs) };
 }
 

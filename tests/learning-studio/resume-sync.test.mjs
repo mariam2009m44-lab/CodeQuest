@@ -45,9 +45,9 @@ test('restore: newer of device and account wins; older account copy never replac
  const r2=rig({t0:9000,responses:[{ok:true,status:200,json:async()=>({success:true,resume:{python:{lessonId:'old',phase:'worked',draft:'',savedAt:5,rev:9}}})}]});
  r2.s.checkpoint(cp());const g2=await r2.s.restore('python');assert.equal(g2.lessonId,'py-1');assert.equal(g2.source,'device');
 });
-test('draft is capped and complete phase stores no draft',()=>{
+test('draft is capped and a finished lesson keeps the last code',()=>{
  const r=rig();r.s.checkpoint(cp({draft:'x'.repeat(30000)}));assert.equal(r.s.readLocal('python').draft.length,20000);
- r.s.checkpoint(cp({phase:'complete'}));assert.equal(r.s.readLocal('python').draft,'');
+ r.s.checkpoint(cp({phase:'complete',draft:'print(9)'}));assert.equal(r.s.readLocal('python').draft,'print(9)');
 });
 test('corrupt device record is ignored',()=>{const r=rig();r.storage.setItem(r.s.key('python'),'{bad');assert.equal(r.s.readLocal('python'),null)});
 

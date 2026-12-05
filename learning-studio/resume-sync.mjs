@@ -17,7 +17,7 @@ export class ResumeSync{
  checkpoint({language,lessonId,phase,draft}){
   if(!language||!lessonId||!PHASES.includes(phase))return false;
   const prev=this.readLocal(language);const savedAt=Math.max(this.now(),(prev?.savedAt??0)+1);
-  const d=phase==='complete'||typeof draft!=='string'?'':draft.slice(0,MAX_DRAFT);
+  const d=typeof draft!=='string'?'':draft.slice(0,MAX_DRAFT);
   if(prev&&prev.lessonId===lessonId&&prev.phase===phase&&prev.draft===d&&!prev.pending)return true;
   this.writeLocal(language,{lessonId,phase,draft:d,savedAt,rev:prev?.rev??0,pending:true});
   if(!this.accountSync){this.set('device',true);return true}
