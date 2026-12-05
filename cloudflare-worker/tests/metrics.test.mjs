@@ -30,3 +30,25 @@ test("hash list resets on a new day and old days are pruned", async () => {
   for (let i = 2; i < 100; i++) await M.recordPing(m, "u", { kind: "visit" }, t + i * 864e5);
   assert.equal(Object.keys(m.days).length, M.KEEP_DAYS);
 });
+
+test('all-time total, joined per day and lesson histogram are aggregate only', async () => {
+  const m = M.emptyMetrics(), t = Date.parse('2026-12-05T10:00:00Z');
+  for (const u of ['a', 'b', 'c']) await M.recordPing(m, u, { kind: 'visit', newDevice: true }, t);
+  for (let i = 0; i < 5; i++) await M.recordPing(m, 'a', { kind: 'lesson', name: 'cpp-l' + i }, t);
+  await M.recordPing(m, 'b', { kind: 'lesson', name: 'cpp-l1' }, t);
+  await M.recordPing(m, 'a', { kind: 'visit' }, t + 864e5);
+  await M.recordPing(m, 'd', { kind: 'visit' }, t + 864e5);
+  const r = M.readMetrics(m, t + 864e5, 2);
+  assert.equal(r.total, 4);
+  assert.deepEqual(r.hist.map(h => h.count), [2, 1, 1, 0]);
+  assert.deepEqual(r.days.map(d => d.joined), [3, 1]);
+  const raw = JSON.stringify(m);
+  for (const id of ['"a"', '"b"', '"c"', '"d"']) assert.ok(!raw.includes(id), 'no account id stored');
+});
+test('account cap stops growth and flags it', async () => {
+  const m = M.emptyMetrics(), t = Date.parse('2026-12-05T10:00:00Z');
+  m.acc = Object.fromEntries(Array.from({ length: M.MAX_ACCOUNTS }, (_, i) => ['x' + i, 0]));
+  await M.recordPing(m, 'new', { kind: 'visit' }, t);
+  assert.equal(Object.keys(m.acc).length, M.MAX_ACCOUNTS);
+  assert.equal(M.readMetrics(m, t, 1).capped, true);
+});

@@ -34,12 +34,15 @@ export function renderUsage(root, data) {
   const today = days[days.length - 1], y = days[days.length - 2] || { active: 0 };
   const w7 = days.slice(-7);
   const grid = el("div", "usage-stats");
-  grid.append(stat("نشطون اليوم", today.active, "أمس: " + nf.format(y.active)), stat("نشطون آخر ٧ أيام", sum(w7, d => d.active), "مجموع يومي"), stat("دروس أُنجزت (٣٠ يومًا)", sum(days, d => Object.values(d.lessons).reduce((a, b) => a + b, 0))), stat("أجهزة جديدة (٣٠ يومًا)", sum(days, d => d.newDevices), "أول فتح على الجهاز"));
+  grid.append(stat("نشطون اليوم", today.active, "أمس: " + nf.format(y.active)), stat("نشطون آخر ٧ أيام", sum(w7, d => d.active), "مجموع يومي"), stat("دروس أُنجزت (٣٠ يومًا)", sum(days, d => Object.values(d.lessons).reduce((a, b) => a + b, 0))), stat("أجهزة جديدة (٣٠ يومًا)", sum(days, d => d.newDevices), "أول فتح على الجهاز")
+    , ...(typeof data.total === "number" ? [stat("إجمالي من دخلوا منذ بدء العدّ", data.total, data.capped ? "وصل الحد (" + nf.format(data.maxAccounts) + ")، الأعداد الأعلى لا تُحصى" : "حسابات مختلفة"), stat("دخلوا لأول مرة اليوم", today.joined || 0, "حسابات جديدة")] : []));
   const cw = el("div", "usage-block"); cw.append(el("h3", "", "الحسابات النشطة يوميًا (آخر ٣٠ يومًا)"), chart(days));
   const lessonTotals = {}; days.forEach(d => Object.entries(d.lessons).forEach(([k, v]) => { const l = k.split("-")[0]; lessonTotals[l] = (lessonTotals[l] || 0) + v; }));
   const byLang = Object.entries(lessonTotals).sort((a, b) => b[1] - a[1]).map(([name, count]) => ({ name, count }));
   const cols = el("div", "usage-cols");
   cols.append(bars("الدروس حسب اللغة", byLang, n => LANG[n] || n), bars("أكثر الدروس إنجازًا", data.topLessons || [], lessonLabel), bars("الألعاب الأكثر فتحًا", data.topGames || [], n => GAME[n] || n));
   const note = el("p", "usage-note", "العدّ يبدأ من " + (data.since ? lbl(data.since) + "/" + data.since.slice(0, 4) : "اليوم") + " ولا يشمل ما قبله. الأرقام عدّادات مجمّعة: لا أسماء ولا بريد ولا معرّفات، و«نشط» يعني حسابًا فتح المنصة مرة على الأقل في ذلك اليوم.");
-  root.append(grid, cw, cols, note);
+  const hb = el("div", "usage-block"); hb.append(el("h3", "", "كم واحد أنجز كام درس (عدد الحسابات)"));
+  if (Array.isArray(data.hist) && data.total) { const mx = Math.max(1, ...data.hist.map(h => h.count)); for (const h of data.hist) { const row = el("div", "usage-row"); const bar = el("i"); bar.style.width = Math.max(h.count ? 4 : 0, Math.round(h.count / mx * 100)) + "%"; row.append(el("span", "", h.label === "0" ? "لم ينجز درسًا" : h.label + " دروس"), el("b", "", nf.format(h.count)), bar); hb.append(row); } hb.append(el("p", "usage-note", "تقريبي: يُعدّ الإنجاز عند أول إكمال للدرس على الجهاز، وبدون أسماء أو معرّفات.")); } else hb.append(el("p", "admin-empty", "لا توجد بيانات بعد."));
+  root.append(grid, cw, hb, cols, note);
 }
