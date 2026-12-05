@@ -465,6 +465,7 @@ async function handleCodeRun(request, env, origin) {
     }, 503, origin);
   }
 
+  let quotaInfo = { remaining: null, limit: null, resetAt: null };
   try {
     const limiterId = env.CODE_EXECUTION_LIMITER.idFromName("global-code-run-quota");
     const limiter = env.CODE_EXECUTION_LIMITER.get(limiterId);
@@ -474,6 +475,12 @@ async function handleCodeRun(request, env, origin) {
       body: JSON.stringify({ uid: authenticatedUser.uid })
     });
     const quota = await quotaResponse.json();
+    // Shown under the editor so a learner sees the counter before it runs out, not after.
+    quotaInfo = {
+      remaining: Number.isFinite(quota?.remaining) ? quota.remaining : null,
+      limit: Number.isFinite(quota?.limit) ? quota.limit : null,
+      resetAt: quota?.resetAt || null
+    };
 
     if (!quotaResponse.ok || quota?.allowed !== true) {
       return jsonResponse({
@@ -571,15 +578,18 @@ async function handleCodeRun(request, env, origin) {
     // The provider produced no job at all: answer the unscored run from the ordered fallbacks, then the built-in
     // interpreter, instead of an error. This endpoint is never graded, so nothing is decided here.
     const fallbackRun = await runForDisplay(body.language, body.code, body.stdin);
-    if (fallbackRun) return jsonResponse(fallbackRun, 200, origin);
+    if (fallbackRun) return jsonResponse({ ...fallbackRun, quota: quotaInfo }, 200, origin);
 
     const submissionFailed = Boolean(submissionError);
+    const refunded = await refundCodeRun(env, authenticatedUser.uid);
     return jsonResponse({
       success: false,
       errorCode: submissionError || "INVALID_SUBMISSION_RESPONSE",
       message: submissionFailed
         ? "تعذر إرسال الكود إلى خدمة التشغيل حاليًا. انتظر قليلًا ثم حاول مرة أخرى."
-        : "خدمة التشغيل لم تُرجع رقم التنفيذ."
+        : "خدمة التشغيل لم تُرجع رقم التنفيذ.",
+      refunded,
+      quota: quotaInfo
     }, submissionFailed ? 503 : 502, origin);
   }
 
@@ -616,12 +626,14 @@ async function handleCodeRun(request, env, origin) {
         console.error("Judge0 rejected polling request:", diagnosticCode);
         if (response.status >= 500) {
           const fallbackRun = await runForDisplay(body.language, body.code, body.stdin);
-          if (fallbackRun) return jsonResponse(fallbackRun, 200, origin);
+          if (fallbackRun) return jsonResponse({ ...fallbackRun, quota: quotaInfo }, 200, origin);
         }
         return jsonResponse({
           success: false,
           errorCode: diagnosticCode,
-          message: `رفضت خدمة التشغيل طلب الحصول على النتيجة (HTTP ${response.status}).`
+          message: `رفضت خدمة التشغيل طلب الحصول على النتيجة (HTTP ${response.status}).`,
+          refunded: await refundCodeRun(env, authenticatedUser.uid),
+          quota: quotaInfo
         }, 502, origin);
       }
 
@@ -641,12 +653,16 @@ async function handleCodeRun(request, env, origin) {
   if (!result?.status || result.status.id <= 2) {
     console.error("Judge0 result polling exhausted:", lastPollingError);
     const fallbackRun = await runForDisplay(body.language, body.code, body.stdin);
-    if (fallbackRun) return jsonResponse(fallbackRun, 200, origin);
+    if (fallbackRun) return jsonResponse({ ...fallbackRun, quota: quotaInfo }, 200, origin);
+    // No provider produced a verdict, so the learner never got a run: give the day's count back and say so.
+    const refunded = await refundCodeRun(env, authenticatedUser.uid);
     return jsonResponse({
       success: false,
       message: lastPollingError
         ? "تعذر الاتصال بخدمة النتائج بعد عدة محاولات. حاول مرة أخرى."
-        : "استغرق تنفيذ الكود وقتًا طويلًا. حاول مرة أخرى."
+        : "استغرق تنفيذ الكود وقتًا طويلًا. حاول مرة أخرى.",
+      refunded,
+      quota: quotaInfo
     }, lastPollingError ? 503 : 504, origin);
   }
 
@@ -664,7 +680,8 @@ async function handleCodeRun(request, env, origin) {
     statusId: Number.isInteger(judgeStatusId) ? judgeStatusId : null,
     errorCode: internalExecutionError ? "JUDGE0_INTERNAL_ERROR" : null,
     time: result.time || null,
-    memory: result.memory || null
+    memory: result.memory || null,
+    quota: quotaInfo
   }, 200, origin);
 }
 
@@ -1731,6 +1748,36 @@ export default {
 };
 
 
+// The learner's own day and the moment it turns, read from the timezone so daylight saving is handled.
+function cairoDayKey() {
+  try {
+    return new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Cairo", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+  } catch { return new Date().toISOString().slice(0, 10); }
+}
+function cairoResetAt() {
+  try {
+    const parts = new Intl.DateTimeFormat("en-GB", { timeZone: "Africa/Cairo", hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false, hourCycle: "h23" }).formatToParts(new Date());
+    const get = t => Number(parts.find(p => p.type === t)?.value || 0);
+    const left = ((24 * 3600) - (get("hour") * 3600 + get("minute") * 60 + get("second"))) * 1000;
+    return new Date(Date.now() + left).toISOString();
+  } catch { return null; }
+}
+
+// Give one run back when the service, not the learner, failed. Best effort: a failed refund never fails the request.
+async function refundCodeRun(env, uid) {
+  try {
+    if (!env.CODE_EXECUTION_LIMITER) return false;
+    const limiter = env.CODE_EXECUTION_LIMITER.get(env.CODE_EXECUTION_LIMITER.idFromName("global-code-run-quota"));
+    const res = await limiter.fetch("https://quota.internal/code-refund", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ uid })
+    });
+    const data = await res.json().catch(() => null);
+    return data?.refunded === true;
+  } catch { return false; }
+}
+
 // Atomic per-account quota for the shared Judge0 service.
 // Durable Object storage serializes checks and avoids KV update races.
 export class CodeExecutionLimiter {
@@ -1758,19 +1805,24 @@ export class CodeExecutionLimiter {
     const quotaAction = new URL(request.url).pathname;
     const isCody = quotaAction === "/cody-check";
     const isCodyRefund = quotaAction === "/cody-refund";
-    const today = new Date().toISOString().slice(0, 10);
+    const isCodeRefund = quotaAction === "/code-refund";
+    // The day turns at the learner's own midnight (Cairo), not at 00:00 UTC, so the reset the message names is the one
+    // they experience. Egypt observes daylight saving again, so the offset is read from the timezone, never hardcoded.
+    const today = cairoDayKey();
     const key = isCody || isCodyRefund ? `cody:${uid}` : `user:${uid}`;
-    const dailyLimit = isCody || isCodyRefund ? 100 : 30;
+    // A learner works through several units a day; 30 runs was well under a normal session. 100 matches Cody's cap and
+    // still keeps one account from monopolising a shared public sandbox.
+    const dailyLimit = 100;
 
-    if (isCodyRefund) {
-      const refunded = await this.state.storage.transaction(async transaction => {
+    if (isCodyRefund || isCodeRefund) {
+      const refund = await this.state.storage.transaction(async transaction => {
         const current = await transaction.get(key);
-        if (!current || current.day !== today || current.count <= 0) return false;
+        if (!current || current.day !== today || current.count <= 0) return null;
         current.count -= 1;
         await transaction.put(key, current);
-        return true;
+        return current.count;
       });
-      return Response.json({ refunded });
+      return Response.json({ refunded: refund !== null, remaining: refund === null ? null : Math.max(0, dailyLimit - refund) });
     }
 
     const result = await this.state.storage.transaction(async transaction => {
@@ -1792,13 +1844,21 @@ export class CodeExecutionLimiter {
       return Response.json({
         allowed: false,
         count: result.count,
-        message: isCody ? "وصلت إلى الحد اليومي المسموح به (100 سؤال لكودي). حاول غدًا." : "وصلت إلى الحد اليومي المسموح به (30 تشغيلًا). حاول غدًا."
+        limit: dailyLimit,
+        remaining: 0,
+        resetAt: cairoResetAt(),
+        message: isCody
+          ? "وصلت إلى الحد اليومي المسموح به (100 سؤال لكودي). بيتجدد بعد نص الليل بتوقيت القاهرة."
+          : "وصلت إلى الحد اليومي المسموح به (100 تشغيل). بيتجدد بعد نص الليل بتوقيت القاهرة، وفاضل أقل من 24 ساعة."
       }, { status: 429 });
     }
 
     return Response.json({
       allowed: true,
-      remaining: dailyLimit - result.count
+      count: result.count,
+      limit: dailyLimit,
+      remaining: dailyLimit - result.count,
+      resetAt: cairoResetAt()
     });
   }
 }
