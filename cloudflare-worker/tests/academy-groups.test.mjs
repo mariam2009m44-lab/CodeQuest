@@ -279,3 +279,18 @@ test("audit trail: owner only, records the decisions the owner makes", async () 
   assert.equal(many.length, AUDIT.AUDIT_KEEP, "the trail stays capped");
   assert.equal(AUDIT.listAudit(many)[0].id, "i259", "newest first");
 });
+
+test("audit trail: also covers the owner's group and class decisions, never a trainer's own", async () => {
+  const { c } = await world();
+  const g = await c("groups/create", "tokE", { name: "مجموعة الإدارة", description: "", track: "python" }); assert.equal(g.status, 200);
+  assert.equal((await c("groups/archive", "tokE", { gid: g.data.id })).status, 200);
+  const mk = await c("sessions/create", "tokV", sess); assert.equal(mk.status, 200);
+  assert.equal((await c("sessions/cancel", "tokE", { id: mk.data.id })).status, 200);
+  const actions = (await c("admin/audit", "tokE")).data.items.map(x => x.action);
+  assert.ok(actions.includes("teacher_group_suspended"), "the group archive is recorded");
+  assert.ok(actions.includes("live_class_cancelled_by_admin"), "the class cancellation is recorded");
+  const before = actions.length;
+  const own = await c("sessions/create", "tokV", sess); assert.equal(own.status, 200);
+  assert.equal((await c("sessions/cancel", "tokV", { id: own.data.id })).status, 200);
+  assert.equal((await c("admin/audit", "tokE")).data.items.length, before, "a trainer's own action is not an owner decision");
+});

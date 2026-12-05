@@ -119,7 +119,7 @@ export async function handleExtra(tx, action, b, now, newId) {
     if (action !== "als") await tx.put("asg", asg);
     return ok(r);
   }
-  if (action === "scn") { const r = S.cancelSession(ses, String(b.id || ""), uid, admin); if (!r.ok) return fail(r); await tx.put("ses", ses); return ok(); }
+  if (action === "scn") { const r = S.cancelSession(ses, String(b.id || ""), uid, admin); if (!r.ok) return fail(r); await tx.put("ses", ses); if (admin) await audit("live_class_cancelled_by_admin", { targetId: String(b.id || "") }); return ok(); }
   if (action === "cput") {
     const r = S.putCode(ses, codes, String(b.id || ""), uid, b.code, b.lang, now); if (!r.ok) return fail(r);
     for (const k of Object.keys(codes)) if (!ses[k] || ses[k].canceled) delete codes[k];
@@ -154,11 +154,11 @@ export async function handleExtra(tx, action, b, now, newId) {
     delete grp[gid]; const asg = (await tx.get("asg")) || {}; for (const k of Object.keys(asg)) if (asg[k] && asg[k].gid === gid) delete asg[k];
     await tx.put("grp", grp); await tx.put("asg", asg); await tx.put("msg:" + gid, []); await audit("teacher_group_deleted", { targetId: gid }); return ok();
   }
-  if (r) { if (!r.ok) return fail(r); await tx.put("grp", grp); return ok(); }
+  if (r) { if (!r.ok) return fail(r); await tx.put("grp", grp); if (admin && action === "garch") await audit(group && group.archived ? "teacher_group_suspended" : "teacher_group_restored", { targetId: gid }); return ok(); }
   const msgs = (await tx.get("msg:" + gid)) || [];
   if (action === "gpost") { r = G.postMessage(group, msgs, uid, admin, b.text, b.kind, newId(), now); if (!r.ok) return fail(r); group.lastAt = now; await tx.put("grp", grp); await tx.put("msg:" + gid, msgs); return ok(); }
   if (action === "gread") { r = G.readMessages(group, msgs, uid, admin, b.since); if (!r.ok) return fail(r); return ok(r); }
-  if (action === "gdel") { r = G.deleteMessage(group, msgs, uid, admin, String(b.mid || "")); if (!r.ok) return fail(r); await tx.put("msg:" + gid, msgs); return ok(); }
+  if (action === "gdel") { r = G.deleteMessage(group, msgs, uid, admin, String(b.mid || "")); if (!r.ok) return fail(r); await tx.put("msg:" + gid, msgs); if (admin) await audit("group_message_deleted", { targetId: gid }); return ok(); }
   if (action === "grep") { const rep = (await tx.get("rep")) || []; r = G.reportMessage(group, msgs, rep, uid, String(b.mid || ""), now); if (!r.ok) return fail(r); await tx.put("rep", rep); return ok(); }
   return { status: 404, data: { success: false } };
 }
