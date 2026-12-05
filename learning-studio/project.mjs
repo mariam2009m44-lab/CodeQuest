@@ -4,14 +4,15 @@
 import {gradeCode,learnerReason} from './quiz-core.mjs';
 import {selectExecutor} from './execution.mjs';
 import {setProse} from './prose.mjs';
+const du=n=>new URL(n,import.meta.url);
 const q=new URLSearchParams(location.search),id=q.get('project')||'';
 const $=i=>document.getElementById(i);
 const prose=(tag,text,props={})=>{const e=document.createElement(tag);Object.assign(e,props);setProse(e,text);return e};
 const el=(tag,props={},...kids)=>{const e=document.createElement(tag);Object.assign(e,props);kids.forEach(k=>e.append(k));return e};
-const projects=await (await fetch('projects.json')).json().catch(()=>[]);
+const projects=await (await fetch(du('projects.json'))).json().catch(()=>[]);
 const pj=projects.find(p=>p.id===id);
 // Containment: the unit-project run path is OFF until an authorized signed-in production run is evidenced. OFF means no execution is attempted here.
-const projectsOn=(await fetch('features.json',{cache:'no-store'}).then(r=>r.json()).catch(()=>({}))).unitProjects===true;
+const projectsOn=(await fetch(du('features.json'),{cache:'no-store'}).then(r=>r.json()).catch(()=>({}))).unitProjects===true;
 const localHost=location.hostname==='localhost'||location.hostname==='127.0.0.1';
 let uid=null;
 if(localHost){uid=q.get('uid')||null}

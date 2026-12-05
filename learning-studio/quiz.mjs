@@ -6,6 +6,7 @@ import {selectExecutor} from './execution.mjs';
 import {setProse} from './prose.mjs';
 import {draftKey,readDraft,writeDraft,clearDraft} from './quiz-draft.mjs';
 import {postProgress,postDurable,flushPending,examPayload,codeTaskPayload} from './progress-api.mjs';
+const du=n=>new URL(n,import.meta.url);
 const q=new URLSearchParams(location.search),lang=q.get('lang')||'python',unit=Number(q.get('unit')||1);
 const localHost=location.hostname==='localhost'||location.hostname==='127.0.0.1';
 // The pass flag is kept per signed-in account on this device (never shared between accounts, never a server record).
@@ -13,18 +14,18 @@ let uid=null;
 if(localHost){uid=q.get('uid')||null}
 else{try{const {requireUser}=await import('/js/auth.js');const u=await requireUser();if(!u?.uid)throw new Error('sign-in required');uid=u.uid}catch{location.replace('/login.html?'+new URLSearchParams({next:'learning-studio/quiz.html'+location.search}));await new Promise(()=>{})}}
 const $=id=>document.getElementById(id);
-const quizzes=await (await fetch('quizzes.json')).json();const data=quizzes[lang+'-'+unit];
-const features=await fetch('features.json').then(r=>r.json()).catch(()=>({}));
+const quizzes=await (await fetch(du('quizzes.json'))).json();const data=quizzes[lang+'-'+unit];
+const features=await fetch(du('features.json')).then(r=>r.json()).catch(()=>({}));
 const serverOn=features.serverAssessment===true;
 // A token is only ever used for the account that owns this page: no token is returned (so nothing is posted) if the signed-in account changed before or while it was fetched.
 const ownerToken=async(auth,force)=>{if(!uid||auth.currentUser?.uid!==uid)return null;const t=await auth.currentUser.getIdToken(force===true);return auth.currentUser?.uid===uid?t:null};
 const durable=async(key,path,payload,extra={})=>{const {auth}=await import('/js/firebase-config.js');if(auth.currentUser?.uid&&auth.currentUser.uid!==uid)return {state:'off'};return postDurable({uid:auth.currentUser?.uid||null,storage:localStorage,key,enabled:serverOn,getToken:force=>ownerToken(auth,force),fetchFn:(u,o)=>fetch(u,o),path,payload,...extra})};
 if(serverOn)import('/js/firebase-config.js').then(({auth})=>flushPending({uid:auth.currentUser?.uid||null,storage:localStorage,enabled:true,getToken:force=>ownerToken(auth,force),fetchFn:(u,o)=>fetch(u,o)}).then(async()=>{const {mountPendingNotice}=await import('./pending-notice.mjs');mountPendingNotice({uid:auth.currentUser?.uid||null,storage:localStorage,sendOpts:()=>({getToken:force=>ownerToken(auth,force),fetchFn:(u,o)=>fetch(u,o)})})})).catch(()=>{});
 const pendingSync=[];
-const units=await (await fetch('units.json')).json();const pack=units.find(u=>u.language===lang&&u.unit===unit);
+const units=await (await fetch(du('units.json'))).json();const pack=units.find(u=>u.language===lang&&u.unit===unit);
 $('mapLink').href='/course-path.html?lang='+encodeURIComponent(lang);
 // The unit exam opens only after every lesson test of the unit is passed on this account (and, from unit 2, the previous unit exam). Pages on localhost skip this unless ?gate=1 (so fixture specs can open the exam directly).
-const lessonBankForGate=pack?await fetch('lesson-tests.json').then(r=>r.json()).catch(()=>({})):{};
+const lessonBankForGate=pack?await fetch(du('lesson-tests.json')).then(r=>r.json()).catch(()=>({})):{};
 const gateOpen=(()=>{if(!pack)return true;if(localHost&&q.get('gate')!=='1')return true;if(!uid)return false;
  const ok=k=>{try{return JSON.parse(localStorage.getItem(k)||'null')?.passed===true}catch{return false}};
  // A lesson counts as done when its chat steps were finished and recorded on the map for THIS account (records are per account key), or its test was passed.
