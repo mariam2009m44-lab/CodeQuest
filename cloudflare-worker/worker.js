@@ -1032,6 +1032,33 @@ async function handleAcademy(request, env, origin, action) {
   if (adminProbe) return jsonResponse({ success: true, probeOnly: true, adminVerified: true }, 200, origin);
   const stub = env.STUDENT_PROGRESS.get(env.STUDENT_PROGRESS.idFromName(SERVICE_INSTANCE.academy));
   const send = payload => stub.fetch("https://academy.internal/" + action, { method: "POST", body: JSON.stringify(payload) });
+  // Owner-only progress summary for one learner, read from that learner's own progress object. Counts and the best exam
+  // percent only: no code, no answers, nothing that would let the console rewrite a record.
+  if (action === "sprogress") {
+    if (!isAdmin) return jsonResponse({ success: false, message: "forbidden" }, 403, origin);
+    const target = typeof body.uid === "string" ? body.uid.slice(0, 128) : "";
+    if (!target) return jsonResponse({ success: false, message: "بيانات الطلب غير صالحة." }, 400, origin);
+    try {
+      const pstub = env.STUDENT_PROGRESS.get(env.STUDENT_PROGRESS.idFromName(target));
+      const rx = await pstub.fetch("https://progress.internal/get", { method: "POST", body: "{}" });
+      const d = await rx.json();
+      const lessons = Object.values(d?.lessons || {});
+      const exams = Object.values(d?.exams || {});
+      const tests = Object.values(d?.lessonTests || {});
+      const lastAt = lessons.reduce((m, l) => Math.max(m, Number(l?.at) || 0), 0);
+      return jsonResponse({
+        success: true,
+        progress: {
+          lessonsDone: lessons.length,
+          lessonTestsPassed: tests.filter(t => t?.passed === true).length,
+          examsPassed: exams.filter(e => e?.passed === true).length,
+          bestExamPercent: exams.length ? exams.reduce((m, e) => Math.max(m, Number(e?.percent) || 0), 0) : null,
+          lastActivityAt: lastAt || null
+        }
+      }, 200, origin);
+    } catch { return jsonResponse({ success: false, retryable: true, message: "progress_unavailable" }, 503, origin); }
+  }
+
   if (EXTRA.has(action)) {
     const pick = k => (typeof body[k] === "string" ? body[k].slice(0, 7000) : undefined);
     const payload = { uid: user.uid, admin: isAdmin, email: user.email, value: body, id: pick("id"), gid: pick("gid"), target: pick("target"), decision: pick("decision"), nick: pick("nick"), text: pick("text"), kind: pick("kind"), mid: pick("mid"), lang: pick("lang"), code: pick("code"), since: Number.isFinite(Number(body.since)) ? Number(body.since) : 0, on: body.on === true };
@@ -1723,7 +1750,7 @@ export default {
       return handleProgress(request, env, origin, "exam");
     }
 
-    const ACADEMY_EXTRA = [["student-profile", "student"], ["my-role", "myrole"], ["admin/summary", "summary"], ["admin/students", "students"], ["admin/guardians", "guardians"], ["admin/guardian-review", "greview"], ["admin/groups", "agroups"], ["sessions/create", "scr"], ["sessions/list", "sls"], ["sessions/cancel", "scn"], ["sessions/code-put", "cput"], ["sessions/code-get", "cget"], ["groups/create", "gcr"], ["groups/list", "gls"], ["groups/join", "gjoin"], ["groups/review", "grev"], ["groups/remove", "grem"], ["groups/mute", "gmute"], ["groups/archive", "garch"], ["groups/post", "gpost"], ["groups/read", "gread"], ["groups/delete-msg", "gdel"], ["groups/report", "grep"], ["sessions/attend", "satt"], ["sessions/attendance", "sattl"], ["assignments/create", "acr"], ["assignments/list", "als"], ["assignments/mark", "amk"], ["assignments/delete", "adl"], ["trainers/list", "tls"], ["groups/co", "gco"], ["groups/delete", "gdelg"], ["competitions/list", "cmpl"], ["admin/competitions", "cmpa"], ["admin/competitions/save", "cmps"], ["admin/competitions/review", "cmpr"], ["admin/competitions/source", "cmpsrc"], ["admin/competitions/source-delete", "cmpsrd"], ["metrics/ping", "mping"], ["admin/metrics", "mread"]].map(([p, a]) => ["/api/academy/" + p, a]);
+    const ACADEMY_EXTRA = [["student-profile", "student"], ["my-role", "myrole"], ["admin/summary", "summary"], ["admin/students", "students"], ["admin/student-progress", "sprogress"], ["admin/guardians", "guardians"], ["admin/guardian-review", "greview"], ["admin/groups", "agroups"], ["sessions/create", "scr"], ["sessions/list", "sls"], ["sessions/cancel", "scn"], ["sessions/code-put", "cput"], ["sessions/code-get", "cget"], ["groups/create", "gcr"], ["groups/list", "gls"], ["groups/join", "gjoin"], ["groups/review", "grev"], ["groups/remove", "grem"], ["groups/mute", "gmute"], ["groups/archive", "garch"], ["groups/post", "gpost"], ["groups/read", "gread"], ["groups/delete-msg", "gdel"], ["groups/report", "grep"], ["sessions/attend", "satt"], ["sessions/attendance", "sattl"], ["assignments/create", "acr"], ["assignments/list", "als"], ["assignments/mark", "amk"], ["assignments/delete", "adl"], ["trainers/list", "tls"], ["groups/co", "gco"], ["groups/delete", "gdelg"], ["competitions/list", "cmpl"], ["admin/competitions", "cmpa"], ["admin/competitions/save", "cmps"], ["admin/competitions/review", "cmpr"], ["admin/competitions/source", "cmpsrc"], ["admin/competitions/source-delete", "cmpsrd"], ["metrics/ping", "mping"], ["admin/metrics", "mread"]].map(([p, a]) => ["/api/academy/" + p, a]);
     for (const [path, act] of [...ACADEMY_EXTRA, ["/api/academy/instructor-application", "submit"], ["/api/academy/my-status", "status"], ["/api/academy/admin/applications", "list"], ["/api/academy/admin/review", "review"]]) {
       if (url.pathname === path && request.method === "POST") return handleAcademy(request, env, origin, act);
     }

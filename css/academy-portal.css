@@ -206,3 +206,4 @@ html[data-theme] .hub-note{background:#eef2ff!important;border-color:#dbe2fb!imp
 .admin-search-label{font-size:13px;opacity:.85}
 .admin-search{flex:1 1 220px;min-width:0;padding:9px 12px;border:1px solid var(--academy-border,#dfe2ef);border-radius:10px;background:var(--academy-card,#fff);color:inherit;font:inherit}
 .admin-count{margin:0;font-size:13px;opacity:.85}
+.admin-progress{margin:6px 0 0;font-size:13px;line-height:1.7;opacity:.9}

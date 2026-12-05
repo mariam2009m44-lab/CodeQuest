@@ -102,7 +102,22 @@ function renderStudents(items){
   const details=node("div","admin-details");
   const verified=item.guardianConsentVerified===true||item.guardianVerified===true;const consentLabel=item.ageBand==="18+"?"غير مطلوبة (18+)":verified?"تم التحقق إداريًا":item.guardianConsent?"إقرار ذاتي — بانتظار تحقق الإدارة":"لم يُسجل إقرار";
   details.append(node("p","","تاريخ التسجيل: "+dateLabel(item.createdAt)),node("p","","آخر تحديث للملف: "+dateLabel(item.updatedAt)),node("p","","الحالة: "+({active:"نشط",paused:"موقوف مؤقتًا",banned:"محظور"}[item.status]||item.status||"غير محددة")),node("p","","البريد الإلكتروني: "+(item.email||"غير متاح")),node("p","","المرحلة الدراسية: "+(item.grade||"غير محددة")),node("p","","المستوى: "+({beginner:"مبتدئ",basic:"أساسي",intermediate:"متوسط"}[item.skillLevel]||"غير محدد")),node("p","","الاهتمامات: "+(item.interests||[]).join("، ")),node("p","","الأهداف التعليمية: "+(item.learningGoals||"غير محددة")),node("p","","احتياجات التعلم: "+(item.learningNeeds||"غير محددة")),node("p","","المواعيد المناسبة: "+(item.preferredSchedule||"غير محددة")),node("p","","موافقة ولي الأمر: "+consentLabel));
-  card.append(head,details);
+   // The learner's progress, fetched for this learner only when the owner asks: counts and the best exam percent.
+   const progressLine=node("p","admin-progress");
+   const progressButton=node("button","admin-refresh","عرض التقدم");
+   progressButton.type="button";
+   progressButton.addEventListener("click",async()=>{
+    progressButton.disabled=true;progressLine.textContent="جارٍ تحميل التقدم…";
+    const r=await academyWorker(currentUser,"admin/student-progress",{uid:item.uid});
+    progressButton.disabled=false;
+    if(!r.ok){progressLine.textContent="تعذّر تحميل تقدم هذا الطالب الآن.";return;}
+    const pr=r.data.progress||{};
+    const parts=["دروس مكتملة: "+(pr.lessonsDone??0),"اختبارات دروس ناجحة: "+(pr.lessonTestsPassed??0),"اختبارات وحدات ناجحة: "+(pr.examsPassed??0)];
+    if(Number.isFinite(pr.bestExamPercent))parts.push("أفضل نتيجة اختبار وحدة: "+pr.bestExamPercent+"%");
+    if(pr.lastActivityAt)parts.push("آخر نشاط: "+dateLabel(pr.lastActivityAt));
+    progressLine.textContent=parts.join(" · ");
+   });
+  card.append(head,details,progressButton,progressLine);
   if(item.ageBand!=="18+"&&!item.guardianConsentVerified&&item.guardianConsent===true){
    const actions=node("div","admin-actions");
    const verify=node("button","admin-action","تأكيد الموافقة بعد التحقق");

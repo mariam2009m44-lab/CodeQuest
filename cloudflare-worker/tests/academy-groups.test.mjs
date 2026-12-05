@@ -37,6 +37,18 @@ test("learner directory: owner only, newest first, with the fields the console s
   const stamps = d.data.items.map(x => x.createdAt || 0);
   assert.deepEqual(stamps, [...stamps].sort((a, b) => b - a), "newest first");
 });
+test("learner progress: owner only, counts and best exam percent, never code", async () => {
+  const { c } = await world();
+  assert.equal((await c("admin/student-progress", "tokA", { uid: "uidA" })).status, 403, "a learner cannot read another learner's progress");
+  assert.equal((await c("admin/student-progress", "tokB", { uid: "uidA" })).status, 403);
+  assert.equal((await c("admin/student-progress", "tokE", {})).status, 400, "a target is required");
+  const r = await c("admin/student-progress", "tokE", { uid: "uidA" });
+  assert.equal(r.status, 200);
+  const p = r.data.progress;
+  for (const k of ["lessonsDone", "lessonTestsPassed", "examsPassed"]) assert.equal(typeof p[k], "number", k);
+  assert.ok("bestExamPercent" in p);
+  assert.ok(!("lessons" in r.data) && !("resume" in r.data), "no raw progress record is returned");
+});
 test("the account name is optional, bounded, and shown to the owner when present", async () => {
   const { c } = await world();
   await c("student-profile", "tokA", { ...adult, displayName: "  نور حسن  " });

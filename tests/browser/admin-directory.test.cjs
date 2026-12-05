@@ -11,7 +11,7 @@ const PEOPLE=[
 const FAKE="export const firebaseConfig={};export const firebaseApp={};export const auth={currentUser:{uid:'owner',email:'owner@example.invalid',getIdToken:async()=>'t',getIdTokenResult:async()=>({claims:{admin:true}})},onAuthStateChanged:()=>()=>{}};export const authPersistenceReady=Promise.resolve();export const db={};export const functions={};";
 const AUTHMOD="export function onAuthStateChanged(_a,cb){cb({uid:'owner',email:'owner@example.invalid'});return()=>{}}";
 const FNMOD="export function httpsCallable(){return async()=>({data:{isAdmin:true,owner:true,stats:{},records:[],items:[]}})}";
-const API="const S="+JSON.stringify(PEOPLE)+";const data={ok:true,data:{items:S,total:S.length}};export async function academyWorker(u,action,body){if(action==='admin/applications')return{ok:true,data:{items:[],cursor:null}};if(action==='admin/students')return data;if(action==='admin/summary')return{ok:true,data:{trainersPending:0,trainersApproved:0,students:S.length,guardiansPending:1,sessionsUpcoming:0,groups:0,reports:0}};if(action==='admin/guardians')return{ok:true,data:{items:[{uid:'s3',email:'mona@example.invalid',ageBand:'10-12'}]}};if(action==='admin/groups')return{ok:true,data:{groups:[],reports:[]}};if(action==='admin/metrics')return{ok:true,data:{}};return{ok:false,data:{}}}";
+const API="const S="+JSON.stringify(PEOPLE)+";const data={ok:true,data:{items:S,total:S.length}};export async function academyWorker(u,action,body){if(action==='admin/applications')return{ok:true,data:{items:[],cursor:null}};if(action==='admin/students')return data;if(action==='admin/student-progress')return{ok:true,data:{progress:{lessonsDone:9,lessonTestsPassed:7,examsPassed:3,bestExamPercent:88,lastActivityAt:Date.UTC(2026,11,5,20,0)}}};if(action==='admin/summary')return{ok:true,data:{trainersPending:0,trainersApproved:0,students:S.length,guardiansPending:1,sessionsUpcoming:0,groups:0,reports:0}};if(action==='admin/guardians')return{ok:true,data:{items:[{uid:'s3',email:'mona@example.invalid',ageBand:'10-12'}]}};if(action==='admin/groups')return{ok:true,data:{groups:[],reports:[]}};if(action==='admin/metrics')return{ok:true,data:{}};return{ok:false,data:{}}}";
 (async()=>{
   const srv=http.createServer((q,s)=>{const u=q.url.split('?')[0];let d;try{d=fs.readFileSync(path.join(root,decodeURIComponent(u)))}catch{if(!s.headersSent)s.writeHead(404);return s.end('x')}s.writeHead(200,{'content-type':types[path.extname(u)]||'text/plain'});s.end(d)});
   await new Promise(r=>srv.listen(0,r));const L='http://localhost:'+srv.address().port;
@@ -41,6 +41,13 @@ const API="const S="+JSON.stringify(PEOPLE)+";const data={ok:true,data:{items:S,
     const empty=await p.locator('#adminStudents .admin-empty').textContent().catch(()=>'');
     await p.locator('#studentSearch').fill('');
     await p.waitForTimeout(200);
+    const card=p.locator('#adminStudents .admin-student').first();
+    await card.locator('button',{hasText:'عرض التقدم'}).click();
+    await p.waitForTimeout(400);
+    const prog=await card.locator('.admin-progress').textContent();
+    console.log(w,'progress=',JSON.stringify(prog));
+    assert.match(prog,/دروس مكتملة: 9/);assert.match(prog,/اختبارات وحدات ناجحة: 3/);assert.match(prog,/أفضل نتيجة اختبار وحدة: 88%/);assert.match(prog,/آخر نشاط:/);
+
     const ov=await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1);
     await p.locator('#sec-students').scrollIntoViewIfNeeded();
     await p.screenshot({path:`/downloads/admin-directory-${w}.png`});
