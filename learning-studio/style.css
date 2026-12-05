@@ -160,3 +160,16 @@ html[data-theme=light] .exam-locked{background:#fff;border-color:#8da2cf;box-sha
 .lesson-video{margin:0 0 14px;padding:12px;border:1px solid rgba(120,160,255,.28);border-radius:14px;background:rgba(10,18,40,.55)}
 .lesson-video h2{margin:0 0 8px;font-size:1rem}
 .lesson-video video{display:block;width:100%;max-height:70vh;aspect-ratio:16/9;border-radius:10px;background:#050b1f}
+
+/* Unit review video card (unit test page, above the questions) */
+.unit-review{max-width:760px;margin:0 auto 18px;padding:18px;border-radius:18px;border:1px solid #5b6fd8;background:linear-gradient(160deg,#17214a,#0d1433);box-shadow:0 0 0 1px #8ad8ff22,0 0 32px #5b46c855,0 16px 34px #0007}
+.unit-review__head{display:flex;flex-direction:column;gap:6px;margin-bottom:12px}
+.unit-review__badge{align-self:flex-start;margin:0;font-size:12.5px;font-weight:800;color:#cfe4ff;background:#2b3f8f;border:1px solid #7c93ea;border-radius:999px;padding:3px 12px}
+.unit-review h2{margin:0;font-size:19px;line-height:1.5;color:#fff}
+.unit-review__desc{margin:0;color:#c4d0f5;font-size:14px;line-height:1.85}
+.unit-review video{display:block;width:100%;max-width:100%;max-height:60vh;aspect-ratio:16/9;border-radius:12px;background:#050b1f}
+html[data-theme=light] .unit-review{background:#fff;border-color:#8da2cf;box-shadow:0 10px 30px #1a2a6c26}
+html[data-theme=light] .unit-review h2{color:#14203d}
+html[data-theme=light] .unit-review__desc{color:#33415f}
+html[data-theme=light] .unit-review__badge{background:#e7edff;border-color:#9bb0e6;color:#22336b}
+@media(max-width:760px){.unit-review{padding:14px;border-radius:16px}.unit-review h2{font-size:17px}}

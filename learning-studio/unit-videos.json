@@ -1,0 +1,9 @@
+{
+  "cpp-1": {
+    "src": "/assets/videos/cody-cpp-unit-1.mp4",
+    "poster": "/assets/videos/cody-cpp-unit-1.jpg",
+    "badge": "مراجعة الوحدة",
+    "title": "تشغيل لوحة القيادة",
+    "description": "مراجعة سريعة قبل اختبار الوحدة: طباعة أول تقرير بـ std::cout، والمتغيرات، وقراءة المدخلات بـ std::cin. المدة دقيقة و19 ثانية."
+  }
+}
