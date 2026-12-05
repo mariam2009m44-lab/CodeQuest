@@ -156,3 +156,7 @@ html[data-theme=light] .quiz-snippet{background:#f8faff}
 .exam-locked__btn:hover,.exam-locked__btn:focus-visible{outline:3px solid #fff;filter:brightness(1.1)}
 @media(min-width:900px){.exam-locked{margin-top:48px}}
 html[data-theme=light] .exam-locked{background:#fff;border-color:#8da2cf;box-shadow:0 10px 30px #1a2a6c26}html[data-theme=light] .exam-locked h2{color:#14203d}html[data-theme=light] .exam-locked p{color:#33415f}
+
+.lesson-video{margin:0 0 14px;padding:12px;border:1px solid rgba(120,160,255,.28);border-radius:14px;background:rgba(10,18,40,.55)}
+.lesson-video h2{margin:0 0 8px;font-size:1rem}
+.lesson-video video{display:block;width:100%;max-height:70vh;aspect-ratio:16/9;border-radius:10px;background:#050b1f}

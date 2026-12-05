@@ -1,0 +1,8 @@
+{
+  "py-1-1": {
+    "src": "/assets/videos/cody-python-lesson-1.mp4",
+    "poster": "/assets/videos/cody-python-lesson-1.jpg",
+    "title": "فيديو الدرس: كودي يشرح أمر print",
+    "note": "To swap the video, replace the two files above (same names) or edit the paths here."
+  }
+}
