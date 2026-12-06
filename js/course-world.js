@@ -9,6 +9,8 @@ const CONFIG = {
  java:{name:"Java",description:"تعلّم بناء البرامج المنظمة خطوة بخطوة.",file:"json/java_curriculum.json",url:(c,l,id)=>studioUrl('java',c,l,id)}
 };
 const params=new URLSearchParams(location.search);
+// Watch-only unit videos: the map shows a card per unit that has one (unit-videos.json).
+const unitVideos=await fetch('/learning-studio/unit-videos.json',{cache:'no-store'}).then(r=>r.ok?r.json():({})).catch(()=>({}));
 const language=(params.get("lang")||"python").toLowerCase();
 const cfg=CONFIG[language],map=document.getElementById("cwMap");
 const escapeHTML=value=>String(value??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
@@ -201,7 +203,9 @@ function render(chapters,records,local){
   const unitPercent=lessons.length?Math.round(unitDone/lessons.length*100):0;
   const projectId=UNIT_PROJECTS[language]?.[ci+1],projectLink=projectsOn&&unitPercent===100&&projectId?`<a class="cw-project-link" id="cwProject${ci+1}" href="/learning-studio/project.html?project=${projectId}" style="display:inline-block;margin-top:8px;padding:8px 14px;border-radius:10px;background:#674ac1;color:#fff;font-weight:700;text-decoration:none">مشروع الوحدة: ابنِ بنفسك</a>`:"";
   const exIdx=examIndex(ci),lessonsOnlyDone=lessons.every((lesson,li)=>(exIdx>0&&li===exIdx)||isDone(lesson,ci,li,records,local)),footState=(unitPercent===100&&unitExamPassed(ci))||(unitPercent===100&&language==="python"&&exIdx>0)?2:lessonsOnlyDone?1:0;
-  return `<section class="cw-unit ${unitPercent===100?"is-complete":""}"><header class="cw-unit-head"><span class="cw-unit-number">${ci+1}</span><div class="cw-unit-title"><h3>${escapeHTML(chapter.title||("الوحدة "+(ci+1)))}</h3><p>${examIndex(ci)>0?examIndex(ci)+" دروس + امتحان الوحدة":lessons.length+" دروس"} · ${unitDone} مكتمل</p><div class="cw-unit-progress"><span style="width:${unitPercent}%"></span></div>${projectLink}</div><span class="cw-unit-status">${unitPercent===100?"✓ مكتملة":unitDone+" من "+lessons.length}</span></header><div class="cw-road" style="height:${height}px"><svg class="cw-road-svg" viewBox="0 0 100 ${height}" preserveAspectRatio="none" aria-hidden="true"><path d="${path}"></path><path class="cw-road-glow" d="${progressPath}"></path></svg>${nodes}</div><div class="cw-unit-foot"><strong><i class="${footState===2?"ri-trophy-line":"ri-flag-2-line"}"></i> ${footState===2?"أنهيت الوحدة بنجاح!":footState===1?"باقي امتحان الوحدة":"محطة نهاية الوحدة"}</strong><span>${footState===2?"أحسنت! كل دروس الوحدة اكتملت. كودي فخور بيك.":footState===1?"الدروس خلصت. انجح في امتحان الوحدة (٥٠٪ أو أكتر) عشان تفتح الوحدة التالية.":"أكمل الدروس بالترتيب عشان تفتح الوحدة التالية."}</span></div></section>`;
+  const unitVideo=unitVideos[language+"-"+(ci+1)];
+  const unitVideoChip=unitVideo?`<button type="button" class="cw-unit-video" data-video-key="${language}-${ci+1}" aria-label="شاهد فيديو الوحدة: ${escapeHTML(unitVideo.title||"")}"><span class="cw-unit-video-play" aria-hidden="true"><span class="cw-video-tri"></span></span><span class="cw-unit-video-label">فيديو الوحدة</span><span class="cw-unit-video-dur">مشاهدة فقط</span></button>`:"";
+  return `<section class="cw-unit ${unitPercent===100?"is-complete":""}"><header class="cw-unit-head"><span class="cw-unit-number">${ci+1}</span><div class="cw-unit-title"><h3>${escapeHTML(chapter.title||("الوحدة "+(ci+1)))}</h3><p>${examIndex(ci)>0?examIndex(ci)+" دروس + امتحان الوحدة":lessons.length+" دروس"} · ${unitDone} مكتمل</p><div class="cw-unit-progress"><span style="width:${unitPercent}%"></span></div>${projectLink}${unitVideoChip}</div><span class="cw-unit-status">${unitPercent===100?"✓ مكتملة":unitDone+" من "+lessons.length}</span></header><div class="cw-road" style="height:${height}px"><svg class="cw-road-svg" viewBox="0 0 100 ${height}" preserveAspectRatio="none" aria-hidden="true"><path d="${path}"></path><path class="cw-road-glow" d="${progressPath}"></path></svg>${nodes}</div><div class="cw-unit-foot"><strong><i class="${footState===2?"ri-trophy-line":"ri-flag-2-line"}"></i> ${footState===2?"أنهيت الوحدة بنجاح!":footState===1?"باقي امتحان الوحدة":"محطة نهاية الوحدة"}</strong><span>${footState===2?"أحسنت! كل دروس الوحدة اكتملت. كودي فخور بيك.":footState===1?"الدروس خلصت. انجح في امتحان الوحدة (٥٠٪ أو أكتر) عشان تفتح الوحدة التالية.":"أكمل الدروس بالترتيب عشان تفتح الوحدة التالية."}</span></div></section>`;
  }).join("");
  map.innerHTML=units||'<div class="cw-empty">المنهج لسه مفيهوش دروس متاحة.</div>';
  map.querySelectorAll("[data-href]").forEach(button=>button.addEventListener("click",()=>{
@@ -367,3 +371,50 @@ async function init(){
 window.addEventListener("codequest:lesson-completed",refreshProgress);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)refreshProgress()});
 init();
+
+/* Watch-only unit video player: opens over the map, never leaves the page and
+   records nothing. */
+const videoModal=(()=>{
+  const el=document.createElement("div");
+  el.className="cw-video-modal";
+  el.hidden=true;
+  el.innerHTML='<div class="cw-video-backdrop" data-cw-video-close></div>'
+    +'<section class="cw-video-card" role="dialog" aria-modal="true" aria-labelledby="cwVideoTitle">'
+    +'<header class="cw-video-head"><div><span class="cw-video-kicker">فيديو الوحدة</span>'
+    +'<h3 id="cwVideoTitle"></h3><p class="cw-video-meta"></p></div>'
+    +'<button type="button" class="cw-video-close" data-cw-video-close aria-label="إغلاق الفيديو"><span aria-hidden="true">✕</span></button>'
+    +'</header><div class="cw-video-frame"><video controls playsinline preload="metadata"></video></div>'
+    +'</section>';
+  document.body.append(el);
+  const video=el.querySelector("video"),title=el.querySelector("#cwVideoTitle"),meta=el.querySelector(".cw-video-meta"),closeBtn=el.querySelector(".cw-video-close");
+  let lastFocus=null;
+  const close=()=>{
+    if(el.hidden)return;
+    try{video.pause()}catch{}
+    video.removeAttribute("src");
+    video.load?.();
+    el.hidden=true;
+    document.body.style.overflow="";
+    try{lastFocus?.focus()}catch{}
+  };
+  el.addEventListener("click",ev=>{if(ev.target.closest("[data-cw-video-close]"))close()});
+  document.addEventListener("keydown",ev=>{if(ev.key==="Escape")close()});
+  return {open(key){
+    const entry=unitVideos[key];
+    if(!entry)return;
+    lastFocus=document.activeElement;
+    title.textContent=entry.title||"فيديو الوحدة";
+    meta.textContent="مشاهدة فقط، من غير تتبع تقدم";
+    video.poster=entry.poster||"";
+    video.src=entry.src;
+    el.hidden=false;
+    document.body.style.overflow="hidden";
+    try{closeBtn.focus()}catch{}
+  }};
+})();
+document.addEventListener("click",ev=>{
+  const chip=ev.target.closest?.(".cw-unit-video");
+  if(!chip)return;
+  ev.preventDefault();
+  videoModal.open(chip.dataset.videoKey);
+});
