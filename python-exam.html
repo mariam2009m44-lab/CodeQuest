@@ -1174,16 +1174,17 @@
         });
 
         // حفظ نتيجة الامتحان
-        async function saveExamResult() {
+        async function saveExamResult(approvedResult = {}) {
           const examKey = `${EXAM_KEY_PREFIX}${currentUser.uid}`;
+          const approvedScore = Number.isFinite(approvedResult.score) ? approvedResult.score : score;
+          const approvedTotal = Number.isFinite(approvedResult.total) ? approvedResult.total : examQuestions.length;
+          const approvedPercentage = Number.isFinite(approvedResult.percentage) ? approvedResult.percentage : Math.round((approvedScore / approvedTotal) * 100);
 
           const resultData = {
             passed: true,
-            score,
-            total: examQuestions.length,
-            percentage: Math.round(
-              (score / examQuestions.length) * 100
-            ),
+            score: approvedScore,
+            total: approvedTotal,
+            percentage: approvedPercentage,
             completedAt: new Date().toISOString()
           };
 
@@ -1289,7 +1290,11 @@
             resultTitle.textContent = "أحسنت! تم اجتياز الامتحان";
             resultMessage.textContent = "تم اعتماد نجاحك. يمكنك الآن الانتقال إلى المشاريع التطبيقية.";
             projectsLink.hidden = false;
-            await saveExamResult();
+            await saveExamResult({
+              score: displayedScore,
+              total: displayedTotal,
+              percentage: displayedPercentage
+            });
           } else {
             projectsLink.hidden = true;
             if (serverMode && !serverConfirmed) {
