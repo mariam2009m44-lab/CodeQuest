@@ -751,7 +751,7 @@ html[data-theme="light"] .xp-pill { color: #805B00; }
 
     <div class="top-actions">
       <span class="xp-pill">⭐ XP: <span id="xpCount">—</span></span>
-      <span class="xp-pill">🌟 النجوم: <span id="starCount">0</span></span>
+      <span class="xp-pill">🌟 النجوم: <span id="starCount">—</span></span>
       <div class="lesson-user-avatar" id="lessonUserAvatar" aria-label="صورة الحساب"></div>
       <a class="back-link" href="java-chapters.html">← فصول Java</a>
     </div>
@@ -2346,9 +2346,17 @@ html[data-theme="light"] .xp-pill { color: #805B00; }
           return;
         }
 
-        // استُخدم ملف الحساب نفسه الذي جُلب لتحميل الصورة لتقليل قراءات Firestore.
-        accountXP = Number.isSafeInteger(profile?.xp) ? profile.xp : 0;
-        accountStars = Number.isSafeInteger(profile?.stars) ? profile.stars : 0;
+        // الرصيد من محفظة الحساب على السيرفر، نفس المصدر اللي كل الشاشات بتقرا منه.
+        try {
+          const wallet = await (await import("./js/wallet.js")).getWallet();
+          if (wallet.known) {
+            accountXP = wallet.xp;
+            accountStars = wallet.stars;
+            accountWalletKnown = true;
+          }
+        } catch (error) {
+          console.warn("تعذر تحميل رصيد الحساب:", error);
+        }
 
         // استعادة التقدم المحفوظ في الحساب حتى يعمل المسار على أكثر من جهاز.
         try {
