@@ -1169,10 +1169,10 @@
       javascript: "./json/js_curriculum.json",
       cpp: "./json/cpp_curriculum.json",
       java: {
-        chapters: Array.from(
-          { length: 8 },
-          () => ({ lessons: [{}, {}] })
-        )
+        // Java's active path has 8 units with these lesson counts (22 lessons).
+        chapters: [2, 4, 2, 4, 3, 3, 2, 2].map((count) => ({
+          lessons: Array.from({ length: count }, () => ({}))
+        }))
       }
     };
 
