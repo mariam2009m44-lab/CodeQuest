@@ -23,13 +23,15 @@ function shape(w) {
 }
 
 // {known:true, xp, stars, level, stale?} or {known:false} when nothing is known.
-export async function getWallet() {
+export async function getWallet(expectedUid) {
   let user = null;
   try {
     const { auth } = await import("./firebase-config.js");
     user = auth?.currentUser || null;
   } catch {}
   if (!user?.uid) return { known: false };
+  // Never read a balance for a page that belongs to a different account.
+  if (expectedUid && expectedUid !== user.uid) return { known: false };
   const cached = cachedWallet(user.uid);
   try {
     const token = await user.getIdToken();

@@ -61,7 +61,7 @@ async function openFixture(t, pageName, viewport, { uid = 'learner-a', failProfi
     if (path === 'js/auth.js') return js(authFixture);
     if (path === 'js/firebase-config.js') return js('export const db = {};');
     const ext = extname(path);
-    if (ext === '.js' && !['js/app.js', 'js/avatars.js', 'js/theme.js'].includes(path)) return route.abort();
+    if (ext === '.js' && !['js/app.js', 'js/avatars.js', 'js/theme.js', 'js/wallet.js'].includes(path)) return route.abort();
     const contentType = ({ '.html': 'text/html; charset=utf-8', '.js': 'application/javascript', '.json': 'application/json', '.css': 'text/css' })[ext];
     const file = resolve(root, path);
     if (!contentType || !file.startsWith(root + sep)) return route.abort();

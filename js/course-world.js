@@ -364,7 +364,7 @@ async function init(){
   lastLocal=getLocalDone();
   render(curriculumChapters,lastRecords,lastLocal);
   loadServerPasses().then(ok=>{if(ok){lastLocal=getLocalDone();render(curriculumChapters,lastRecords,lastLocal)}});
-  try{const wallet=await getWallet();paintWallet(wallet,{xp:"cwXp",stars:"cwStars",wrap:"cwWallet"})}
+  try{const wallet=await getWallet(uid);paintWallet(wallet,{xp:"cwXp",stars:"cwStars",wrap:"cwWallet"})}
   catch(error){console.warn("Wallet values unavailable; keeping the wallet hidden",error)}
   showWelcome();
  }catch(error){console.error("Course path initialization failed:",error);const reason=error?.message||"خطأ غير معروف";if(map)map.innerHTML='<div class="cw-empty"><strong>مقدرتش أحمل خريطة المسار.</strong><p>حدّث الصفحة أو ارجع للمسارات وحاول تاني.</p><small>'+escapeHTML(reason)+'</small></div>';setCody("thinking","واجهت مشكلة أثناء تجهيز الرحلة. جرّب تحديث الصفحة، ولو استمرت المشكلة ابعت رسالة الخطأ الظاهرة.")}
