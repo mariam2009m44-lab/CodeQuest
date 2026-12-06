@@ -48,7 +48,7 @@ const API="const S="+JSON.stringify(PEOPLE)+";const data={ok:true,data:{items:S,
     const classesBox=await p.locator('#adminClasses').innerText();
     assert.doesNotMatch(classesBox,/لم يُنفَّذ بعد/,'class monitoring is filled from the owner listing');
     const classText=await p.locator('#adminClasses .admin-class').first().innerText();
-    assert.match(classText,/أساسيات Python/);assert.match(classText,/مجدول/);assert.match(classText,/الحضور: 7/);assert.match(classText,/المدة: 60/);await p.locator('#sec-classes').screenshot({path:shotPath(`admin-classes-${w}.png`)});
+    assert.match(classText,/أساسيات Python/);assert.match(classText,/مجدول/);assert.match(classText,/الحضور: 7/);assert.match(classText,/المدة: 60/);assert.doesNotMatch(await p.locator('#adminStudents').innerText(),/pending_guardian/,'learner states are shown in Arabic, not as raw keys');await p.locator('#sec-classes').screenshot({path:shotPath(`admin-classes-${w}.png`)});
 
     const card=p.locator('#adminStudents .admin-student').first();
     await card.locator('button',{hasText:'عرض التقدم'}).click();
