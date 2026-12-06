@@ -1,5 +1,6 @@
 import fs from 'node:fs';import {test} from 'node:test';import assert from 'node:assert/strict';
 import {buildLessonTestPayload,submitLessonTest,LESSON_TEST_SYNC_ENABLED} from '../../learning-studio/lesson-test-sync.mjs';
+import {lessonBankHash} from '../../learning-studio/bank-hash.mjs';
 const bank=JSON.parse(fs.readFileSync(new URL('../../learning-studio/lesson-tests.json',import.meta.url),'utf8'));
 const srv=JSON.parse(fs.readFileSync(new URL('../../cloudflare-worker/lesson-answers.json',import.meta.url),'utf8'));
 test('flag is OFF by default and nothing is sent',async()=>{
@@ -21,4 +22,10 @@ test('client bank hash equals the server key hash, and 409 means refresh needed'
  assert.equal(p.bank,srv['py-1-1'].h);
  const r=await submitLessonTest({enabled:true,endpoint:'https://x.test',getToken:async()=>'t',payload:p,fetchFn:async()=>({ok:false,status:409})});
  assert.equal(r.refreshNeeded,true);
+});
+
+test('every lesson bank matches the server key hash',()=>{
+ const bad=[];
+ for(const k in bank){const h=lessonBankHash(bank[k]);if(!srv[k]||srv[k].h!==h)bad.push(k);}
+ assert.deepEqual(bad,[]);
 });
