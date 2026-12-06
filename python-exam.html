@@ -1025,13 +1025,29 @@
         }
 
         // بدء الامتحان
+        function selectBalancedQuestions(questions, size) {
+          const groups = new Map();
+          for (const question of questions) {
+            const key = question.category || "عام";
+            if (!groups.has(key)) groups.set(key, []);
+            groups.get(key).push(question);
+          }
+          const selected = [];
+          for (const group of groups.values()) {
+            if (selected.length >= size) break;
+            selected.push(shuffleArray(group)[0]);
+          }
+          if (selected.length < size) {
+            const used = new Set(selected);
+            selected.push(...shuffleArray(questions.filter(q => !used.has(q))).slice(0, size - selected.length));
+          }
+          return shuffleArray(selected);
+        }
+
         function startExam() {
           allQuestions.forEach(q => { delete q.__pick; });
           { const n = document.getElementById("serverRecord"); if (n) n.hidden = true; }
-          examQuestions = shuffleArray(allQuestions).slice(
-            0,
-            Math.min(EXAM_SIZE, allQuestions.length)
-          );
+          examQuestions = selectBalancedQuestions(allQuestions, Math.min(EXAM_SIZE, allQuestions.length));
 
           currentQuestionIndex = 0;
           score = 0;
@@ -1234,48 +1250,59 @@
           if (examFinished) return;
 
           examFinished = true;
-
           document.getElementById("quizArea").hidden = true;
           resultBox.classList.add("active");
 
-          const percentage = Math.round(
-            (score / examQuestions.length) * 100
-          );
-
-          const passed = score * 100 >= PASS_PERCENTAGE * examQuestions.length;
-          submitFinalToServer();
+          const localPercentage = Math.round((score / examQuestions.length) * 100);
+          const localPassed = score * 100 >= PASS_PERCENTAGE * examQuestions.length;
+          let finalPassed = localPassed;
+          let displayedScore = score;
+          let displayedTotal = examQuestions.length;
+          let displayedPercentage = localPercentage;
+          let serverConfirmed = !serverMode;
 
           progressFill.style.width = "100%";
-
-          scoreText.textContent =
-            `${score} من ${examQuestions.length} — ${percentage}%`;
-
-          resultDetails.textContent =
-            `درجة النجاح المطلوبة ${PASS_PERCENTAGE}%.`;
-
           saveStatus.textContent = "";
           saveStatus.className = "";
           renderMissedReview();
 
-          if (passed) {
+          if (serverMode) {
+            showServerNote("جارٍ اعتماد النتيجة على الحساب...");
+            const outcome = await submitFinalToServer();
+            const data = outcome?.data;
+            const best = data?.best;
+            serverConfirmed = outcome?.ok === true && data?.success === true;
+            finalPassed = serverConfirmed && (best?.passed === true || data?.passed === true);
+            if (serverConfirmed) {
+              displayedScore = Number.isFinite(best?.earned) ? best.earned : (Number.isFinite(data.earned) ? data.earned : score);
+              displayedTotal = Number.isFinite(data.total) ? data.total : examQuestions.length;
+              displayedPercentage = Number.isFinite(best?.percent) ? best.percent : (Number.isFinite(data.percent) ? data.percent : localPercentage);
+            } else {
+              finalPassed = false;
+            }
+          }
+
+          scoreText.textContent = `${displayedScore} من ${displayedTotal} — ${displayedPercentage}%`;
+          resultDetails.textContent = `درجة النجاح المطلوبة ${PASS_PERCENTAGE}%.`;
+
+          if (finalPassed) {
             resultTitle.textContent = "أحسنت! تم اجتياز الامتحان";
-            resultMessage.textContent =
-              "لقد اجتزت الامتحان الشامل بنجاح. يمكنك الآن الانتقال إلى المشاريع التطبيقية.";
-
+            resultMessage.textContent = "تم اعتماد نجاحك. يمكنك الآن الانتقال إلى المشاريع التطبيقية.";
             projectsLink.hidden = false;
-
             await saveExamResult();
           } else {
-            resultTitle.textContent = "تحتاج إلى مزيد من التدريب";
-            resultMessage.textContent =
-              "لم تصل إلى درجة النجاح المطلوبة هذه المرة. راجع الفصول وحاول مرة أخرى.";
-
             projectsLink.hidden = true;
-
-            saveStatus.textContent =
-              "لم يتم تسجيل الامتحان كمكتمل لأن درجة النجاح لم تتحقق.";
-
-            saveStatus.className = "error";
+            if (serverMode && !serverConfirmed) {
+              resultTitle.textContent = "لم يتم اعتماد النتيجة بعد";
+              resultMessage.textContent = "درجتك المحلية ظاهرة للمراجعة، لكن لم يصل تأكيد من الخادم. لن يُفتح الانتقال للمشاريع قبل تسجيل النجاح على حسابك.";
+              saveStatus.textContent = "تحقق من اتصالك بالحساب ثم أعد تحميل الصفحة. إذا استمر التأخير، أعد المحاولة.";
+              saveStatus.className = "error";
+            } else {
+              resultTitle.textContent = "تحتاج إلى مزيد من التدريب";
+              resultMessage.textContent = "لم تصل إلى درجة النجاح المطلوبة في النتيجة المعتمدة. راجع الفصول وحاول مرة أخرى.";
+              saveStatus.textContent = "لم يتم تسجيل الامتحان كمكتمل لأن درجة النجاح لم تتحقق.";
+              saveStatus.className = "error";
+            }
           }
         }
 
@@ -1324,7 +1351,7 @@
           }
         }
         async function submitFinalToServer() {
-          if (!serverMode || !currentUser) return;
+          if (!serverMode || !currentUser) return null;
           try {
             const { cyrb53 } = await import("./learning-studio/bank-hash.mjs");
             const answers = examQuestions.map(q => ({
@@ -1332,9 +1359,12 @@
               pick: Number.isInteger(q.__pick) ? q.__pick : null
             }));
             const payload = { language: "python", version: "v1", answers };
-            settleFinal(currentUser.uid, await sendFinal(payload), payload, 0);
+            const out = await sendFinal(payload);
+            settleFinal(currentUser.uid, out, payload, 0);
+            return out;
           } catch (error) {
             console.warn("final exam server record skipped", error);
+            return null;
           }
         }
         async function retryPendingFinal() {

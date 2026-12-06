@@ -26,14 +26,25 @@ const units=await (await fetch(du('units.json'))).json();const pack=units.find(u
 $('mapLink').href='/course-path.html?lang='+encodeURIComponent(lang);
 // The unit exam opens only after every lesson test of the unit is passed on this account (and, from unit 2, the previous unit exam). Pages on localhost skip this unless ?gate=1 (so fixture specs can open the exam directly).
 const lessonBankForGate=pack?await fetch(du('lesson-tests.json')).then(r=>r.json()).catch(()=>({})):{};
-const gateOpen=(()=>{if(!pack)return true;if(localHost&&q.get('gate')!=='1')return true;if(!uid)return false;
+const gateOpen=await (async()=>{if(!pack)return true;if(localHost&&q.get('gate')!=='1')return true;if(!uid)return false;
+ if(serverOn){
+  try{
+   const {auth}=await import('/js/firebase-config.js');
+   const out=await postProgress({enabled:true,getToken:force=>ownerToken(auth,force),fetchFn:(u,o)=>fetch(u,o),path:'/api/progress/get',payload:{}});
+   if(!out?.ok||out.data?.success!==true)return false;
+   const completed=out.data.lessons||{},tests=out.data.lessonTests||{},exams=out.data.exams||{};
+   const lessonsOk=pack.lessons.every(l=>completed[l.id]||tests[l.id]?.passed===true);
+   const prevOk=unit<=1||exams[lang+'-'+(unit-1)]?.passed===true;
+   return lessonsOk&&prevOk;
+  }catch{return false}
+ }
  const ok=k=>{try{return JSON.parse(localStorage.getItem(k)||'null')?.passed===true}catch{return false}};
- // A lesson counts as done when its chat steps were finished and recorded on the map for THIS account (records are per account key), or its test was passed.
  const rec=(()=>{try{const r=JSON.parse(localStorage.getItem('codequest_lesson_progress_'+uid+'_'+lang)||'[]');return Array.isArray(r)?r:[]}catch{return []}})();
  const py=(()=>{if(lang!=='python')return [];try{const r=JSON.parse(localStorage.getItem('codequest_'+uid+'_cody_python_completed_lessons')||'[]');return Array.isArray(r)?r.map(String):[]}catch{return []}})();
  const lessonsOk=pack.lessons.every((l,i)=>ok('codequest_studio_lessontest_'+uid+'_'+lang+'_'+l.id)||rec.some(x=>x?.completed===true&&x.chapter===unit-1&&x.lesson===i)||py.includes(unit+'_'+i));
  const prevOk=unit<=1||ok('codequest_studio_quiz_'+uid+'_'+lang+'_'+(unit-1));
- return lessonsOk&&prevOk})();
+ return lessonsOk&&prevOk
+})();
 if(!gateOpen){document.head.append(Object.assign(document.createElement('link'),{rel:'stylesheet',href:'cody-character.css'}));
  $('quizTitle').textContent='اختبار الوحدة';$('quizIntro').hidden=true;
  const card=document.createElement('section');card.className='exam-locked';card.setAttribute('role','status');
@@ -102,7 +113,7 @@ else{
    if(states.some(x=>x.state!=='saved'&&x.state!=='off'))await durable('ex2:'+lang+':'+unit,'/api/progress/exam',P(),{defer:true});
    return o});
   const s=summarize(items,answers);const r=$('quizResult');r.hidden=false;r.replaceChildren();
-  const h=document.createElement('h2');h.textContent='نتيجتك: '+s.percent+'% ('+s.earned+' من '+s.total+') - '+s.band;r.append(h);const ok=isPassed(s.percent);const st=document.createElement('p');st.className='quiz-status '+(ok?'pass':'review');st.textContent=ok?'ناجح: تقدر تكمّل للوحدة الجاية.':'محتاج مراجعة: النجاح من '+PASS_PERCENT+'%. راجع الدروس تحت ثم أعد الاختبار.';r.append(st);
+  const h=document.createElement('h2');h.textContent=(serverOn?'نتيجتك المبدئية: ':'نتيجتك: ')+s.percent+'% ('+s.earned+' من '+s.total+') - '+s.band;r.append(h);const ok=serverOn?false:isPassed(s.percent);const st=document.createElement('p');st.className='quiz-status '+(ok?'pass':'review');st.textContent=ok?'ناجح: تقدر تكمّل للوحدة الجاية.':'محتاج مراجعة: النجاح من '+PASS_PERCENT+'%. راجع الدروس تحت ثم أعد الاختبار.';r.append(st);
   const n=document.createElement('p');n.textContent=s.missedLessons.length?'راجع: '+s.missedLessons.map(titleOf).join('، '):'كل الإجابات صح.';r.append(n);
   const ul=document.createElement('ul');ul.className='quiz-lessons';
   byLesson(items,answers).forEach(x=>{const li=document.createElement('li');const a=document.createElement('a');a.href='/learning.html?lang='+encodeURIComponent(lang)+'&lesson='+encodeURIComponent(x.lesson);a.textContent=titleOf(x.lesson);const sp=document.createElement('span');sp.textContent=x.earned+' من '+x.total+' ('+x.percent+'%)';li.append(a,sp);if(x.percent<100){const m=document.createElement('em');m.textContent='راجع الدرس ده';li.append(m)}ul.append(li)});
@@ -113,13 +124,24 @@ else{
   else if(ok){const e=document.createElement('p');e.textContent='ده آخر اختبار في المسار.';r.append(e);const fl=afterLastUnit({language:lang,passed:ok,hasNextUnit:!!nu,serverOn});if(fl){const g=document.createElement('a');g.className='primary';g.href=fl.href;g.textContent=fl.text;g.style.marginInlineEnd='10px';r.append(g)}}
   const again=document.createElement('a');again.className='primary';again.href=location.href;again.textContent='ابدأ اختبار جديد';again.onclick=()=>clearDraft(localStorage,dkey);r.append(again);
   if(examSync){const sv=document.createElement('p');sv.id='serverStatus';sv.className='small';sv.setAttribute('role','status');sv.textContent='بنسجّل النتيجة على حسابك...';r.append(sv);
-   examSync.then(o=>{const d=o&&o.data;
-    if(o&&o.state==='saved'&&d&&d.passed===true&&Number.isFinite(d.percent))sv.textContent='اتسجّل على حسابك: ناجح ('+Math.round(d.percent)+'%).';
-    else if(o&&o.state==='saved'&&d&&Number.isFinite(d.percent))sv.textContent='حسابك سجّل '+Math.round(d.percent)+'% وده لسه أقل من النجاح'+(d.codeVerified===false?' لأن تحقق الكود على السيرفر مش شغال دلوقتي، فالكود ما اتحسبش':'')+'. الامتحان الشامل بيفتح بس لما كل اختبارات الوحدات تتسجّل ناجحة على حسابك، فالوحدة دي لسه ناقصة.';
-    else if(o&&o.state==='saved')sv.textContent='اتسجّل على حسابك.';else if(o&&o.state==='off')sv.remove();
-    else sv.textContent='النتيجة محفوظة على جهازك بس، ولسه ما اتسجّلتش على حسابك. الامتحان الشامل والشهادة بيعتمدوا على تسجيلها، فافتح الصفحة تاني بعد شوية.';
-   }).catch(()=>{sv.textContent='النتيجة محفوظة على جهازك بس، ولسه ما اتسجّلتش على حسابك.'})}
-  if(uid)try{localStorage.setItem('codequest_studio_quiz_'+uid+'_'+lang+'_'+unit,JSON.stringify({percent:s.percent,passed:ok,earned:s.earned,total:s.total,lessons:byLesson(items,answers),at:Date.now(),source:'studio-device-only'}))}catch{}
+   examSync.then(o=>{const d=o&&o.data,best=d?.best;const serverPassed=best?.passed===true||d?.passed===true;const serverPercent=Number.isFinite(best?.percent)?best.percent:d?.percent;
+    if(o&&o.state==='saved'&&serverPassed){
+     sv.textContent='اتسجّل على حسابك: ناجح ('+Math.round(serverPercent??s.percent)+'%).';
+     st.className='quiz-status pass';st.textContent='ناجح حسب التصحيح المعتمد على الحساب. تقدر تكمّل.';
+     if(nu){const g=document.createElement('a');g.className='primary';g.href='/learning.html?lang='+encodeURIComponent(lang)+'&unit='+nu.unit+'&lesson='+encodeURIComponent(nu.lessons[0].id);g.textContent='كمّل: الوحدة '+nu.unit+' - '+nu.title;g.style.marginInlineEnd='10px';r.insertBefore(g,again)}
+     else{const fl=afterLastUnit({language:lang,passed:true,hasNextUnit:false,serverOn});if(fl){const g=document.createElement('a');g.className='primary';g.href=fl.href;g.textContent=fl.text;g.style.marginInlineEnd='10px';r.insertBefore(g,again)}}
+     h.textContent='النتيجة المعتمدة: '+Math.round(serverPercent??s.percent)+'%';
+    }
+    else if(o&&o.state==='saved'&&Number.isFinite(serverPercent)){
+     sv.textContent='اتسجّل على حسابك: '+Math.round(serverPercent)+'%. النتيجة المعتمدة لم تصل لدرجة النجاح، لذلك الوحدة التالية ما زالت مقفولة.'+(d?.codeVerified===false?' لم يتم اعتماد مهمة الكود من الخادم.':'');
+     h.textContent='النتيجة المعتمدة: '+Math.round(serverPercent)+'%';
+     st.className='quiz-status review';st.textContent='محتاج مراجعة حسب التصحيح المعتمد على الحساب. النجاح من '+PASS_PERCENT+'%.';
+    }
+    else if(o&&o.state==='saved')sv.textContent='اتسجّل على حسابك، لكن تعذّر قراءة درجة معتمدة. لن يتم فتح الوحدة التالية حتى يتأكد النجاح.';
+    else if(o&&o.state==='off')sv.textContent='تسجيل الامتحان على الحساب غير مفعّل؛ لا يمكن اعتماد النجاح أو فتح الوحدة التالية.';
+    else sv.textContent='النتيجة المحلية غير معتمدة بعد. الوحدة التالية والامتحان الشامل يظلان مقفولين حتى يسجل السيرفر النجاح.';
+   }).catch(()=>{sv.textContent='تعذّر تأكيد النتيجة من الحساب. لن يتم فتح الوحدة التالية حتى يكتمل التسجيل.'})}
+  if(uid&&!serverOn)try{localStorage.setItem('codequest_studio_quiz_'+uid+'_'+lang+'_'+unit,JSON.stringify({percent:s.percent,passed:ok,earned:s.earned,total:s.total,lessons:byLesson(items,answers),at:Date.now(),source:'studio-device-only'}))}catch{}
   r.scrollIntoView();
  }
 }
