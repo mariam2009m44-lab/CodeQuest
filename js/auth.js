@@ -386,6 +386,8 @@ export async function signInWithGoogle() {
     // avoids redirect-helper storage restrictions on hosted subdomains.
     try {
       const credential = await signInWithPopup(auth, provider);
+      // نجح الدخول من النافذة المنبثقة، فمفيش تحويل معلّق محتاج متابعة.
+      clearGoogleRedirectPending();
       await ensureUserProfile(credential.user);
       return credential.user;
     } catch (popupError) {
