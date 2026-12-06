@@ -4,7 +4,18 @@
 export const MCQ_POINTS = 1, CODE_POINTS = 2, PASS_PERCENT = 50;
 export const MAX_CHOICES = 40;
 
-export function emptyState() { return { lessons: {}, exams: {}, resume: {} }; }
+export const LESSON_REWARD = Object.freeze({ xp: 10, stars: 1 });
+
+// The wallet lives with the rest of the server-side progress so one account has
+// exactly one balance, and the browser only ever reads it.
+export function walletOf(state) {
+  const w = (state && state.wallet) || {};
+  const xp = Number.isSafeInteger(w.xp) && w.xp >= 0 ? w.xp : 0;
+  const stars = Number.isSafeInteger(w.stars) && w.stars >= 0 ? w.stars : 0;
+  return { xp, stars, level: Math.floor(xp / 100) + 1 };
+}
+
+export function emptyState() { return { lessons: {}, exams: {}, resume: {}, wallet: { xp: 0, stars: 0 } }; }
 
 export const MAX_DRAFT = 20000, DRAFT_RETENTION_MS = 30 * 24 * 3600 * 1000;
 export const RESUME_PHASES = ["prediction", "worked", "practice", "explanation", "transfer", "complete"];
@@ -145,7 +156,14 @@ export function recordLessonTest(state, index, key, input, version) {
   // Best result wins; a later lower attempt never removes a pass.
   const keep = prev && (prev.passed || prev.percent > g.percent) ? prev : { percent: g.percent, passed: g.passed, version };
   state.lessonTests[input.lessonId] = keep;
-  return { ok: true, result: g, best: keep };
+  // The reward is tied to the first server-verified pass of a lesson. A replay,
+  // a better retry or a second device never pays again.
+  const firstPass = g.passed === true && !(prev && prev.passed === true);
+  if (firstPass) {
+    const w = walletOf(state);
+    state.wallet = { xp: w.xp + LESSON_REWARD.xp, stars: w.stars + LESSON_REWARD.stars };
+  }
+  return { ok: true, result: g, best: keep, awarded: firstPass ? { ...LESSON_REWARD } : null };
 }
 
 // Unit-exam code tasks are verified only from a server-side execution result (see recordCodeTask).

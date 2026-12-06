@@ -4,7 +4,7 @@ import fs from "node:fs";
 import { lessonBankHash, quizBankHash } from "../bank-hash.js";
 import { practicePlan, recordPractice } from "../progress-core.js";
 import { checkIntroConcept } from "../studio/concept.mjs";
-import { emptyState, gradeLessonTest, recordLessonTest, certificateEligibility, scoreExam } from "../progress-core.js";
+import { emptyState, gradeLessonTest, recordLessonTest, certificateEligibility, scoreExam, walletOf } from "../progress-core.js";
 const rd = f => JSON.parse(fs.readFileSync(new URL(f, import.meta.url), "utf8"));
 const practice = rd("../practice-index.json"), index = rd("../curriculum-index.json"), key = rd("../lesson-answers.json"), bank = rd("../../learning-studio/lesson-tests.json");
 const id = "py-1-1";
@@ -142,4 +142,32 @@ test("python final pool equals the page it was built from (no drift)", () => {
   const html = fs.readFileSync(new URL("../../python-exam.html", import.meta.url), "utf8");
   assert.match(html, /const PASS_PERCENTAGE = 50;/); assert.match(html, /const EXAM_SIZE = 15;/);
   assert.equal((html.match(/\n        a: \d+,/g) || []).length, 31);
+});
+
+test("lesson reward: the first verified pass pays 10 xp and 1 star once, replays and fails pay nothing", () => {
+  const s = emptyState(), a = key[id].a, b = key["py-1-2"].a;
+  const pass = (lid, picks) => recordLessonTest(s, index, key, { language: "python", lessonId: lid, bank: key[lid].h, picks }, "v1");
+  assert.deepEqual(walletOf(s), { xp: 0, stars: 0, level: 1 });
+  const first = pass(id, a);
+  assert.deepEqual(first.awarded, { xp: 10, stars: 1 });
+  assert.deepEqual(walletOf(s), { xp: 10, stars: 1, level: 1 });
+  const replay = pass(id, a);
+  assert.equal(replay.awarded, null);
+  assert.deepEqual(walletOf(s), { xp: 10, stars: 1, level: 1 });
+  const fail = pass(id, a.map(x => (x + 1) % 3));
+  assert.equal(fail.result.passed, false); assert.equal(fail.awarded, null);
+  assert.deepEqual(walletOf(s), { xp: 10, stars: 1, level: 1 });
+  assert.deepEqual(pass("py-1-2", b).awarded, { xp: 10, stars: 1 });
+  assert.deepEqual(walletOf(s), { xp: 20, stars: 2, level: 1 });
+});
+
+test("lesson reward: device-only history and legacy state never pay, and a forged score is ignored", () => {
+  const legacy = { lessons: { [id]: { version: "v1", verified: false, at: 0 } }, exams: {}, resume: {} };
+  assert.deepEqual(walletOf(legacy), { xp: 0, stars: 0, level: 1 });
+  const a = key[id].a;
+  const r = recordLessonTest(legacy, index, key, { language: "python", lessonId: id, bank: key[id].h, picks: a, score: 100, xp: 9999 }, "v1");
+  assert.deepEqual(r.awarded, { xp: 10, stars: 1 });
+  assert.deepEqual(walletOf(legacy), { xp: 10, stars: 1, level: 1 });
+  const garbage = { wallet: { xp: -5, stars: "x" } };
+  assert.deepEqual(walletOf(garbage), { xp: 0, stars: 0, level: 1 });
 });

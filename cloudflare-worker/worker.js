@@ -2,7 +2,7 @@
 import { createRemoteJWKSet, jwtVerify } from "jose";
 import { describeGeminiFailure } from "./cody-errors.js";
 import { classifyCodyQuestion } from "./cody-classifier.js";
-import { emptyState, recordLesson, recordExam, recordLessonTest, codeTaskTests, recordCodeTask, practicePlan, recordPractice, issueCertificate, listCertificates, recordFinalExam, missingUnitExams, certificateEligibility, saveResume, purgeExpired, resumeView } from "./progress-core.js";
+import { emptyState, recordLesson, recordExam, recordLessonTest, walletOf, codeTaskTests, recordCodeTask, practicePlan, recordPractice, issueCertificate, listCertificates, recordFinalExam, missingUnitExams, certificateEligibility, saveResume, purgeExpired, resumeView } from "./progress-core.js";
 import { generateVapid, vapidHeader, validSubscription, validEndpoint, isDue, localParts, MAX_PER_RUN } from "./push-core.js";
 import { emptyLinks, createCode, claimCode, canRead, childrenOf, parentsOf, unlink } from "./parent-core.js";
 import { handleExtra, EXTRA } from "./academy-do.js";
@@ -1909,7 +1909,7 @@ export class StudentProgress {
 
     const result = await this.state.storage.transaction(async tx => {
       const state = (await tx.get("state")) || emptyState();
-      if (action === "get") { purgeExpired(state, Date.now()); await tx.put("state", state); return { status: 200, data: { success: true, lessons: state.lessons, exams: state.exams, finals: state.finals || {}, codeTasks: state.codeTasks || {}, practice: state.practice || {}, lessonTests: state.lessonTests || {}, resume: resumeView(state, Date.now()) } }; }
+      if (action === "get") { purgeExpired(state, Date.now()); await tx.put("state", state); return { status: 200, data: { success: true, wallet: walletOf(state), lessons: state.lessons, exams: state.exams, finals: state.finals || {}, codeTasks: state.codeTasks || {}, practice: state.practice || {}, lessonTests: state.lessonTests || {}, resume: resumeView(state, Date.now()) } }; }
 
       if (action === "resume") {
         const today = new Date().toISOString().slice(0, 10);
@@ -2006,7 +2006,7 @@ export class StudentProgress {
       quota.count += 1;
       await tx.put("state", state);
       await tx.put("writes", quota);
-      if (action === "lessontest") return { status: 200, data: { success: true, earned: outcome.result.earned, total: outcome.result.total, percent: outcome.result.percent, passed: outcome.result.passed, best: outcome.best, missed: outcome.result.missed } };
+      if (action === "lessontest") return { status: 200, data: { success: true, earned: outcome.result.earned, total: outcome.result.total, percent: outcome.result.percent, passed: outcome.result.passed, best: outcome.best, missed: outcome.result.missed, awarded: outcome.awarded || null, wallet: walletOf(state) } };
       if (action === "exam") return { status: 200, data: { success: true, percent: outcome.result.percent, passed: outcome.result.passed, codeVerified: outcome.result.codeVerified, best: outcome.best, missedLessons: outcome.result.missedLessons } };
       return { status: 200, data: { success: true, replay: outcome.replay === true, verified: false } };
     });
