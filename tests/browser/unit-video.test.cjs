@@ -17,9 +17,9 @@ for(const [key,e] of Object.entries(cfg)){
   assert.ok(e.title&&e.description&&e.badge,'unit video has a badge, a title and a description');
 }
 assert.ok(cfg['cpp-1'],'the C++ unit 1 review is configured');
-// Python unit 5 has no video yet; every other unit carries its own card.
-for(let u=1;u<=12;u++){if(u===5)continue;assert.ok(cfg['python-'+u],'python unit '+u+' has a unit video card');}
-for(const k of ['python-2','python-3','python-4','python-6','python-7','python-8','python-9','python-10','python-11','python-12']){assert.equal(cfg[k].badge,'فيديو الوحدة',k+' keeps the unit video badge');assert.equal(cfg[k].src,'/assets/videos/cody-python-unit-'+k.split('-')[1]+'.mp4',k+' points at its own file');}
+// Every Python unit carries its own card.
+for(let u=1;u<=12;u++){assert.ok(cfg['python-'+u],'python unit '+u+' has a unit video card');}
+for(const k of ['python-2','python-3','python-4','python-5','python-6','python-7','python-8','python-9','python-10','python-11','python-12']){assert.equal(cfg[k].badge,'فيديو الوحدة',k+' keeps the unit video badge');assert.equal(cfg[k].src,'/assets/videos/cody-python-unit-'+k.split('-')[1]+'.mp4',k+' points at its own file');}
 assert.ok(/showUnitVideo\(\{language:lang,unit\}\)/.test(fs.readFileSync(path.join(root,'learning-studio/quiz.mjs'),'utf8')),'the unit test page loads the unit video');
 assert.ok(fs.existsSync(path.join(root,'learning-studio/video-card.mjs')),'shared video card module exists');
 assert.ok(/from '\.\/video-card\.mjs'/.test(fs.readFileSync(path.join(root,'learning-studio/lesson-video.mjs'),'utf8')),'the lesson video reuses the shared card');
@@ -171,8 +171,17 @@ try{
   assert.ok(await p.locator('.quiz-item .bubble:not([hidden])').count()>0,'answering works');assert.deepEqual(errs,[]);
   await p.setViewportSize({width:1280,height:900});await p.waitForTimeout(300);assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false);
   await c.close()}
- // 2b. a unit with no video shows nothing (Python unit 5 has no video yet)
- {const {c,p}=await open('/learning-studio/quiz.html?lang=python&unit=5&uid=u1&gate=1',{...passes('python',5,'u1'),codequest_studio_quiz_u1_python_4:JSON.stringify({passed:true})},{width:390,height:844});
+ // 2b. Python unit 5 carries its own card now: watch only, above the questions, no overflow
+ {const {c,p,errs}=await open('/learning-studio/quiz.html?lang=python&unit=5&uid=u1&gate=1',{...passes('python',5,'u1'),codequest_studio_quiz_u1_python_4:JSON.stringify({passed:true})},{width:390,height:844});
+  await p.waitForSelector('#unitVideo');
+  const k=await p.evaluate(()=>{const box=document.getElementById('unitVideo'),v=box.querySelector('video'),first=document.querySelector('.quiz-item');
+   return {title:box.querySelector('h2').textContent,controls:v.controls,preload:v.getAttribute('preload'),src:v.getAttribute('src'),poster:v.getAttribute('poster'),above:!!first&&!!(box.compareDocumentPosition(first)&4),ov:document.documentElement.scrollWidth>innerWidth+1,items:document.querySelectorAll('.quiz-item').length}});
+  assert.equal(k.title,'دورية الاستكشاف');assert.equal(k.controls,true);assert.equal(k.preload,'none');
+  assert.equal(k.src,'/assets/videos/cody-python-unit-5.mp4');assert.equal(k.poster,'/assets/videos/cody-python-unit-5.jpg');
+  assert.equal(k.above,true,'the card sits above the questions');assert.equal(k.ov,false);assert.ok(k.items>=1);assert.deepEqual(errs,[]);
+  await c.close()}
+ // 2c. a unit with no video shows nothing (Java unit 1 has no video)
+ {const {c,p}=await open('/learning-studio/quiz.html?lang=java&unit=1&uid=u1&gate=1',{...passes('java',1,'u1')},{width:390,height:844});
   await p.waitForSelector('.quiz-item');assert.equal(await p.locator('#unitVideo').count(),0,'no card where the unit has no video');await c.close()}
  // 3. a locked exam (lessons not finished) shows no card
  {const {c,p}=await open('/learning-studio/quiz.html?lang=cpp&unit=1&uid=u1&gate=1',{}, {width:390,height:844});

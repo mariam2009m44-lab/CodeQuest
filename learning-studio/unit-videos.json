@@ -76,6 +76,13 @@
     "title": "بوابات الأمان وقراراتها",
     "description": "فيديو الوحدة كامل: بوابات الأمان وقراراتها. مشاهدة فقط، مفيش خطوات درس ولا تتبع تقدم. المدة 10 دقايق."
   },
+  "python-5": {
+    "src": "/assets/videos/cody-python-unit-5.mp4",
+    "poster": "/assets/videos/cody-python-unit-5.jpg",
+    "badge": "فيديو الوحدة",
+    "title": "دورية الاستكشاف",
+    "description": "فيديو الوحدة الخامسة كامل: زيارة محطات range، وطالما العداد موجب، والخروج من الحلقة قبل نهايتها، والدورة اللي نتخطاها. مشاهدة فقط، مفيش خطوات درس ولا تتبع تقدم. المدة 10 دقايق."
+  },
   "python-6": {
     "src": "/assets/videos/cody-python-unit-6.mp4",
     "poster": "/assets/videos/cody-python-unit-6.jpg",
