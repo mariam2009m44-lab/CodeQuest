@@ -32,8 +32,9 @@ const gateOpen=await (async()=>{if(!pack)return true;if(localHost&&q.get('gate')
    const {auth}=await import('/js/firebase-config.js');
    const out=await postProgress({enabled:true,getToken:force=>ownerToken(auth,force),fetchFn:(u,o)=>fetch(u,o),path:'/api/progress/get',payload:{}});
    if(!out?.ok||out.data?.success!==true)return false;
-   const completed=out.data.lessons||{},tests=out.data.lessonTests||{},exams=out.data.exams||{};
-   const lessonsOk=pack.lessons.every(l=>completed[l.id]||tests[l.id]?.passed===true);
+   const tests=out.data.lessonTests||{},exams=out.data.exams||{};
+   // Server mode must require a server-graded lesson test. A completed lesson record only means the learner viewed/worked through the lesson; it is not an exam pass.
+   const lessonsOk=pack.lessons.every(l=>tests[l.id]?.passed===true);
    const prevOk=unit<=1||exams[lang+'-'+(unit-1)]?.passed===true;
    return lessonsOk&&prevOk;
   }catch{return false}
