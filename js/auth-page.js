@@ -397,9 +397,16 @@ if (!form) {
     if (!emailInput || button.disabled) return;
 
     const email = emailInput.value.trim();
-    if (!email || !emailInput.checkValidity()) {
-      emailInput.reportValidity();
-      displayMessage("أدخل البريد الإلكتروني المستخدم في الحساب أولًا.", true);
+    const emailProblem = fieldMessage(emailInput);
+    if (emailProblem) {
+      emailInput.setAttribute("aria-invalid", "true");
+      emailInput.classList.add("is-invalid");
+      displayMessage(emailProblem, true);
+      try {
+        emailInput.focus();
+      } catch {
+        /* focus is best effort */
+      }
       return;
     }
 
