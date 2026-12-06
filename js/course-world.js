@@ -263,6 +263,8 @@ async function refreshProgress(){
  try{let records=[];try{records=await getLessonProgress(language)}catch(error){console.warn(error)}
  lastRecords=records;lastLocal=getLocalDone();render(curriculumChapters,lastRecords,lastLocal);
  }catch(error){console.error("Could not refresh course progress",error)}
+ // A reward earned on another page (the lesson test) has to reach the header too.
+ try{const wallet=await getWallet(uid);paintWallet(wallet,{xp:"cwXp",stars:"cwStars",wrap:"cwWallet"})}catch(error){console.warn("Wallet refresh skipped",error)}
 }
 // The Python final link shows only when server assessment is ON: with it OFF the exam page still uses its legacy chapter-record gate, which Studio progress does not satisfy.
 let finalLinkOn=false,projectsOn=false,certOn=false;

@@ -22,6 +22,9 @@ const pending=(()=>{try{const p=JSON.parse(localStorage.getItem('cq_lt_pending')
 const fm=(q.get('from')==='map'?'&from=map':'')+(localHost&&uid?'&uid='+encodeURIComponent(uid):'');
 const mapUrl='/course-path.html?lang='+encodeURIComponent(lang),retakeUrl=location.pathname+'?lang='+encodeURIComponent(lang)+'&lesson='+encodeURIComponent(lessonId)+fm+'&retake=1';
 if(localHost&&!uid&&pending?.uid)uid=pending.uid;
+// هل النتيجة بتتسجل على الحساب؟ ده بيحدد الكلام اللي الطالب بيقراه تحت النتيجة، مش نتيجة الاختبار نفسه.
+const feat=await fetch(du('features.json')).then(r=>r.json()).catch(()=>({}));
+const serverOn=feat.serverAssessment===true||pilotActive(uid,localStorage);
 function nextTarget(){if(!pack)return null;if(idx+1<pack.lessons.length){const n=pack.lessons[idx+1];return {href:'/learning.html?lang='+encodeURIComponent(lang)+'&unit='+pack.unit+'&lesson='+encodeURIComponent(n.id)+fm,text:'التالي: '+n.title}}return {href:'quiz.html?lang='+encodeURIComponent(lang)+'&unit='+pack.unit,text:'التالي: امتحان الوحدة '+pack.unit}}
 const link=(href,text,cls='primary')=>{const a=document.createElement('a');a.className=cls;a.href=href;a.textContent=text;a.style.marginInlineEnd='10px';return a};
 if(!lesson||!items){$('ltTitle').textContent='اختبار الدرس';$('ltIntro').textContent='لسه مفيش اختبار لهذا الدرس، فبتكمل من غيره. اختبار الوحدة موجود في آخرها.';document.querySelector('.quiz-progress').hidden=true;$('ltBody').hidden=true;const n=nextTarget();if(n)$('ltResult').append(link(n.href,n.text));$('ltResult').hidden=false}
@@ -79,7 +82,8 @@ else{
   if(s.passed&&n){actions.append(mk(mapUrl,'شوف كودي على الخريطة','lt-btn lt-primary'),mk(n.href,n.text,'lt-btn lt-secondary'),mk(retakeUrl,'إعادة الاختبار','lt-btn lt-secondary'))}
   else{actions.append(mk(retakeUrl,'إعادة الاختبار','lt-btn lt-primary'),mk('/learning.html?lang='+encodeURIComponent(lang)+'&unit='+pack.unit+'&lesson='+encodeURIComponent(lessonId)+fm,'مراجعة الدرس','lt-btn lt-secondary'))}
   if(!(s.passed&&n))actions.append(mk(mapUrl,'الرجوع إلى الخريطة','lt-btn lt-secondary'));r.append(actions);
-  const note=document.createElement('p');note.className='small';note.textContent='النتيجة محفوظة على هذا الجهاز فقط، وغير مرتبطة بالحساب حتى الآن.';r.append(note);
+  // الحقيقة بس: لو التسجيل على الحساب شغال منقولش إن النتيجة على الجهاز لوحدها.
+  const note=document.createElement('p');note.className='small';note.textContent=serverOn?'النتيجة بتتسجل على حسابك، والرصيد بيتحدّث على الخريطة.':'النتيجة محفوظة على هذا الجهاز فقط، وغير مرتبطة بالحساب حتى الآن.';r.append(note);
  };
  draw();
  }
