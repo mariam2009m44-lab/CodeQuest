@@ -153,6 +153,11 @@
 .auth-card .back-home-wrap { margin-top: 20px; }
 .auth-card .back-home { color: var(--muted); }
 .auth-card .hint { color: var(--muted); }
+.auth-card .input-field.is-invalid {
+  border-color: #dc2626;
+  box-shadow: 0 0 0 3px rgba(220, 38, 38, .12);
+}
+
 .auth-card .auth-message {
   border: 1px solid transparent;
   border-radius: 13px;

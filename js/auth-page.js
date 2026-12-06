@@ -144,6 +144,7 @@ if (!form) {
   message.setAttribute("role", "status");
   message.setAttribute("aria-live", "polite");
 
+  form.noValidate = true;
   form.insertAdjacentElement("afterend", message);
 
   function displayMessage(text, isError = false) {
@@ -151,6 +152,75 @@ if (!form) {
     message.classList.toggle("is-error", Boolean(isError) && Boolean(text));
     message.classList.toggle("is-success", Boolean(text) && !isError);
     message.setAttribute("role", isError ? "alert" : "status");
+  }
+
+  const FIELD_LABELS = {
+    name: "اسم العرض",
+    email: "البريد الإلكتروني",
+    password: "كلمة المرور"
+  };
+
+  const validateFields = () => {
+    for (const input of [nameInput, emailInput, passwordInput]) {
+      if (!input) continue;
+      const text = fieldMessage(input);
+      if (!text) {
+        input.removeAttribute("aria-invalid");
+        input.classList.remove("is-invalid");
+        continue;
+      }
+      input.setAttribute("aria-invalid", "true");
+      input.classList.add("is-invalid");
+      displayMessage(text, true);
+      try {
+        input.focus();
+      } catch {
+        /* focus is best effort */
+      }
+      return false;
+    }
+    return true;
+  };
+
+  function fieldMessage(input) {
+    const label = FIELD_LABELS[input.id] || "هذا الحقل";
+    const validity = input.validity || {};
+    if (validity.valueMissing) {
+      return input.id === "password"
+        ? "اكتب كلمة المرور."
+        : `اكتب ${label}.`;
+    }
+    if (validity.typeMismatch) {
+      return "اكتب بريدًا إلكترونيًا صحيحًا، مثل example@email.com.";
+    }
+    if (validity.tooShort) {
+      return input.id === "password"
+        ? "كلمة المرور لازم تكون 6 أحرف على الأقل."
+        : `${label} لازم يكون ${input.minLength} أحرف على الأقل.`;
+    }
+    if (validity.tooLong) {
+      return `${label} أطول من الحد المسموح.`;
+    }
+    if (validity.patternMismatch || validity.badInput) {
+      return `صيغة ${label} غير صحيحة.`;
+    }
+    if (validity.rangeUnderflow || validity.rangeOverflow || validity.stepMismatch) {
+      return `قيمة ${label} غير صحيحة.`;
+    }
+    return input.checkValidity() ? "" : `راجع ${label}.`;
+  }
+
+  for (const input of [nameInput, emailInput, passwordInput]) {
+    if (!input) continue;
+    input.addEventListener("input", () => {
+      if (input.validity?.valid !== false) {
+        input.removeAttribute("aria-invalid");
+        input.classList.remove("is-invalid");
+      }
+      if (message.classList.contains("is-error") && !message.querySelector("a")) {
+        displayMessage("");
+      }
+    });
   }
 
   function displayExistingAccountMessage() {
@@ -212,7 +282,7 @@ if (!form) {
   form.addEventListener("submit", async event => {
     event.preventDefault();
 
-    if (!form.reportValidity() || submitButton?.disabled) {
+    if (!validateFields() || submitButton?.disabled) {
       return;
     }
 
