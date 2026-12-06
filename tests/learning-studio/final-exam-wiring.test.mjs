@@ -34,3 +34,11 @@ test('pending-retry safety: pending key is per account; replaying the same paylo
  assert.equal(a.result.earned,def.size);assert.equal(b.result.earned,def.size);
  const stale=recordFinalExam(state,def,{language:'python',answers:[{id:'zzz',pick:0},...answers.slice(1)]},'v1');assert.equal(stale.refresh,true);
 });
+
+test('list indexing question has exactly one correct answer: items[-0] is an alias for items[0]',()=>{
+ const q=pool.find(x=>x.q==='كيف نصل إلى أول عنصر في القائمة؟');
+ assert.ok(q);
+ assert.equal(q.opts[q.a],'items[0]');
+ assert.equal(q.opts.includes('items[-0]'),false);
+ assert.equal(q.opts.includes('items[-1]'),true);
+});
