@@ -123,7 +123,7 @@ export async function runCodeOnServer(language, code, stdin = "") {
       Number(result.statusId) === 13 ||
       String(result.status || "").toLowerCase().includes("internal error")
     ) {
-      result.message = "أبلغ خادم التنفيذ عن خطأ داخلي (Judge0 status 13). هذا خطأ في خدمة التشغيل الخارجية وليس تشخيصًا لخطأ في كودك. انتظر قليلًا ثم أعد المحاولة.";
+      result.message = "أبلغ خادم التنفيذ عن خطأ داخلي. هذا خطأ في خدمة التشغيل الخارجية وليس تشخيصًا لخطأ في كودك. انتظر قليلًا ثم أعد المحاولة.";
       result.status = "خطأ داخلي في خدمة التنفيذ";
       result.errorCode = "JUDGE0_INTERNAL_ERROR";
     }
