@@ -37,6 +37,8 @@ html[data-theme="light"] body,html body{background:#f6f8fc!important;color:#2632
 .pl-btn:hover{background:#6256bd!important}
 .pl-result{margin-top:22px;padding:20px;background:#fff!important;color:#344055!important;border:1px solid #dfe5ef!important;border-radius:16px!important;box-shadow:0 6px 24px rgba(30,45,75,.04)}
 .pl-result h2{color:#293246!important;line-height:1.7}.pl-result p{color:#68758a!important;line-height:2}.pl-result a{color:#7166c9!important}
+.pl-result a.pl-alt{margin-inline-start:14px;color:#5b6478!important;font-weight:700;text-decoration:none;border-bottom:1px dashed #b9c2d4;padding-bottom:1px}
+.pl-result a.pl-alt:hover{border-bottom-color:#7166c9}
 .academy-footer{background:#fff!important;border-color:#e5e9f1!important}
 .academy-footer a{color:#596579!important}
 @media(max-width:600px){.academy-header{padding:13px 14px!important;gap:10px}.academy-header nav{gap:10px!important}.academy-header nav a{font-size:11px!important}.academy-brand{font-size:17px!important}.pl-wrap{padding-top:26px}.pl-free{padding:13px 14px;font-size:14px}.pl-lead{font-size:13px;margin-bottom:20px}.pl-q{padding:15px 13px 13px;border-radius:15px!important}.pl-q legend{font-size:15px;line-height:1.75;padding-inline:5px}.pl-q label{min-height:48px;padding:9px 10px;font-size:13px;gap:9px}.pl-q pre{font-size:12px;overflow-x:auto}.pl-btn{min-height:48px}}

@@ -27,7 +27,8 @@ form.addEventListener("submit", ev => {
   QS.forEach((x, i) => { const v = form.querySelector('input[name="q' + i + '"]:checked'); if (!v) blank = true; else if (Number(v.value) === x.c) s++; });
   const out = document.getElementById("plResult"); out.replaceChildren();
   if (blank) { out.hidden = false; const p = document.createElement("p"); p.textContent = "أجب عن كل الأسئلة أولًا."; out.append(p); return; }
-  const [h, t] = TEXT[levelFor(s)], h2 = document.createElement("h2"), p = document.createElement("p"), a = document.createElement("a");
+  const [h, t] = TEXT[levelFor(s)], h2 = document.createElement("h2"), p = document.createElement("p"), a = document.createElement("a"), b = document.createElement("a");
   h2.textContent = h; p.textContent = t + " (" + s + " من " + QS.length + ")"; a.href = "academy-registration.html"; a.textContent = "سجّل في الأكاديمية";
-  out.append(h2, p, a); out.hidden = false; out.scrollIntoView({ block: "nearest" });
+  b.href = "languages.html"; b.textContent = "شوف المسارات"; b.className = "pl-alt";
+  out.append(h2, p, a, b); out.hidden = false; out.scrollIntoView({ block: "nearest" });
 });
