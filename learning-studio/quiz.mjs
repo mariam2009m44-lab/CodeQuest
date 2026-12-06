@@ -35,8 +35,12 @@ const gateOpen=await (async()=>{if(!pack)return true;if(localHost&&q.get('gate')
    const completed=out.data.lessons||{},tests=out.data.lessonTests||{},exams=out.data.exams||{};
    const lessonsOk=pack.lessons.every(l=>completed[l.id]||tests[l.id]?.passed===true);
    const prevOk=unit<=1||exams[lang+'-'+(unit-1)]?.passed===true;
-   return lessonsOk&&prevOk;
-  }catch{return false}
+   if(lessonsOk&&prevOk)return true;
+   // The map marks lessons done from this device's own record. If the account
+   // has not caught up yet (pending write, offline, or progress made before the
+   // server recorded it), the learner must still reach the unit test: fall
+   // through to the same device check the map uses instead of locking the gate.
+  }catch{/* fall through to the device check */}
  }
  const ok=k=>{try{return JSON.parse(localStorage.getItem(k)||'null')?.passed===true}catch{return false}};
  const rec=(()=>{try{const r=JSON.parse(localStorage.getItem('codequest_lesson_progress_'+uid+'_'+lang)||'[]');return Array.isArray(r)?r:[]}catch{return []}})();
@@ -75,15 +79,15 @@ else{
    card.append(box,fb);
   }else{
    const ta=document.createElement('textarea');ta.className='quiz-code';ta.dir='ltr';ta.rows=8;ta.value=it.starter||'';ta.setAttribute('aria-label','كود السؤال '+(i+1));
-   const out=document.createElement('pre');out.dir='ltr';out.className='quiz-out';out.textContent='';
+   const out=document.createElement('pre');out.dir='ltr';out.className='quiz-out';out.textContent='';out.hidden=true;
    // The day's run counter, shown before it runs out instead of as a surprise. It is the server's own number; nothing is
    // counted or decided here.
    const quotaLine=document.createElement('p');quotaLine.className='quiz-quota';quotaLine.hidden=true;
    const showQuota=q=>{if(!q||!Number.isFinite(q.remaining)||!Number.isFinite(q.limit))return;quotaLine.textContent='فاضل لك '+q.remaining+' تشغيل النهاردة من '+q.limit+'. بيتجدد بعد نص الليل بتوقيت القاهرة.';quotaLine.hidden=false};
-   const stdinBox=it.tests.some(t=>t.stdin)?Object.assign(document.createElement('textarea'),{rows:2,dir:'ltr',className:'quiz-stdin',placeholder:'مدخلات للتجربة (اختياري)'}):null;
+   const stdinBox=it.tests.some(t=>t.stdin)?Object.assign(document.createElement('textarea'),{rows:2,dir:'ltr',className:'quiz-stdin',placeholder:'مدخلات للتجربة (اختياري)',style:'height:58px;min-height:58px;resize:vertical'}):null;
    const tryBtn=document.createElement('button');tryBtn.type='button';tryBtn.textContent='جرّب (مش بيتحسب)';
    const sub=document.createElement('button');sub.type='button';sub.className='primary';sub.textContent='سلّم الحل (مرة واحدة)';
-   tryBtn.onclick=async()=>{if(busy)return;busy=true;out.textContent='بيشتغل...';try{const ex=await selectExecutor(lang);const r=await ex(ta.value,stdinBox?stdinBox.value:'');if(!await sameAccount()){lockOut();return}out.textContent=r.ok?r.stdout:(r.message||r.stdout||'حصل خطأ');showQuota(r.quota)}catch(e){out.textContent=learnerReason(e,'تعذر التشغيل دلوقتي.')}busy=false};
+   tryBtn.onclick=async()=>{if(busy)return;busy=true;out.hidden=false;out.textContent='بيشتغل...';try{const ex=await selectExecutor(lang);const r=await ex(ta.value,stdinBox?stdinBox.value:'');if(!await sameAccount()){lockOut();return}out.textContent=r.ok?r.stdout:(r.message||r.stdout||'حصل خطأ');showQuota(r.quota)}catch(e){out.textContent=learnerReason(e,'تعذر التشغيل دلوقتي.')}busy=false};
    sub.onclick=async()=>{if(busy||answers[i])return;busy=true;sub.disabled=tryBtn.disabled=true;ta.readOnly=true;fb.hidden=false;fb.className='bubble reply';fb.textContent='بنصحح...';
     let g;try{g=await gradeCode(it,ta.value,await selectExecutor(lang))}catch(e){g={passed:false,results:[],ran:false}}
     if(!await sameAccount()){lockOut();return}

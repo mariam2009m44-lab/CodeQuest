@@ -54,5 +54,75 @@
     "badge": "مراجعة الوحدة",
     "title": "أدوات الطاقم العملية",
     "description": "مراجعة سريعة قبل اختبار الوحدة: double للأرقام اللي فيها كسور، وchar لرمز واحد، ورسالة واضحة للحالة اللي مش مدعومة. المدة 53 ثانية."
+  },
+  "python-2": {
+    "src": "/assets/videos/cody-python-unit-2.mp4",
+    "poster": "/assets/videos/cody-python-unit-2.jpg",
+    "badge": "فيديو الوحدة",
+    "title": "صناديق بيانات المحطة",
+    "description": "فيديو الوحدة كامل: صناديق بيانات المحطة. مشاهدة فقط، مفيش خطوات درس ولا تتبع تقدم. المدة 10 دقايق."
+  },
+  "python-3": {
+    "src": "/assets/videos/cody-python-unit-3.mp4",
+    "poster": "/assets/videos/cody-python-unit-3.jpg",
+    "badge": "فيديو الوحدة",
+    "title": "حسابات رحلة كودي",
+    "description": "فيديو الوحدة كامل: حسابات رحلة كودي. مشاهدة فقط، مفيش خطوات درس ولا تتبع تقدم. المدة 10 دقايق."
+  },
+  "python-4": {
+    "src": "/assets/videos/cody-python-unit-4.mp4",
+    "poster": "/assets/videos/cody-python-unit-4.jpg",
+    "badge": "فيديو الوحدة",
+    "title": "بوابات الأمان وقراراتها",
+    "description": "فيديو الوحدة كامل: بوابات الأمان وقراراتها. مشاهدة فقط، مفيش خطوات درس ولا تتبع تقدم. المدة 10 دقايق."
+  },
+  "python-6": {
+    "src": "/assets/videos/cody-python-unit-6.mp4",
+    "poster": "/assets/videos/cody-python-unit-6.jpg",
+    "badge": "فيديو الوحدة",
+    "title": "حقيبة أدوات منظمة",
+    "description": "فيديو الوحدة كامل: حقيبة أدوات منظمة. مشاهدة فقط، مفيش خطوات درس ولا تتبع تقدم. المدة 10 دقايق."
+  },
+  "python-7": {
+    "src": "/assets/videos/cody-python-unit-7.mp4",
+    "poster": "/assets/videos/cody-python-unit-7.jpg",
+    "badge": "فيديو الوحدة",
+    "title": "ورشة أوامر لها أسماء",
+    "description": "فيديو الوحدة كامل: ورشة أوامر لها أسماء. مشاهدة فقط، مفيش خطوات درس ولا تتبع تقدم. المدة 10 دقايق."
+  },
+  "python-8": {
+    "src": "/assets/videos/cody-python-unit-8.mp4",
+    "poster": "/assets/videos/cody-python-unit-8.jpg",
+    "badge": "فيديو الوحدة",
+    "title": "رسائل نقرأها ونحوّلها",
+    "description": "فيديو الوحدة كامل: رسائل نقرأها ونحوّلها. مشاهدة فقط، مفيش خطوات درس ولا تتبع تقدم. المدة 10 دقايق."
+  },
+  "python-9": {
+    "src": "/assets/videos/cody-python-unit-9.mp4",
+    "poster": "/assets/videos/cody-python-unit-9.jpg",
+    "badge": "فيديو الوحدة",
+    "title": "نصلح السبب ونحمي المسار",
+    "description": "فيديو الوحدة كامل: نصلح السبب ونحمي المسار. مشاهدة فقط، مفيش خطوات درس ولا تتبع تقدم. المدة 10 دقايق."
+  },
+  "python-10": {
+    "src": "/assets/videos/cody-python-unit-10.mp4",
+    "poster": "/assets/videos/cody-python-unit-10.jpg",
+    "badge": "فيديو الوحدة",
+    "title": "دفتر المحطة بالمفاتيح",
+    "description": "فيديو الوحدة كامل: دفتر المحطة بالمفاتيح. مشاهدة فقط، مفيش خطوات درس ولا تتبع تقدم. المدة 10 دقايق."
+  },
+  "python-11": {
+    "src": "/assets/videos/cody-python-unit-11.mp4",
+    "poster": "/assets/videos/cody-python-unit-11.jpg",
+    "badge": "فيديو الوحدة",
+    "title": "أدوات موثوقة من المكتبة",
+    "description": "فيديو الوحدة كامل: أدوات موثوقة من المكتبة. مشاهدة فقط، مفيش خطوات درس ولا تتبع تقدم. المدة 10 دقايق."
+  },
+  "python-12": {
+    "src": "/assets/videos/cody-python-unit-12.mp4",
+    "poster": "/assets/videos/cody-python-unit-12.jpg",
+    "badge": "فيديو الوحدة",
+    "title": "بطاقة المسكشف المتكاملة",
+    "description": "فيديو الوحدة كامل: بطاقة المسكشف المتكاملة. مشاهدة فقط، مفيش خطوات درس ولا تتبع تقدم. المدة 10 دقايق."
   }
 }
