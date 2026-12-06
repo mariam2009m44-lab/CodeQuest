@@ -44,7 +44,7 @@ const API="const S="+JSON.stringify(PEOPLE)+";const data={ok:true,data:{items:S,
     await p.waitForTimeout(200);
     const auditText=await p.locator('#adminAudit').innerText();
     assert.doesNotMatch(auditText,/لم يُنفَّذ بعد/,'the audit trail is filled from the owner listing');
-    assert.match(auditText,/التحقق من موافقة ولي الأمر/);assert.match(auditText,/حفظ مسابقة/);assert.match(auditText,/حذف منشور في مجموعة/);await p.locator('#sec-audit').screenshot({path:shotPath(`admin-audit-${w}.png`)});
+    assert.match(auditText,/التحقق من موافقة ولي الأمر/);assert.match(auditText,/حفظ مسابقة/);assert.match(auditText,/حذف منشور في مجموعة/);assert.match(auditText,/mona@example\.invalid/,'the audit target is shown by name, not a raw id'); assert.doesNotMatch(auditText,/targetUid|s3/,'no raw ids in the trail');await p.locator('#sec-audit').screenshot({path:shotPath(`admin-audit-${w}.png`)});await p.screenshot({path:shotPath(`admin-console-full-${w}.png`),fullPage:true});
     const classesBox=await p.locator('#adminClasses').innerText();
     assert.doesNotMatch(classesBox,/لم يُنفَّذ بعد/,'class monitoring is filled from the owner listing');
     const classText=await p.locator('#adminClasses .admin-class').first().innerText();
