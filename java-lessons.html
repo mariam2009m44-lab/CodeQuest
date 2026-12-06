@@ -750,7 +750,7 @@ html[data-theme="light"] .xp-pill { color: #805B00; }
     </a>
 
     <div class="top-actions">
-      <span class="xp-pill">⭐ XP: <span id="xpCount">0</span></span>
+      <span class="xp-pill">⭐ XP: <span id="xpCount">—</span></span>
       <span class="xp-pill">🌟 النجوم: <span id="starCount">0</span></span>
       <div class="lesson-user-avatar" id="lessonUserAvatar" aria-label="صورة الحساب"></div>
       <a class="back-link" href="java-chapters.html">← فصول Java</a>
@@ -1313,6 +1313,8 @@ html[data-theme="light"] .xp-pill { color: #805B00; }
     let challengeVerifiedOnServer = false;
     let accountXP = null;
     let accountStars = 0;
+    // Unknown until the account balance is read: never paint a false zero.
+    let accountWalletKnown = false;
 
     function escapeHTML(value) {
       return String(value ?? "").replace(/[&<>"']/g, character => ({
@@ -1399,9 +1401,9 @@ html[data-theme="light"] .xp-pill { color: #805B00; }
 
     function updateStats() {
       const xpElement = document.getElementById("xpCount");
-      if (xpElement) xpElement.textContent = getXP();
+      if (xpElement) xpElement.textContent = accountWalletKnown ? getXP() : "—";
       const starsElement = document.getElementById("starCount");
-      if (starsElement) starsElement.textContent = String(accountStars);
+      if (starsElement) starsElement.textContent = accountWalletKnown ? String(accountStars) : "—";
 
       const progress = readProgress();
       const completedCount = allLessons.filter(
@@ -2015,9 +2017,14 @@ html[data-theme="light"] .xp-pill { color: #805B00; }
         }
 
         try {
-          const profile = await getUserProfile();
-          accountXP = Number.isSafeInteger(profile.xp) ? profile.xp : 0;
-          accountStars = Number.isSafeInteger(profile.stars) ? profile.stars : 0;
+          // XP and stars come from the account's server-side balance, the same
+          // source every other screen reads.
+          const wallet = await (await import("./js/wallet.js")).getWallet();
+          if (wallet.known) {
+            accountXP = wallet.xp;
+            accountStars = wallet.stars;
+            accountWalletKnown = true;
+          }
           updateStats();
 
           if (accountXP > previousXP || accountStars > previousStars) {

@@ -1,4 +1,5 @@
 import { db } from "./firebase-config.js";
+import { getWallet } from "./wallet.js";
 
 import {
   logoutUser,
@@ -664,7 +665,7 @@ export const App = {
       this.unsubscribeProfile = onSnapshot(
         doc(db, "users", user.uid),
 
-        snapshot => {
+        async snapshot => {
           if (!isCurrent() || !snapshot.exists()) return;
 
           const data = snapshot.data();
@@ -674,8 +675,11 @@ export const App = {
             user.displayName ||
             "متعلم";
 
-          const nextXP = safeNumber(data.xp);
-          const nextStars = safeNumber(data.stars);
+          // The wallet is the account's server-side balance, not a field on the profile
+          // document. Read it from its one source; unknown values stay unknown.
+          const w = await getWallet().catch(() => ({ known: false }));
+          const nextXP = w.known ? w.xp : null;
+          const nextStars = w.known ? w.stars : null;
           const previousRewards =
             this.lastKnownRewards || readRewardSnapshot(user.uid);
 
@@ -688,6 +692,8 @@ export const App = {
           // celebrated when the learner returns to the dashboard.
           if (
             previousRewards &&
+            Number.isFinite(nextXP) &&
+            Number.isFinite(nextStars) &&
             (nextXP > previousRewards.xp || nextStars > previousRewards.stars)
           ) {
             window.dispatchEvent(new CustomEvent("codequest:cody-emotion", {
@@ -695,7 +701,7 @@ export const App = {
             }));
           }
 
-          this.lastKnownRewards = { xp: nextXP, stars: nextStars };
+          this.lastKnownRewards = Number.isFinite(nextXP) ? { xp: nextXP, stars: nextStars } : this.lastKnownRewards;
           writeRewardSnapshot(user.uid, this.lastKnownRewards);
           this.updateUI(data);
         },
@@ -795,22 +801,23 @@ export const App = {
   ===================================== */
 
   updateUI(data = {}) {
-    const totalXP = safeNumber(this.xp);
-    const level = Math.floor(totalXP / 100) + 1;
-    const xpInLevel = totalXP % 100;
+    const known = Number.isFinite(this.xp) && Number.isFinite(this.stars);
+    const totalXP = known ? this.xp : null;
+    const level = known ? Math.floor(totalXP / 100) + 1 : null;
+    const xpInLevel = known ? totalXP % 100 : 0;
 
     setText(".js-user-name", this.user);
-    setText(".js-user-xp", totalXP);
+    setText(".js-user-xp", known ? totalXP : "—");
 
     // Separate balances: stars are not coins.
-    setText(".js-user-stars", this.stars);
+    setText(".js-user-stars", known ? this.stars : "—");
     setText(".js-user-coins", this.coins);
 
-    setText(".js-user-level", level);
+    setText(".js-user-level", known ? level : "—");
 
-    setText("#userLevel", level);
+    setText("#userLevel", known ? level : "—");
     setText("#currentXP", xpInLevel);
-    setText("#currentXPLabel", totalXP);
+    setText("#currentXPLabel", known ? totalXP : "—");
     setText("#xpProgressText", `${xpInLevel}%`);
 
     renderUserAvatar(data);

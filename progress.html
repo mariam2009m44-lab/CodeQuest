@@ -465,6 +465,8 @@
 
     import { db } from "./js/firebase-config.js";
 
+    import { getWallet } from "./js/wallet.js";
+
     const $ = (id) => document.getElementById(id);
 
     const CURRICULUM_FILES = {
@@ -786,36 +788,6 @@
         : "لا توجد دروس مكتملة مسجلة خلال آخر 7 أيام.";
     }
 
-    async function loadAccountXP(uid) {
-      const profileRef = doc(
-        db,
-        "users",
-        uid
-      );
-
-      const profileSnapshot = await getDoc(profileRef);
-
-      if (!profileSnapshot.exists()) {
-        throw new Error(
-          "ملف الحساب غير موجود في Firestore."
-        );
-      }
-
-      const profile = profileSnapshot.data();
-
-      const xp = Number(profile.xp);
-
-      if (
-        !Number.isFinite(xp) ||
-        xp < 0
-      ) {
-        throw new Error(
-          "قيمة نقاط الخبرة في الحساب غير صالحة."
-        );
-      }
-
-      return Math.floor(xp);
-    }
 
     function readLocalProgress(uid, language) {
       try {
@@ -1163,12 +1135,15 @@
       let xpLoaded = false;
 
       try {
-        const xp = await loadAccountXP(user.uid);
+        // XP is the account's server-side balance: one source for every screen.
+        const wallet = await getWallet();
 
-        $("xpStat").textContent =
-          xp.toLocaleString("en-US");
-
-        xpLoaded = true;
+        if (wallet.known) {
+          $("xpStat").textContent = wallet.xp.toLocaleString("en-US");
+          xpLoaded = true;
+        } else {
+          $("xpStat").textContent = "—";
+        }
 
       } catch (error) {
         console.error(
