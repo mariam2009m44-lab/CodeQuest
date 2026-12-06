@@ -1,6 +1,6 @@
 const test=require('node:test'),assert=require('node:assert'),fs=require('fs'),path=require('path');
 const root=path.join(__dirname,'..','..');
-const PUBLIC=['index.html','languages.html','competitions.html'];
+const PUBLIC=['index.html','languages.html','competitions.html','placement.html','academy-hub.html','academy-registration.html','parent.html'];
 test('seo: only public pages are indexable and listed in the sitemap',()=>{
   const sm=fs.readFileSync(path.join(root,'sitemap.xml'),'utf8');
   for(const f of fs.readdirSync(root).filter(x=>x.endsWith('.html')&&!/^google[0-9a-f]{16}\.html$/.test(x))){
@@ -15,6 +15,10 @@ test('seo: only public pages are indexable and listed in the sitemap',()=>{
     }
   }
   for(const f of PUBLIC) assert.ok(sm.includes(f==='index.html'?'.app/</loc>':'/'+f),f+' in sitemap');
+  const verify=fs.readFileSync(path.join(root,'learning-studio','verify.html'),'utf8');
+  assert.ok(!/name="robots" content="[^"]*noindex/.test(verify),'learning-studio/verify.html must be indexable');
+  assert.ok(/rel="canonical"/.test(verify)&&/name="description"/.test(verify),'verify.html needs canonical and description');
+  assert.ok(sm.includes('/learning-studio/verify.html'),'verify.html in sitemap');
   const r=fs.readFileSync(path.join(root,'robots.txt'),'utf8');
   assert.ok(/Sitemap: https:\/\/codequest-mu-six\.vercel\.app\/sitemap\.xml/.test(r));
   assert.ok(!/Disallow:\s*\/\s*$/m.test(r),'robots must not block the whole site');
