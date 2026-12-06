@@ -1289,6 +1289,9 @@
       summaryIcon.className = "ri-award-line";
 
       const summaryText = document.createElement("span");
+      // A "5 / 6" ratio inside Arabic text is laid out right to left, which
+      // would read "6 / 5". Keep the two numbers in their own LTR run.
+      summaryText.dir = "ltr";
       summaryText.textContent = `${unlockedCount} / ${BADGES.length}`;
 
       badgeSummary.append(summaryIcon, summaryText);
@@ -1331,8 +1334,14 @@
 
         const progress = document.createElement("span");
         progress.className = "achievement-badge-status";
-        progress.textContent =
-          `${Math.min(completedCount, badge.requirement)} / ${badge.requirement} درس`;
+
+        // Same reason as the summary: the ratio keeps its own LTR direction so
+        // "12 / 20" never flips to "20 / 12" next to the Arabic word.
+        const progressRatio = document.createElement("span");
+        progressRatio.dir = "ltr";
+        progressRatio.textContent =
+          `${Math.min(completedCount, badge.requirement)} / ${badge.requirement}`;
+        progress.append(progressRatio, document.createTextNode(" درس"));
 
         card.append(
           iconContainer,
