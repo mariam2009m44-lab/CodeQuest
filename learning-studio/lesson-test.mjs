@@ -6,6 +6,7 @@ import {setProse} from './prose.mjs';
 import {buildLessonTestPayload} from './lesson-test-sync.mjs';
 import {postDurable,flushPending} from './progress-api.mjs';
 import {pilotActive} from './pilot.mjs';
+import {rememberWallet} from '../js/wallet.js';
 const du=n=>new URL(n,import.meta.url);
 const $=id=>document.getElementById(id),q=new URLSearchParams(location.search),lang=q.get('lang')||'python',lessonId=q.get('lesson')||'';
 const [bank,units]=await Promise.all([fetch(du('lesson-tests.json')).then(r=>r.json()),fetch(du('units.json')).then(r=>r.json())]);
@@ -61,6 +62,8 @@ else{
   const st=document.createElement('p');st.className='lt-status '+(s.passed?'pass':'fail');
   st.textContent=s.passed?'ناجح. الدرس التالي متاح.':'يحتاج مراجعة. حد النجاح '+PASS_PERCENT+'% (إجابتان صحيحتان من أربع).';
   r.append(score,st);
+  // مكافأة الدرس بتظهر هنا لحظة ما السيرفر يأكدها، بنفس شكل رصيد الهيدر في الخريطة.
+  const reward=document.createElement('div');reward.className='lt-reward';reward.hidden=true;r.append(reward);
   const ol=document.createElement('ol');ol.className='lt-review';
   items.forEach((it,i)=>{const li=document.createElement('li');li.className=answers[i].correct?'ok':'bad';
    const head=document.createElement('p');head.className='lt-rq';setProse(head,(answers[i].correct?'صحيح. ':'غير صحيح. ')+it.q);li.append(head);
@@ -69,7 +72,18 @@ else{
    if(!answers[i].correct){const why=document.createElement('p');why.className='lt-why';setProse(why,it.why);li.append(why)}
    ol.append(li)});
   r.append(ol);
-  fetch(du('features.json')).then(r=>r.json()).catch(()=>({})).then(async f=>{if(!(f.serverAssessment===true||pilotActive(uid,localStorage)))return;const {auth}=await import('/js/firebase-config.js');const ctx={uid:auth.currentUser?.uid||null,storage:localStorage,enabled:true,getToken:async force=>auth.currentUser?.getIdToken(force===true)??null,fetchFn:(u,o)=>fetch(u,o)};await postDurable({...ctx,key:'lt:'+lang+':'+lessonId,path:'/api/progress/lesson-test',payload:buildLessonTestPayload({language:lang,lessonId,answers,items})});await flushPending(ctx);const {mountPendingNotice}=await import('./pending-notice.mjs');mountPendingNotice({uid:ctx.uid,storage:localStorage,sendOpts:()=>({getToken:ctx.getToken,fetchFn:ctx.fetchFn})})}).catch(()=>{});
+  fetch(du('features.json')).then(r=>r.json()).catch(()=>({})).then(async f=>{if(!(f.serverAssessment===true||pilotActive(uid,localStorage)))return;const {auth}=await import('/js/firebase-config.js');const ctx={uid:auth.currentUser?.uid||null,storage:localStorage,enabled:true,getToken:async force=>auth.currentUser?.getIdToken(force===true)??null,fetchFn:(u,o)=>fetch(u,o)};const ack=await postDurable({...ctx,key:'lt:'+lang+':'+lessonId,path:'/api/progress/lesson-test',payload:buildLessonTestPayload({language:lang,lessonId,answers,items})});
+   // الرقم اللي بيتعرض هو اللي السيرفر رجّعه، مش حساب محلي.
+   const award=ack&&ack.state==='saved'&&ack.data&&ack.data.awarded;
+   if(award&&Number.isFinite(award.xp)&&Number.isFinite(award.stars)&&award.xp>0){
+    reward.replaceChildren();
+    const lab=document.createElement('span');lab.className='lt-reward-label';lab.textContent='مكافأة الدرس';
+    const xp=document.createElement('span');xp.className='lt-pill';xp.textContent='⚡ '+award.xp+' XP';
+    const star=document.createElement('span');star.className='lt-pill';star.textContent='⭐ '+award.stars;
+    reward.append(lab,xp,star);reward.hidden=false;
+    if(ack.data.wallet)rememberWallet(ctx.uid,ack.data.wallet);
+   }
+   await flushPending(ctx);const {mountPendingNotice}=await import('./pending-notice.mjs');mountPendingNotice({uid:ctx.uid,storage:localStorage,sendOpts:()=>({getToken:ctx.getToken,fetchFn:ctx.fetchFn})})}).catch(()=>{});
   const prev=(()=>{try{return JSON.parse(localStorage.getItem(lessonTestKey(lang,lessonId,uid))||'null')}catch{return null}})();
   // A pass is never removed by a later lower attempt.
   const keep=prev?.passed===true;try{localStorage.setItem(lessonTestKey(lang,lessonId,uid),JSON.stringify({percent:keep?Math.max(prev.percent,s.percent):s.percent,passed:keep||s.passed,at:Date.now(),source:'studio-device-only'}))}catch{}

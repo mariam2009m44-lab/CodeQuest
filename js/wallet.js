@@ -12,6 +12,14 @@ export function cachedWallet(uid) {
   return null;
 }
 
+// Store a balance the server has just confirmed, so another page opened offline
+// still shows a known number instead of nothing.
+export function rememberWallet(uid, wallet) {
+  if (!uid || !wallet) return;
+  if (!Number.isFinite(wallet.xp) || !Number.isFinite(wallet.stars)) return;
+  try { localStorage.setItem(cacheKey(uid), JSON.stringify({ xp: wallet.xp, stars: wallet.stars })) } catch {}
+}
+
 function shape(w) {
   if (!w || !Number.isFinite(w.xp) || !Number.isFinite(w.stars)) return null;
   return {

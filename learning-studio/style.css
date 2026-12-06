@@ -128,6 +128,14 @@ html[data-theme=light] .lt-status.pass{color:#0b7a55}html[data-theme=light] .lt-
 .lt-review li.ok{border-inline-start:4px solid #2fbf8a}.lt-review li.bad{border-inline-start:4px solid #e0707a}
 .lt-rq,.lt-ans,.lt-why{margin:4px 0}.lt-val{font-family:ui-monospace,Consolas,monospace;background:rgba(120,140,200,.16);border-radius:5px;padding:0 6px;unicode-bidi:isolate}
 .lt-actions{display:flex;flex-wrap:wrap;gap:12px;margin:18px 0 8px}
+/* مكافأة الدرس: نفس شكل رصيد الهيدر في الخريطة (نجمة + XP) */
+.lt-reward{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 14px;padding:10px 12px;border-radius:14px;border:1px solid rgba(255,214,107,.38);background:linear-gradient(100deg,rgba(255,214,107,.14),rgba(54,191,229,.10))}
+.lt-reward[hidden]{display:none}
+.lt-reward-label{font-weight:800;font-size:.82rem;color:#f8e4a2}
+.lt-pill{display:inline-flex;align-items:center;gap:4px;padding:5px 10px;border-radius:999px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:#f8e4a2;font-size:.78rem;font-weight:800;white-space:nowrap}
+html[data-theme=light] .lt-reward{background:linear-gradient(100deg,rgba(255,196,0,.16),rgba(54,191,229,.12));border-color:rgba(176,124,0,.35)}
+html[data-theme=light] .lt-reward-label{color:#6b4a00}
+html[data-theme=light] .lt-pill{color:#6b4a00;border-color:rgba(120,90,0,.25);background:rgba(255,255,255,.7)}
 .lt-btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 22px;border-radius:12px;font-weight:700;text-decoration:none;border:2px solid transparent;flex:1 1 180px}
 .lt-primary{background:#5b46c8;color:#fff!important;border-color:#4330a8}.lt-primary:hover{background:#6a55d6}
 .lt-secondary{background:transparent;color:inherit!important;border-color:rgba(160,136,236,.7)}
