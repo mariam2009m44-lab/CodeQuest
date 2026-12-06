@@ -5,6 +5,7 @@ import {
   resetPassword,
   signInWithGoogle,
   completeGoogleRedirect,
+  googleRedirectReturned,
   authError
 } from "./auth.js";
 
@@ -298,6 +299,9 @@ if (!form) {
   }
 
   // عند العودة من Google، استخرج النتيجة ثم أنشئ ملف Firestore فقط إذا لم يكن موجودًا.
+  // لا نعرض رسالة خطأ إلا إذا كان الطالب عائدًا فعلًا من تحويل Google؛
+  // أي فشل شبكة عند فتح الصفحة عاديًا يبقى في الكونسول فقط.
+  const fromGoogleRedirect = googleRedirectReturned();
   completeGoogleRedirect()
     .then(user => {
       if (user) window.location.replace(getNextPage());
@@ -307,6 +311,7 @@ if (!form) {
         code: error?.code || null,
         message: error?.message || String(error)
       });
+      if (!fromGoogleRedirect && !error?.hadSession) return;
       displayMessage(getErrorMessage(error), true);
       if (googleButton) {
         googleButton.disabled = false;

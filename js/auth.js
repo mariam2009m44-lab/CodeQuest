@@ -407,11 +407,39 @@ export async function signInWithGoogle() {
       }
 
       // Some mobile/in-app browsers block popups. Keep redirect as fallback.
+      markGoogleRedirectPending();
       await signInWithRedirect(auth, provider);
       return null;
     }
   } catch (error) {
     throw normalizeError(error);
+  }
+}
+
+const GOOGLE_REDIRECT_FLAG = "cq_google_redirect_pending";
+
+function markGoogleRedirectPending() {
+  try { sessionStorage.setItem(GOOGLE_REDIRECT_FLAG, "1"); } catch { /* storage unavailable */ }
+}
+
+function clearGoogleRedirectPending() {
+  try { sessionStorage.removeItem(GOOGLE_REDIRECT_FLAG); } catch { /* storage unavailable */ }
+}
+
+/**
+ * هل وصل الطالب إلى الصفحة عائدًا من تحويل Google؟
+ * نستخدم هذا لنعرض رسالة خطأ فقط في حالة العودة من التحويل،
+ * حتى لا تظهر رسالة حمراء لمن فتح الصفحة عاديًا ولم يكمل تسجيل الدخول بـ Google.
+ */
+export function googleRedirectReturned() {
+  try {
+    if (sessionStorage.getItem(GOOGLE_REDIRECT_FLAG) === "1") return true;
+  } catch { /* storage unavailable */ }
+  try {
+    const params = new URLSearchParams(location.search);
+    return params.has("authType") || (params.has("apiKey") && params.has("redirectUrl"));
+  } catch {
+    return false;
   }
 }
 
@@ -435,7 +463,13 @@ export async function completeGoogleRedirect() {
     await ensureUserProfile(user);
     return user;
   } catch (error) {
-    throw normalizeError(error);
+    const normalized = normalizeError(error);
+    // نحتفظ بعلامة إن كان فيه جلسة مسجّلة وقت الفشل، حتى تعرض الصفحة رسالة
+    // للطالب المسجّل بدل ما تفشل بصمت.
+    try { normalized.hadSession = Boolean(auth.currentUser); } catch { /* ignore */ }
+    throw normalized;
+  } finally {
+    clearGoogleRedirectPending();
   }
 }
 
