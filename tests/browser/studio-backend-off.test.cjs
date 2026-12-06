@@ -13,7 +13,7 @@ await p.addInitScript(()=>{window.studioAccountUser={uid:'a'}});
 await p.goto('https://studio.test/learning.html?lang=python');
 await p.waitForSelector('#accountProgress',{state:'attached'});await p.waitForTimeout(800);
 const text=await p.textContent('#accountProgress');
-assert.match(text,/لم يُفعّل بعد/);assert.doesNotMatch(text,/محفوظ للحساب|تم الحفظ/);
+assert.match(text,/محفوظ على هذا الجهاز/);assert.doesNotMatch(text,/محفوظ للحساب|تم الحفظ|حفظ الحساب لم/);
 assert.equal(await p.locator('#retryProgress').isVisible(),false);assert.equal(proofCalls,0);
 assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
 await p.goto('https://studio.test/learning.html?lang=java');await p.waitForSelector('#dialogue .msg.cody');
