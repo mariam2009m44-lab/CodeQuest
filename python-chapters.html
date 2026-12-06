@@ -207,7 +207,7 @@
     </a>
 
     <div style="font-weight: 900; color: var(--gold);">
-      XP: <span id="xpDisplay">0</span>
+      XP: <span id="xpDisplay">—</span>
     </div>
   </div>
 
@@ -344,14 +344,9 @@
     }
 
     function renderXp() {
-      const sharedXP = activeUserUid
-        ? localStorage.getItem(getScopedStorageKey(XP_KEY))
-        : null;
-      const legacyXP = activeUserUid
-        ? localStorage.getItem(getScopedStorageKey("cody_python_xp"))
-        : null;
-      const value = accountXP ?? (Number(sharedXP ?? legacyXP ?? 0) || 0);
-      document.getElementById("xpDisplay").textContent = String(value);
+      // رصيد الحساب من المحفظة على السيرفر فقط؛ لو مش معروف نعرض شرطة بدل رقم.
+      document.getElementById("xpDisplay").textContent =
+        Number.isFinite(accountXP) ? String(accountXP) : "—";
     }
 
     function buildChapterUrl(chapterId) {

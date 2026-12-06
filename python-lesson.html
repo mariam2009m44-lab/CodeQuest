@@ -4636,6 +4636,17 @@ function validateChapterData() {
 async function initializePythonLesson() {
   bindPageEvents();
 
+  // الرصيد من محفظة الحساب على السيرفر قبل أي حاجة تانية، عشان الصفحة ما تبدأش برقم مش معروف.
+  try {
+    const wallet = await (await import("./js/wallet.js")).getWallet();
+    if (wallet.known) {
+      accountXP = wallet.xp;
+      accountStars = wallet.stars;
+    }
+  } catch (error) {
+    console.warn("تعذر تحميل رصيد الحساب:", error);
+  }
+
   await loadStudentData();
 
   if (!validateChapterData()) {
