@@ -1,7 +1,6 @@
 import {CODY_HTML} from './cody-markup.mjs';
 import {gradeCode,summarize,byLesson,isPassed,afterLastUnit,PASS_PERCENT,MCQ_POINTS,CODE_POINTS,learnerReason} from './quiz-core.mjs';
 import './snippet-hint.mjs';
-import {showUnitVideo} from './unit-video.mjs';
 import {selectExecutor} from './execution.mjs';
 import {setProse} from './prose.mjs';
 import {draftKey,readDraft,writeDraft,clearDraft} from './quiz-draft.mjs';
@@ -58,8 +57,6 @@ if(!gateOpen){document.head.append(Object.assign(document.createElement('link'),
 else if(!data||!pack){$('quizTitle').textContent='لا يوجد اختبار لهذه الوحدة بعد.'}
 else{
  $('quizTitle').textContent='اختبار: '+pack.title;
- // A unit review video, when this unit has one, sits above the questions (never inside a lesson).
- showUnitVideo({language:lang,unit});
  const items=[...data.mcq.map(x=>({...x,kind:'mcq'})),...data.code.map(x=>({...x,kind:'code'}))];
  const titleOf=id=>pack.lessons.find(l=>l.id===id)?.title||id;
  $('quizIntro').textContent='الاختبار ده بيحسب نسبة. كل سؤال اختيار إجابته الأولى بتتحسب، وكل مهمة كود بتتحسب لما تضغط "سلّم الحل" مرة واحدة. زر "جرّب" بيشغّل الكود بس ومش بيتحسب. مفيش تلميحات أثناء الاختبار.';
