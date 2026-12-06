@@ -24,5 +24,5 @@ async function run(wrongFirst){
  const out={calls:[...calls],status:await p.locator('#serverStatus').innerText(),queue:await p.evaluate(u=>Object.keys(JSON.parse(localStorage.getItem('cq_pending_'+u)||'{}')),uid)};
  await p.locator('#quizResult').scrollIntoViewIfNeeded();await p.screenshot({path:wrongFirst?'/tmp/exam-sent-fail.png':'/tmp/exam-sent-pass.png'});await c.close();return out}
 let r=await run(false);assert.ok(r.calls.includes('progress/exam'),'exam is sent although the code check failed');assert.ok(r.queue.includes('ex2:python:1')&&r.queue.includes('ct:python:1:0'),'code-task and the follow-up exam stay queued: '+r.queue);assert.match(r.status,/ناجح/);
-r=await run(true);assert.ok(r.calls.includes('progress/exam'));assert.match(r.status,/لسه أقل من النجاح/);assert.match(r.status,/الوحدة دي لسه ناقصة/);
+r=await run(true);assert.ok(r.calls.includes('progress/exam'));assert.match(r.status,/لم تصل لدرجة النجاح/);assert.match(r.status,/الوحدة التالية ما زالت مقفولة/);
 console.log('exam sent despite code check pending ok (fixtures)');await b.close();srv.close()})().catch(e=>{console.error(e);process.exit(1)});

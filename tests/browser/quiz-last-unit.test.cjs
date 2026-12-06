@@ -8,7 +8,9 @@ async function run(flag,shot){const c=await b.newContext({viewport:{width:390,he
  await c.route('**/learning-studio/features.json',r=>r.fulfill({contentType:'application/json',body:JSON.stringify({serverAssessment:flag})}));
  await c.route('**/js/firebase-config.js',r=>r.fulfill({contentType:'text/javascript',body:`export const auth={currentUser:{uid:'u1',getIdToken:async()=>'mock-token'}};`}));
  await c.route('**/__local_verify',r=>r.fulfill({contentType:'application/json',body:JSON.stringify({ok:true,stdout:quiz.code[0].tests[0].expected})}));
- await c.route('https://codequest.mariam2009m44.workers.dev/**',r=>r.fulfill({status:200,contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:'{"success":true}'}));
+ await c.route('https://codequest.mariam2009m44.workers.dev/**',r=>{const u=r.request().url();
+  const body=/\/exam$/.test(u.split('?')[0])?'{"success":true,"percent":100,"passed":true,"codeVerified":true,"best":{"percent":100,"passed":true}}':'{"success":true}';
+  r.fulfill({status:200,contentType:'application/json',headers:{'access-control-allow-origin':'*'},body})});
  await c.route(/^https?:\/\/(?!localhost)(?!codequest\.mariam)/,r=>r.abort());
  const p=await c.newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message));
  await p.goto(L+'/learning-studio/quiz.html?lang=python&unit=12&uid=u1');await p.waitForSelector('.quiz-item');
@@ -16,6 +18,8 @@ async function run(flag,shot){const c=await b.newContext({viewport:{width:390,he
  for(let i=0;i<quiz.mcq.length;i++){const item=p.locator('.quiz-item').nth(i);await item.locator('.choices button',{hasText:new RegExp('^\\s*'+quiz.mcq[i].options[quiz.mcq[i].answer].replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'\\s*$')}).first().click()}
  await p.locator('.quiz-item').nth(quiz.mcq.length).locator('button.primary').click();
  await p.waitForSelector('#quizResult:not([hidden]) .quiz-status',{timeout:8000});await p.waitForTimeout(500);
+ // With server assessment on, the verdict shown is the account's own; wait for it to land.
+ if(flag){await p.waitForFunction(()=>{const t=document.getElementById('serverStatus')?.textContent||'';return t.length>0&&!/بنسجّل/.test(t)},null,{timeout:15000});await p.waitForTimeout(300)}
  const r=await p.evaluate(()=>({status:document.querySelector('#quizResult .quiz-status').textContent,link:document.querySelector('#quizResult a[href="/python-exam.html"]')?.textContent||null}));
  if(shot){await p.evaluate(()=>window.scrollTo(0,document.body.scrollHeight));await p.waitForTimeout(300);await p.screenshot({path:shot})}
  assert.deepEqual(errs,[]);await c.close();return r}

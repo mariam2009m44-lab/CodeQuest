@@ -10,6 +10,8 @@ await new Promise(r=>srv.listen(0,r));const L='http://localhost:'+srv.address().
 // Unit-exam pass flag is per account on this device. Real quiz page (stubbed execution), real map page (stubbed sign-in/records).
 const quizzes=JSON.parse(fs.readFileSync(path.join(root,'learning-studio/quizzes.json'),'utf8'));const quiz=quizzes['python-1'];
 const c=await b.newContext({viewport:{width:390,height:844}});await c.route(/^https?:\/\/(?!localhost)/,r=>r.abort());
+// This spec is about the DEVICE-scoped flag, which is the only path when server assessment is off.
+await c.route('**/learning-studio/features.json',r=>r.fulfill({contentType:'application/json',body:JSON.stringify({serverAssessment:false})}));
 let verifyOk=true;await c.route('**/__local_verify',r=>r.fulfill({contentType:'application/json',body:JSON.stringify({ok:true,stdout:verifyOk?quiz.code[0].tests[0].expected:'wrong'})}));
 const recs=[0,1,2,3].map(li=>({chapter:0,lesson:li,completed:true}));
 const as=async uidv=>{await c.unroute('**/js/auth.js').catch(()=>{});await c.route('**/js/auth.js',r=>r.fulfill({contentType:'text/javascript',body:`export const authError=null;export const requireUser=async()=>(${JSON.stringify(uidv?{uid:uidv}:null)});export const getLessonProgress=async()=>${JSON.stringify(uidv?recs:[])};export const getUserProfile=async()=>({xp:0,stars:0});`}))};
