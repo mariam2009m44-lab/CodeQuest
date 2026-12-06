@@ -539,3 +539,6 @@ html[data-theme="light"] .cw-video-meta{color:#5b6b86}
 html[data-theme="light"] .cw-video-kicker{color:#3b57c9}
 html[data-theme="light"] .cw-video-close{color:#22314d;background:#ffffffcc;border-color:#c9d6ea}
 html[data-theme="light"] .cw-video-backdrop{background:#0d1a2ecc}
+html[data-theme="light"] .cw-video-kicker{color:#2f6fd0}
+html[data-theme="light"] .cw-video-close{background:#ffffff;border-color:#c9d6ea;color:#16223a}
+html[data-theme="light"] .cw-video-close:hover{background:#eef3fb}
