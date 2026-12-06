@@ -439,11 +439,16 @@
         activeUserUid = user.uid;
         migrateLegacyPythonStorage(activeUserUid);
 
-        const [records, profile] = await Promise.all([
-          authModule.getLessonProgress("python"),
-          authModule.getUserProfile()
+        const [records] = await Promise.all([
+          authModule.getLessonProgress("python")
         ]);
-        accountXP = Number.isSafeInteger(profile?.xp) ? profile.xp : 0;
+        // الرصيد من محفظة الحساب على السيرفر، نفس مصدر باقي الشاشات.
+        try {
+          const wallet = await (await import("./js/wallet.js")).getWallet();
+          if (wallet.known) accountXP = wallet.xp;
+        } catch (error) {
+          console.warn("تعذر تحميل رصيد الحساب:", error);
+        }
         renderXp();
 
         /*

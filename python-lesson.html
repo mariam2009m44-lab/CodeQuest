@@ -3716,11 +3716,12 @@ html[data-theme="light"] .bottom-action {
       for (let attempt = 0; attempt < 5; attempt++) {
         if (attempt > 0) await new Promise(resolve => setTimeout(resolve, 700));
         try {
-          const authModule = await import("./js/auth.js");
-          const profile = await authModule.getUserProfile();
-          const nextStars = Number.isSafeInteger(profile.stars) ? profile.stars : 0;
-          accountXP = Number.isSafeInteger(profile.xp) ? profile.xp : accountXP;
-          accountStars = nextStars;
+          const wallet = await (await import("./js/wallet.js")).getWallet();
+          if (wallet.known) {
+            accountXP = wallet.xp;
+            accountStars = wallet.stars;
+          }
+          const nextStars = wallet.known ? wallet.stars : accountStars;
           updateProgressDisplay();
           if (nextStars > previousStars) {
             window.CodeQuestExperience?.reward({
@@ -4552,8 +4553,15 @@ async function loadStudentData() {
     const userRef = firestoreModule.doc(firebaseModule.db, "users", user.uid);
     const snapshot = await firestoreModule.getDoc(userRef);
     const userData = snapshot.exists() ? snapshot.data() : {};
-    accountXP = Number.isSafeInteger(userData.xp) ? userData.xp : 0;
-    accountStars = Number.isSafeInteger(userData.stars) ? userData.stars : 0;
+    try {
+      const wallet = await (await import("./js/wallet.js")).getWallet();
+      if (wallet.known) {
+        accountXP = wallet.xp;
+        accountStars = wallet.stars;
+      }
+    } catch (error) {
+      console.warn("تعذر تحميل رصيد الحساب:", error);
+    }
     updateProgressDisplay();
     const avatars = avatarModule.getAllAvatars();
     const inventory = Array.isArray(userData.inventory) ? userData.inventory : [];
