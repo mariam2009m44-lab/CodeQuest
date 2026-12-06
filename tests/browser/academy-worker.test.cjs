@@ -56,6 +56,8 @@ test('worker ON: applicant submits through the Worker, reload shows pending and 
   const dirs = a.w; const adminSetup = await setup(t, { workerOn: true, token: 'tokE' }); const svcKey = 'svc-academy-' + 'x'.repeat(130); adminSetup.w.stores.set(svcKey, a.w.stores.get(svcKey));
   const admin = await page(adminSetup.context, 'academy-admin.html'); await admin.p.waitForSelector('#pendingInstructors .admin-application');
   assert.match(await admin.p.textContent('#adminStats'), /طلبات مدربين جديدة/);
+  // The students panel loads after the applications list; wait for it to settle so a slow runner does not read the loading line.
+  await admin.p.waitForFunction(() => !/جارٍ التحميل/.test(document.getElementById('adminStudents').textContent), null, { timeout: 15000 });
   assert.match(await admin.p.textContent('#adminStudents'), /لا توجد ملفات طلاب حتى الآن/); await admin.p.waitForFunction(()=>!/جارٍ التحميل|لم يُنفَّذ بعد/.test(document.getElementById('adminClasses').textContent),null,{timeout:15000}); assert.match(await admin.p.textContent('#adminClasses'), /لا توجد فصول مجدولة|تعذّر تحميل الفصول/); assert.doesNotMatch(await admin.p.textContent('#adminClasses'), /لم يُنفَّذ بعد/); assert.match(await admin.p.textContent('.academy-intro p'), /تراجع طلبات المدربين/); assert.doesNotMatch(await admin.p.textContent('.academy-intro p'), /في مكان واحد/); assert.match(await admin.p.textContent('#adminState'), /تم تحديث الطلبات والملفات والمجموعات/);
   await admin.p.screenshot({ path: path.join(artifactDir, 'academy-admin-worker.png'), fullPage: true });
   await admin.p.locator('#pendingInstructors .admin-action').first().click();
