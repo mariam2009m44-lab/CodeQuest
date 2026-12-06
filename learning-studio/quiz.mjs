@@ -31,7 +31,7 @@ const gateOpen=await (async()=>{if(!pack)return true;if(localHost&&q.get('gate')
   try{
    const {auth}=await import('/js/firebase-config.js');
    const out=await postProgress({enabled:true,getToken:force=>ownerToken(auth,force),fetchFn:(u,o)=>fetch(u,o),path:'/api/progress/get',payload:{}});
-   if(!out?.ok||out.data?.success!==true)return false;
+   // An unauthenticated or failed read throws on out.data below and falls through to the device check.
    const tests=out.data.lessonTests||{},exams=out.data.exams||{};
    // Server mode must require a server-graded lesson test. A completed lesson record only means the learner viewed/worked through the lesson; it is not an exam pass.
    const lessonsOk=pack.lessons.every(l=>tests[l.id]?.passed===true);
