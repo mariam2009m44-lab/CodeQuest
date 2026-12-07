@@ -100,18 +100,21 @@ const pageTargets={
 // Every directory section gets the same two controls: a search box and a date. Both work on what the
 // section already loaded, so narrowing a list never costs another request.
 const sectionFilters={},sectionSource={},sectionRenderers={};
-function mountSectionFilter(key,anchor,{label="ابحث",placeholder="اكتب كلمة للبحث",search=true,count=true}={}){
+function mountSectionFilter(key,anchor,{label="ابحث",placeholder="اكتب كلمة للبحث",search=true,count=true,into=null}={}){
  if(!anchor||sectionFilters[key])return;
- const box=node("div","admin-student-tools");
+ const parts=[];
  let input=null,day=null,counter=null;
  if(search){const lab=node("label","admin-search-label",label);lab.htmlFor="sf-"+key;
   input=node("input","admin-search");input.id="sf-"+key;input.type="search";input.autocomplete="off";input.placeholder=placeholder;
-  box.append(lab,input);}
+  parts.push(lab,input);}
  const dayLab=node("label","admin-search-label","التاريخ");dayLab.htmlFor="sd-"+key;
  day=node("input","admin-search");day.id="sd-"+key;day.type="date";
- box.append(dayLab,day);
- if(count){counter=node("p","admin-count");counter.setAttribute("role","status");box.append(counter);}
- anchor.insertAdjacentElement("beforebegin",box);
+ parts.push(dayLab,day);
+ if(count){counter=node("p","admin-count");counter.setAttribute("role","status");parts.push(counter);}
+ // A section that already has a tools row gets these controls added to it instead of a second row.
+ if(into){const existing=into.querySelector(".admin-count");
+  for(const el of parts){if(existing)existing.insertAdjacentElement("beforebegin",el);else into.append(el);}}
+ else{const box=node("div","admin-student-tools");box.append(...parts);anchor.insertAdjacentElement("beforebegin",box);}
  sectionFilters[key]={input,day,count:counter};
  const rerender=()=>{const st=pageState[key];
   if(st&&pageTargets[key])pageTargets[key].render(st.items);
@@ -332,7 +335,7 @@ async function loadHubExtras(){
  // Audit trail: the owner decisions recorded in the Worker store, newest first.
  let aud={ok:false};
  try{aud=await academyWorker(currentUser,"admin/audit",{});}catch{}
- if(aud.ok){renderAudit(aud.data.items||[]);}else audit.replaceChildren(node("p","admin-empty","تعذّر تحميل سجل العمليات الآن."));
+ if(aud.ok){sectionSource.auditLogs=aud.data.items||[];renderAudit(sectionSource.auditLogs);}else audit.replaceChildren(node("p","admin-empty","تعذّر تحميل سجل العمليات الآن."));
  // Class monitoring: every scheduled and recent class from the owner-only listing, with how many tapped join.
  let sess={ok:false};
  try{sess=await academyWorker(currentUser,"admin/sessions",{});}catch{}
@@ -349,7 +352,10 @@ const intro=document.getElementById("adminIntro");
 function notFound(){content.hidden=true;intro.hidden=true;document.title="CodeQuest";state.style.color="";state.textContent="الصفحة غير موجودة. ";const a=node("a","","العودة إلى الرئيسية");a.href="index.html";state.append(a);setTimeout(()=>location.replace("index.html"),2500);}
 function mountFilters(){
  sectionRenderers.classes=renderSessions;sectionRenderers.groups=renderGroupsList;sectionRenderers.posts=renderReports;
- mountSectionFilter("students",students,{search:false,count:false});
+ // These two render straight from their own lists, so a filter change re-renders from the loaded copy.
+ sectionRenderers.students=()=>renderStudents(studentItems);
+ sectionRenderers.auditLogs=()=>renderAudit(sectionSource.auditLogs||[]);
+ mountSectionFilter("students",students,{search:false,count:false,into:document.querySelector("#sec-students .admin-student-tools")});
  mountSectionFilter("pendingInstructors",pending,{label:"ابحث في الطلبات",placeholder:"اسم أو بريد"});
  mountSectionFilter("instructors",instructors,{label:"ابحث في المدربين",placeholder:"اسم أو تخصص"});
  mountSectionFilter("classes",classes,{label:"ابحث في الفصول",placeholder:"عنوان أو مدرب"});
