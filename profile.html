@@ -1440,7 +1440,9 @@
 
             const accountSlot = document.getElementById("accountLessons");
             const deviceSlot = document.getElementById("deviceLessons");
-            if (accountSlot) accountSlot.textContent = String(accountCount);
+            // A cached snapshot is not the account's record: never print a zero for it.
+            const unconfirmed = snapshot.metadata?.fromCache === true;
+            if (accountSlot) accountSlot.textContent = unconfirmed ? "—" : String(accountCount);
             if (deviceSlot) deviceSlot.textContent = String(deviceOnly);
 
             renderBadges(accountCount + deviceOnly, accountCount, deviceOnly);
