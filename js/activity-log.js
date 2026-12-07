@@ -26,11 +26,13 @@ export async function logActivity(kind, page) {
 }
 
 // One page-open event per load, once a session is known.
-let pageLogged = false;
+let pageLogged = false, pageInFlight = false;
 async function logPageOnce() {
-  if (pageLogged) return;
+  if (pageLogged || pageInFlight) return;
+  pageInFlight = true;
   // Only a signed-in session counts, so an early attempt never burns the one shot for this load.
   const ok = await logActivity("page", pageName());
+  pageInFlight = false;
   if (ok) pageLogged = true;
 }
 [0, 1500, 4000].forEach(ms => setTimeout(logPageOnce, ms));

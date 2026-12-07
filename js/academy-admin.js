@@ -149,7 +149,7 @@ function dateLabel(value){return value?new Intl.DateTimeFormat("ar-EG",{dateStyl
 // updated, plus a count and a local search, so the owner can actually find a learner instead of scrolling.
 function studentMatches(item,term){if(!term)return true;const q=term.trim().toLowerCase();if(!q)return true;return [item.displayName,item.email,item.grade,item.ageBand].some(v=>String(v||"").toLowerCase().includes(q))}
 function renderStudents(items){
- studentItems=Array.isArray(items)?items:[];
+ studentItems=Array.isArray(items)?items:[];fillActStudents();
  const term=studentSearch?studentSearch.value:"";
  const shown=studentItems.filter(item=>studentMatches(item,term));
  students.replaceChildren();
