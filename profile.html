@@ -1251,13 +1251,9 @@
         if (language === "python") {
           if (chapterIndex >= 12) continue;
 
-          if (lessonIndex === 104) {
-            for (let lesson = 0; lesson < 4; lesson++) {
-              completed.python.add(`${chapterIndex}:${lesson}`);
-            }
-
-            continue;
-          }
+          // 104 is the chapter exam record, not a lesson: it never counts as
+          // completed lessons, the same rule progress.html applies.
+          if (lessonIndex === 104) continue;
 
           if (lessonIndex < 4) {
             completed.python.add(`${chapterIndex}:${lessonIndex}`);
