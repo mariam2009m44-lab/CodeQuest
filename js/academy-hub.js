@@ -46,6 +46,36 @@ async function api(path, body) {
 }
 function trackJoin(a, id) { a.addEventListener("click", () => { api("sessions/attend", { id }).catch(() => {}); }); }
 function fmt(ts) { return new Date(ts).toLocaleString("ar-EG", { weekday: "long", day: "numeric", month: "long", hour: "numeric", minute: "2-digit" }); }
+function escapeICS(value) { return String(value || "").replace(/\\/g, "\\\\").replace(/\r?\n/g, "\\n").replace(/,/g, "\\,").replace(/;/g, "\\;"); }
+function addSessionToCalendar(session) {
+  const start = new Date(session.startsAt), end = new Date(session.startsAt + (Number(session.durationMin) || 60) * 60000);
+  const stamp = date => date.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}Z$/, "Z");
+  const lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//CodeQuest//Academy//AR", "CALSCALE:GREGORIAN", "BEGIN:VEVENT",
+    "UID:" + escapeICS(session.id) + "@codequest", "DTSTAMP:" + stamp(new Date()), "DTSTART:" + stamp(start), "DTEND:" + stamp(end),
+    "SUMMARY:" + escapeICS(session.title), "DESCRIPTION:" + escapeICS((session.description || "") + " | المدرّب: " + (session.ownerName || "")),
+    "URL:" + String(session.linkUrl || "").replace(/[\\r\\n]/g, ""), "END:VEVENT", "END:VCALENDAR"];
+  const blob = new Blob([lines.join("\r\n")], { type: "text/calendar;charset=utf-8" });
+  const url = URL.createObjectURL(blob), link = document.createElement("a");
+  link.href = url; link.download = "CodeQuest-session-" + String(session.id || "event").replace(/[^a-z0-9_-]/gi, "") + ".ics";
+  document.body.append(link); link.click(); link.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+function filterSessionCards() {
+  const q = ($("sessionSearch")?.value || "").trim().toLocaleLowerCase("ar");
+  const range = $("sessionFilter")?.value || "all", now = Date.now();
+  const day = new Date(); day.setHours(0, 0, 0, 0);
+  const tomorrow = day.getTime() + 86400000, week = now + 7 * 86400000;
+  let shown = 0;
+  document.querySelectorAll("#sessionList .hub-item").forEach(card => {
+    const at = Number(card.dataset.startsAt || 0);
+    const text = (card.dataset.search || card.textContent).toLocaleLowerCase("ar");
+    const matchesText = !q || text.includes(q);
+    const matchesRange = range === "all" || (range === "today" && at >= day.getTime() && at < tomorrow) || (range === "week" && at >= now && at <= week);
+    card.hidden = !(matchesText && matchesRange); if (!card.hidden) shown++;
+  });
+  const empty = $("sessionFilterEmpty"); if (empty) empty.hidden = shown !== 0;
+}
+$("sessionSearch")?.addEventListener("input", filterSessionCards);
+$("sessionFilter")?.addEventListener("change", filterSessionCards);
 const TABS = ["trainers", "groups", "chats", "sessions"], TAB_ID = { trainers: "Trainers", groups: "Groups", chats: "Chats", sessions: "Sessions" };
 function setTab(name) {
   for (const t of TABS) { const on = t === name; $("pane" + TAB_ID[t]).hidden = !on; $("tab" + TAB_ID[t]).classList.toggle("is-active", on); $("tab" + TAB_ID[t]).setAttribute("aria-selected", String(on)); }
@@ -88,13 +118,18 @@ async function loadSessions() {
     list.replaceChildren();
     if (!state.sessions.length) { list.append(el("div", "hub-empty", "لا توجد جلسات قادمة الآن. ستظهر هنا عندما ينشر المدرب موعدًا.")); return; }
     for (const s of state.sessions) {
-      const card = el("article", "hub-item"); card.append(el("h3", "", s.title));
+      const card = el("article", "hub-item");
+      card.dataset.startsAt = String(s.startsAt || 0);
+      card.dataset.search = [s.title, s.description, s.ownerName, TRACKS[s.track] || s.track].join(" ");
+      card.append(el("h3", "", s.title));
       const meta = el("div", "hub-meta"); meta.append(el("span", "hub-pill", TRACKS[s.track] || s.track), el("span", "", fmt(s.startsAt)), el("span", "", s.durationMin + " دقيقة"), el("span", "", "المدرب: " + (s.ownerName || "—"))); if (s.mine) meta.append(el("span", "hub-pill", "ضغطوا انضمام: " + (s.attended || 0)));
       card.append(meta); if (s.description) card.append(el("p", "", s.description));
       const act = el("div", "hub-actions");
       const join = el("a", "hub-btn", "انضم للجلسة"); join.href = s.linkUrl; join.target = "_blank"; join.rel = "noopener noreferrer"; join.style.display = "inline-flex"; join.style.alignItems = "center"; join.style.textDecoration = "none"; trackJoin(join, s.id);
       const code = el("button", "hub-ghost", s.mine || state.role === "admin" ? "كود الجلسة" : "عرض كود المدرب"); code.type = "button"; code.addEventListener("click", () => openCode(s));
-      act.append(join, code);
+      const calendar = el("button", "hub-ghost", "＋ أضف للتقويم"); calendar.type = "button";
+      calendar.addEventListener("click", () => addSessionToCalendar(s));
+      act.append(join, code, calendar);
       if (s.mine || state.role === "admin") { const c = el("button", "hub-ghost hub-danger", "إلغاء الجلسة"); c.type = "button"; c.addEventListener("click", async () => { if (!confirm("إلغاء هذه الجلسة؟")) return; try { await api("sessions/cancel", { id: s.id }); loadSessions(); } catch (e) { alert(e.message); } }); act.append(c); }
       card.append(act); list.append(card);
     }
