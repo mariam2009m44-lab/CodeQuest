@@ -15,6 +15,26 @@ const REASONS = {
 const state = { user: null, role: "none", sessions: [], groups: [], chatId: "", since: 0, codeId: "", codeV: 0, timers: [] };
 const isTrainer = () => state.role === "trainer" || state.role === "admin";
 
+function updateOverview() {
+  $("statTrainers").textContent = Array.isArray(state.trainers) ? state.trainers.length : "—";
+  $("statGroups").textContent = Array.isArray(state.groups) ? state.groups.length : "—";
+  $("statSessions").textContent = Array.isArray(state.sessions) ? state.sessions.length : "—";
+  $("statMemberships").textContent = Array.isArray(state.groups) ? state.groups.filter(g => g.role === "owner" || g.role === "member").length : "—";
+}
+function bindCardSearch(inputId, cardSelector) {
+  const input = $(inputId);
+  if (!input) return;
+  input.addEventListener("input", () => {
+    const q = input.value.trim().toLocaleLowerCase("ar");
+    document.querySelectorAll(cardSelector).forEach(card => {
+      card.hidden = !!q && !String(card.dataset.search || card.textContent).toLocaleLowerCase("ar").includes(q);
+    });
+  });
+}
+bindCardSearch("trainerSearch", ".hub-trainer");
+bindCardSearch("groupSearch", ".hub-group");
+
+
 function el(tag, cls, text) { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
 function say(node, text, bad) { node.textContent = text || ""; node.classList.toggle("is-error", !!bad); }
 async function api(path, body) {
@@ -40,10 +60,10 @@ document.querySelectorAll("#bottomNav button").forEach(b => b.addEventListener("
 async function loadTrainers() {
   const box = $("trainerList");
   try {
-    const d = await api("trainers/list"); state.trainers = d.trainers || []; box.replaceChildren();
+    const d = await api("trainers/list"); state.trainers = d.trainers || []; updateOverview(); box.replaceChildren();
     if (!state.trainers.length) { box.append(el("div", "hub-empty", "لا يوجد مدرّسون معتمدون بعد. يظهر المدرّس هنا بعد أن تعتمده الإدارة.")); return; }
     for (const t of state.trainers) {
-      const c = el("article", "hub-card2 hub-trainer"), av = el("span", "hub-avatar"); avatar(av, t.name);
+      const c = el("article", "hub-card2 hub-trainer"), av = el("span", "hub-avatar"); c.dataset.search = [t.name, ...(t.specialties || []).map(x => TRACKS[x] || x), t.bio || ""].join(" "); avatar(av, t.name);
       c.append(av, el("strong", "", t.name), el("span", "hub-verified", "✓ معتمد"));
       const sp = el("div", "hub-tags"); t.specialties.forEach(x => sp.append(el("span", "hub-pill", TRACKS[x] || x))); c.append(sp);
       c.append(el("small", "", t.groups ? t.groups + " " + (t.groups === 1 ? "مجموعة" : "مجموعات") : "لا توجد مجموعات بعد"));
@@ -64,7 +84,7 @@ $("trClose").addEventListener("click", () => $("trDlg").close());
 async function loadSessions() {
   const list = $("sessionList");
   try {
-    const d = await api("sessions/list"); state.sessions = d.sessions || [];
+    const d = await api("sessions/list"); state.sessions = d.sessions || []; updateOverview();
     list.replaceChildren();
     if (!state.sessions.length) { list.append(el("div", "hub-empty", "لا توجد جلسات قادمة الآن. ستظهر هنا عندما ينشر المدرب موعدًا.")); return; }
     for (const s of state.sessions) {
@@ -125,7 +145,7 @@ $("nickCancel").addEventListener("click", () => $("nickDlg").close());
 async function loadGroups() {
   const list = $("groupList"), dir = $("groupDir");
   try {
-    const d = await api("groups/list"); state.groups = d.groups || [];
+    const d = await api("groups/list"); state.groups = d.groups || []; updateOverview();
     const sel = $("sessionGroup"); sel.length = 1;
     state.groups.filter(g => g.role === "owner" || state.role === "admin").forEach(g => sel.add(new Option(g.name, g.id)));
     const open = g => g.role === "owner" || g.role === "member" || state.role === "admin";
@@ -154,7 +174,7 @@ async function loadGroups() {
     const shown = state.groups.filter(g => !state.dirFilter || g.ownerName === state.dirFilter);
     if (!shown.length) dir.append(el("div", "hub-empty", isTrainer() ? "لم تنشئ مجموعات بعد. أنشئ أول مجموعة لطلابك من النموذج أعلاه." : "لا توجد مجموعات الآن. تظهر هنا مجموعات المدرّسين عندما يفتحونها."));
     for (const g of shown) {
-      const c = el("article", "hub-card2 hub-group"), av = el("span", "hub-avatar sq"); avatar(av, g.name);
+      const c = el("article", "hub-card2 hub-group"), av = el("span", "hub-avatar sq"); c.dataset.search = [g.name, TRACKS[g.track] || g.track, g.ownerName || "", g.description || ""].join(" "); avatar(av, g.name);
       c.append(av, el("strong", "", g.name), el("small", "", (TRACKS[g.track] || g.track) + " · المدرب: " + (g.ownerName || "—")));
       if (g.description) c.append(el("small", "", g.description));
       const capN = g.cap || 256, left = Math.max(0, capN - g.members); c.append(el("small", "hub-seats", g.members + " عضو" + (left ? "" : " · المجموعة ممتلئة")));
