@@ -53,7 +53,7 @@ function addSessionToCalendar(session) {
   const lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//CodeQuest//Academy//AR", "CALSCALE:GREGORIAN", "BEGIN:VEVENT",
     "UID:" + escapeICS(session.id) + "@codequest", "DTSTAMP:" + stamp(new Date()), "DTSTART:" + stamp(start), "DTEND:" + stamp(end),
     "SUMMARY:" + escapeICS(session.title), "DESCRIPTION:" + escapeICS((session.description || "") + " | المدرّب: " + (session.ownerName || "")),
-    "URL:" + String(session.linkUrl || "").replace(/[\\r\\n]/g, ""), "END:VEVENT", "END:VCALENDAR"];
+    "URL:" + String(session.linkUrl || "").replace(/[\r\n]/g, ""), "END:VEVENT", "END:VCALENDAR"];
   const blob = new Blob([lines.join("\r\n")], { type: "text/calendar;charset=utf-8" });
   const url = URL.createObjectURL(blob), link = document.createElement("a");
   link.href = url; link.download = "CodeQuest-session-" + String(session.id || "event").replace(/[^a-z0-9_-]/gi, "") + ".ics";
