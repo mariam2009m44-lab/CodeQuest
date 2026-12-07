@@ -25,6 +25,9 @@ const API="const S="+JSON.stringify(PEOPLE)+";const data={ok:true,data:{items:S,
     await c.route('**/js/academy-api.js',r=>r.fulfill({contentType:'text/javascript',body:API}));
     const p=await c.newPage();const errs=[];p.on('pageerror',e=>errs.push(String(e.message).slice(0,140)));
     await p.goto(L+'/academy-admin.html');
+    // The console shows one section at a time, so every read opens its own tab first.
+    const openTab=async k=>{await p.locator('[data-tab="'+k+'"]').click({timeout:20000});await p.waitForTimeout(350)};
+    await openTab('students');
     await p.waitForSelector('#adminStudents .admin-student',{timeout:20000});
     const count=await p.locator('#studentCount').textContent();
     const names=await p.locator('#adminStudents .admin-student h3').allTextContents();
@@ -42,14 +45,17 @@ const API="const S="+JSON.stringify(PEOPLE)+";const data={ok:true,data:{items:S,
     const empty=await p.locator('#adminStudents .admin-empty').textContent().catch(()=>'');
     await p.locator('#studentSearch').fill('');
     await p.waitForTimeout(200);
+    await openTab('audit');
     const auditText=await p.locator('#adminAudit').innerText();
     assert.doesNotMatch(auditText,/لم يُنفَّذ بعد/,'the audit trail is filled from the owner listing');
     assert.match(auditText,/التحقق من موافقة ولي الأمر/);assert.match(auditText,/حفظ مسابقة/);assert.match(auditText,/حذف منشور في مجموعة/);assert.match(auditText,/mona@example\.invalid/,'the audit target is shown by name, not a raw id'); assert.doesNotMatch(auditText,/targetUid|s3/,'no raw ids in the trail');await p.locator('#sec-audit').screenshot({path:shotPath(`admin-audit-${w}.png`)});await p.screenshot({path:shotPath(`admin-console-full-${w}.png`),fullPage:true});
+    await openTab('classes');
     const classesBox=await p.locator('#adminClasses').innerText();
     assert.doesNotMatch(classesBox,/لم يُنفَّذ بعد/,'class monitoring is filled from the owner listing');
     const classText=await p.locator('#adminClasses .admin-class').first().innerText();
-    assert.match(classText,/أساسيات Python/);assert.match(classText,/مجدول/);assert.match(classText,/الحضور: 7/);assert.match(classText,/المدة: 60/);assert.doesNotMatch(await p.locator('#adminStudents').innerText(),/pending_guardian/,'learner states are shown in Arabic, not as raw keys');await p.locator('#sec-classes').screenshot({path:shotPath(`admin-classes-${w}.png`)});
+    assert.match(classText,/أساسيات Python/);assert.match(classText,/مجدول/);assert.match(classText,/الحضور: 7/);assert.match(classText,/المدة: 60/);await p.locator('#sec-classes').screenshot({path:shotPath(`admin-classes-${w}.png`)});await openTab('students');assert.doesNotMatch(await p.locator('#adminStudents').innerText(),/pending_guardian/,'learner states are shown in Arabic, not as raw keys');
 
+    await openTab('students');
     const card=p.locator('#adminStudents .admin-student').first();
     await card.locator('button',{hasText:'عرض التقدم'}).click();
     await p.waitForTimeout(400);
@@ -58,6 +64,7 @@ const API="const S="+JSON.stringify(PEOPLE)+";const data={ok:true,data:{items:S,
     assert.match(prog,/دروس مكتملة: 9/);assert.match(prog,/اختبارات وحدات ناجحة: 3/);assert.match(prog,/أفضل نتيجة اختبار وحدة: 88%/);assert.match(prog,/آخر نشاط:/);
 
     const ov=await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1);
+    await openTab('students');
     await p.locator('#sec-students').scrollIntoViewIfNeeded();
     await p.screenshot({path:shotPath(`admin-directory-${w}.png`)});
     console.log(w,'count=',JSON.stringify(count),'names=',JSON.stringify(names),'filtered=',filtered,'after=',JSON.stringify(countAfter),'empty=',JSON.stringify(empty),'ov=',ov,'errs=',JSON.stringify(errs.slice(0,2)));
