@@ -16,6 +16,7 @@ function showTab(key,{push=true}={}){
   if(!TAB_KEYS.includes(key))key=TAB_KEYS[0];
   document.querySelectorAll(".cq-admin-tab").forEach(b=>{const on=b.dataset.tab===key;b.classList.toggle("is-active",on);b.setAttribute("aria-selected",on?"true":"false")});
   document.querySelectorAll(".admin-tab-panel").forEach(panel=>{panel.hidden=panel.dataset.panel!==key});
+  const statsBox=document.getElementById("adminStats");if(statsBox)statsBox.hidden=key!=="usage";
   if(push&&location.hash!=="#sec-"+key)history.replaceState(null,"","#sec-"+key);
 }
 document.querySelectorAll(".cq-admin-tab").forEach(b=>b.addEventListener("click",()=>showTab(b.dataset.tab)));
