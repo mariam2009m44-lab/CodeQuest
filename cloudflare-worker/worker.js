@@ -1029,7 +1029,7 @@ async function handleAcademy(request, env, origin, action) {
   const list = v => String(v || "").split(",").map(x => x.trim()).filter(Boolean);
   // Owner-only: exact Firebase uid match against the ACADEMY_ADMIN_UIDS dashboard secret. No email, domain, role, claim or approval ever grants admin.
   const isAdmin = list(env.ACADEMY_ADMIN_UIDS).includes(user.uid);
-  if ((action === "list" || action === "review") && !isAdmin) return jsonResponse({ success: false, message: "forbidden" }, 403, origin);
+  if ((action === "list" || action === "review" || action === "purge" || action === "noticetest") && !isAdmin) return jsonResponse({ success: false, message: "forbidden" }, 403, origin);
   // Identity probe only: confirms the exact admin uid, reads no stored record and returns no applicant data.
   if (adminProbe) return jsonResponse({ success: true, probeOnly: true, adminVerified: true }, 200, origin);
   const stub = env.STUDENT_PROGRESS.get(env.STUDENT_PROGRESS.idFromName(SERVICE_INSTANCE.academy));
@@ -1064,6 +1064,11 @@ async function handleAcademy(request, env, origin, action) {
   if (EXTRA.has(action)) {
     const pick = k => (typeof body[k] === "string" ? body[k].slice(0, 7000) : undefined);
     const payload = { uid: user.uid, admin: isAdmin, email: user.email, value: body, id: pick("id"), gid: pick("gid"), target: pick("target"), decision: pick("decision"), nick: pick("nick"), text: pick("text"), kind: pick("kind"), mid: pick("mid"), lang: pick("lang"), code: pick("code"), since: Number.isFinite(Number(body.since)) ? Number(body.since) : 0, on: body.on === true };
+    // Owner-only test notice: proves the mail path end to end without storing a student or an application.
+    if (action === "noticetest") {
+      const n = await sendAdminNotice(env, "test", user.uid);
+      return jsonResponse({ success: n.sent === true, sent: n.sent === true, reason: n.reason || "", lastNotice: await readLastNotice(env) }, 200, origin);
+    }
     const rx = await send(payload);
     if (action === "student" && rx.ok) await sendAdminNotice(env, "student", user.uid);
     const rdata = await rx.json();
@@ -1758,7 +1763,7 @@ export default {
       return handleProgress(request, env, origin, "exam");
     }
 
-    const ACADEMY_EXTRA = [["student-profile", "student"], ["my-role", "myrole"], ["admin/summary", "summary"], ["admin/students", "students"], ["admin/student-progress", "sprogress"], ["admin/sessions", "asess"], ["admin/audit", "audit"], ["admin/guardians", "guardians"], ["admin/guardian-review", "greview"], ["admin/groups", "agroups"], ["sessions/create", "scr"], ["sessions/list", "sls"], ["sessions/cancel", "scn"], ["sessions/code-put", "cput"], ["sessions/code-get", "cget"], ["groups/create", "gcr"], ["groups/list", "gls"], ["groups/join", "gjoin"], ["groups/review", "grev"], ["groups/remove", "grem"], ["groups/mute", "gmute"], ["groups/archive", "garch"], ["groups/post", "gpost"], ["groups/read", "gread"], ["groups/delete-msg", "gdel"], ["groups/report", "grep"], ["sessions/attend", "satt"], ["sessions/attendance", "sattl"], ["assignments/create", "acr"], ["assignments/list", "als"], ["assignments/mark", "amk"], ["assignments/delete", "adl"], ["trainers/list", "tls"], ["groups/co", "gco"], ["groups/delete", "gdelg"], ["competitions/list", "cmpl"], ["admin/competitions", "cmpa"], ["admin/competitions/save", "cmps"], ["admin/competitions/review", "cmpr"], ["admin/competitions/source", "cmpsrc"], ["admin/competitions/source-delete", "cmpsrd"], ["metrics/ping", "mping"], ["admin/metrics", "mread"]].map(([p, a]) => ["/api/academy/" + p, a]);
+    const ACADEMY_EXTRA = [["student-profile", "student"], ["my-role", "myrole"], ["admin/summary", "summary"], ["admin/students", "students"], ["admin/student-progress", "sprogress"], ["admin/sessions", "asess"], ["admin/audit", "audit"], ["admin/guardians", "guardians"], ["admin/guardian-review", "greview"], ["admin/groups", "agroups"], ["sessions/create", "scr"], ["sessions/list", "sls"], ["sessions/cancel", "scn"], ["sessions/code-put", "cput"], ["sessions/code-get", "cget"], ["groups/create", "gcr"], ["groups/list", "gls"], ["groups/join", "gjoin"], ["groups/review", "grev"], ["groups/remove", "grem"], ["groups/mute", "gmute"], ["groups/archive", "garch"], ["groups/post", "gpost"], ["groups/read", "gread"], ["groups/delete-msg", "gdel"], ["groups/report", "grep"], ["sessions/attend", "satt"], ["sessions/attendance", "sattl"], ["assignments/create", "acr"], ["assignments/list", "als"], ["assignments/mark", "amk"], ["assignments/delete", "adl"], ["trainers/list", "tls"], ["groups/co", "gco"], ["groups/delete", "gdelg"], ["competitions/list", "cmpl"], ["admin/competitions", "cmpa"], ["admin/competitions/save", "cmps"], ["admin/competitions/review", "cmpr"], ["admin/competitions/source", "cmpsrc"], ["admin/competitions/source-delete", "cmpsrd"], ["metrics/ping", "mping"], ["admin/metrics", "mread"], ["admin/purge", "purge"], ["admin/notice-test", "noticetest"]].map(([p, a]) => ["/api/academy/" + p, a]);
     for (const [path, act] of [...ACADEMY_EXTRA, ["/api/academy/instructor-application", "submit"], ["/api/academy/my-status", "status"], ["/api/academy/admin/applications", "list"], ["/api/academy/admin/review", "review"]]) {
       if (url.pathname === path && request.method === "POST") return handleAcademy(request, env, origin, act);
     }

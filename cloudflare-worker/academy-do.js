@@ -4,7 +4,7 @@ import * as G from "./academy-groups-core.js";
 import * as C from "./competitions-core.js";
 import * as M from "./metrics-core.js";
 import * as A from "./academy-audit-core.js";
-export const EXTRA = new Set(["student", "students", "summary", "guardians", "greview", "agroups", "scr", "sls", "scn", "cput", "cget", "gcr", "gls", "gjoin", "grev", "grem", "gmute", "garch", "gpost", "gread", "gdel", "grep", "myrole", "satt", "sattl", "acr", "als", "amk", "adl", "tls", "gco", "gdelg", "cmpl", "cmpa", "cmps", "cmpr", "cmpsrc", "cmpsrd", "cmpsync", "mping", "mread", "asess", "audit"]);
+export const EXTRA = new Set(["student", "students", "summary", "guardians", "greview", "agroups", "scr", "sls", "scn", "cput", "cget", "gcr", "gls", "gjoin", "grev", "grem", "gmute", "garch", "gpost", "gread", "gdel", "grep", "myrole", "satt", "sattl", "acr", "als", "amk", "adl", "tls", "gco", "gdelg", "cmpl", "cmpa", "cmps", "cmpr", "cmpsrc", "cmpsrd", "cmpsync", "mping", "mread", "asess", "audit", "purge", "noticetest"]);
 const fail = (r) => ({ status: r.status || 400, data: { success: false, message: r.reason } });
 const ok = (data = {}) => ({ status: 200, data: { success: true, ...data } });
 export async function handleExtra(tx, action, b, now, newId) {
@@ -44,6 +44,19 @@ export async function handleExtra(tx, action, b, now, newId) {
     const r = S.saveStudent(stuIdx, stu, uid, b.email, v.value, now); if (!r.ok) return fail(r);
     await tx.put("stu:" + uid, r.rec); await tx.put("stuidx", stuIdx);
     return ok({ status: r.rec.status });
+  }
+  // Owner-only permanent delete: removes the stored student profile and/or trainer application for one uid,
+  // plus its directory index entry, and records the deletion in the audit trail. Nothing is archived.
+  if (admin && action === "purge") {
+    const target = String(b.target || "").slice(0, 128);
+    if (!target) return fail({ status: 400, reason: "bad_target" });
+    const removed = [];
+    if (dir.apps && dir.apps[target]) { delete dir.apps[target]; await tx.put("dir", dir); removed.push("application"); }
+    if (stuIdx[target]) { delete stuIdx[target]; await tx.put("stuidx", stuIdx); removed.push("student_index"); }
+    if (await tx.get("stu:" + target)) { await tx.delete("stu:" + target); removed.push("student"); }
+    if (!removed.length) return ok({ removed: [] });
+    await audit("record_purged", { targetId: target, what: removed.join(",") });
+    return ok({ removed });
   }
   if (admin && action === "summary") {
     const apps = Object.values(dir.apps); const ses = (await tx.get("ses")) || {}; const grp = (await tx.get("grp")) || {}; const rep = (await tx.get("rep")) || [];

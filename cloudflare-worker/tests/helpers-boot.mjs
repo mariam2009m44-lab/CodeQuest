@@ -28,7 +28,7 @@ export function boot({ fetchImpl, jose } = {}) {
   if (jose) { sb.createRemoteJWKSet = jose.createRemoteJWKSet; sb.jwtVerify = jose.jwtVerify; }
   sb.globalThis = sb; vm.runInNewContext(source, sb);
   const stores = new Map();
-  const ns = { idFromName: n => n, get: id => { if (!stores.has(id)) { const m = new Map(); stores.set(id, { m, o: new sb.StudentProgress({ storage: { async transaction(fn) { return fn({ get: async k => m.has(k) ? JSON.parse(JSON.stringify(m.get(k))) : undefined, put: async (k, v) => { m.set(k, JSON.parse(JSON.stringify(v))); } }); } } }) }); } const h = stores.get(id); return { fetch: (u, init) => h.o.fetch(new Request(u, init)) }; } };
+  const ns = { idFromName: n => n, get: id => { if (!stores.has(id)) { const m = new Map(); stores.set(id, { m, o: new sb.StudentProgress({ storage: { async transaction(fn) { return fn({ get: async k => m.has(k) ? JSON.parse(JSON.stringify(m.get(k))) : undefined, put: async (k, v) => { m.set(k, JSON.parse(JSON.stringify(v))); }, delete: async k => { m.delete(k); } }); } } }) }); } const h = stores.get(id); return { fetch: (u, init) => h.o.fetch(new Request(u, init)) }; } };
   // Academy and parent services run as named instances of StudentProgress ("svc:academy", "svc:parent"); these views expose their stores to tests.
   const adirs = { get size() { return stores.has(SVC.academy) ? 1 : 0; }, values: () => (stores.has(SVC.academy) ? [stores.get(SVC.academy)] : []).values(), clear: () => stores.delete(SVC.academy) };
   const pls = { get size() { return stores.has(SVC.parent) ? 1 : 0; }, get: () => stores.get(SVC.parent) };

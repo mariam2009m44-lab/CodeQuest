@@ -3,6 +3,7 @@
 // Sends only to ADMIN_NOTICE_EMAIL (the owner's own address, a dashboard secret, never in the repo). Daily cap in KV. Failure never affects the user's request.
 export const NOTICE_DAILY_CAP = 50;
 const KINDS = {
+  test: { subject: "CodeQuest: إيميل تجربة", line: "ده إيميل تجربة من إعداد إشعارات لوحة الإدارة." },
   trainer: { subject: "CodeQuest: طلب مدرب جديد", line: "وصل طلب مدرب جديد." },
   student: { subject: "CodeQuest: تسجيل طالب جديد", line: "سجّل طالب جديد في الأكاديمية." }
 };
