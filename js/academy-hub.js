@@ -427,7 +427,7 @@ onAuthStateChanged(auth, async user => {
     if (state.role === "none" || String(state.role).startsWith("applicant_")) {
       const a = reg(); st.append(state.role === "applicant_pending" ? "طلبك كمدرب قيد المراجعة. يمكنك أيضًا إكمال ملف الطالب من " : "أكمل التسجيل أولًا كطالب أو مدرب من ", a, "."); $("hubBody").hidden = true; return;
     }
-    st.textContent = state.role === "admin" ? "أنت في وضع الإدارة." : state.role === "trainer" ? "أهلًا بك أيها المدرب المعتمد." : "ملفك مفعّل. اختر جلسة أو مجموعة.";
+    st.textContent = state.role === "admin" ? "أنت في وضع الإدارة." : state.role === "trainer" ? "أهلًا بك في وضع المدرب المعتمد." : "ملفك مفعّل. اختر جلسة أو مجموعة.";
     $("hubBody").hidden = false; $("bottomNav").hidden = false; $("sessionCreate").hidden = !isTrainer(); $("groupCreate").hidden = !isTrainer();
     await loadGroups(); loadNext(); setTab(state.groups.some(g => g.role === "owner" || g.role === "member") ? "chats" : "trainers");
   } catch (e) { st.hidden = false; st.textContent = e.message; $("hubBody").hidden = true; }

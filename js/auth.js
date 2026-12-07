@@ -86,6 +86,15 @@ function validateLessonPosition(chapter, lesson) {
   }
 }
 
+// Stored when the account has no name yet; the UI shows «أهلًا بك» instead of it.
+export const NO_NAME_LABEL = "حساب CodeQuest";
+
+// True when the account has no name of its own yet (never set, or carrying the older placeholder).
+export function unsetName(value) {
+  const v = String(value || "").trim();
+  return !v || v === NO_NAME_LABEL || v === "متعلم";
+}
+
 export function authError(error) {
   const messages = {
     "auth/invalid-email": "البريد الإلكتروني غير صحيح.",
@@ -197,13 +206,15 @@ export async function ensureUserProfile(user) {
       };
     }
 
-    const suggestedName = user.displayName || "متعلم";
+    const suggestedName = user.displayName || "";
     const normalizedName = normalizeName(suggestedName);
 
+    // No default name: the profile field still needs a value the rules accept, so it holds a neutral
+    // label that the interface treats as "the student has not set a name yet".
     const displayName =
       normalizedName.length >= 2
         ? normalizedName
-        : "متعلم";
+        : NO_NAME_LABEL;
 
     const profile = {
       uid: user.uid,

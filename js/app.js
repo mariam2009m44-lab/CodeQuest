@@ -5,7 +5,8 @@ import {
   logoutUser,
   requireUser,
   getCurrentUser,
-  ensureUserProfile
+  ensureUserProfile,
+  unsetName
 } from "./auth.js";
 
 import {
@@ -544,7 +545,7 @@ export function readLocalLessonProgress(uid) {
 ========================================= */
 
 export const App = {
-  user: "متعلم",
+  user: "",
 
   xp: 0,
   stars: 0,
@@ -670,10 +671,10 @@ export const App = {
 
           const data = snapshot.data();
 
-          this.user =
-            data.displayName ||
-            user.displayName ||
-            "متعلم";
+          {
+            const rawName = String(data.displayName || user.displayName || "").trim();
+            this.user = unsetName(rawName) ? "" : rawName;
+          }
 
           // The wallet is the account's server-side balance, not a field on the profile
           // document. Read it from its one source; unknown values stay unknown.
@@ -806,7 +807,7 @@ export const App = {
     const level = known ? Math.floor(totalXP / 100) + 1 : null;
     const xpInLevel = known ? totalXP % 100 : 0;
 
-    setText(".js-user-name", this.user);
+    if (this.user) setText(".js-user-name", this.user);
     setText(".js-user-xp", known ? totalXP : "—");
 
     // Separate balances: stars are not coins.

@@ -153,7 +153,7 @@
   </main>
 
   <script type="module">
-    import { requireUser } from "./js/auth.js";
+    import { requireUser, unsetName } from "./js/auth.js";
     import { getWallet } from "./js/wallet.js";
 
     const list = document.getElementById("leaderboardList");
@@ -166,7 +166,7 @@
       const nameElement = document.createElement("div");
       nameElement.className = "leader-name";
       nameElement.textContent =
-        typeof user.displayName === "string" && user.displayName.trim()
+        typeof user.displayName === "string" && !unsetName(user.displayName)
           ? user.displayName.slice(0, 50)
           : "تقدمك";
 

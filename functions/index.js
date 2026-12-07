@@ -2945,7 +2945,7 @@ exports.enrollInLiveClass = onCall(
         const membershipRef = db.collection("teacherGroups").doc(linkedGroupId).collection("members").doc(uid);
         const membership = await transaction.get(membershipRef);
         if (!membership.exists || membership.data()?.status !== "active" || membership.data()?.role !== "student") {
-          throw new HttpsError("permission-denied", "هذا الفصل مخصص لأعضاء المجموعة المعتمدة فقط. قدّمي طلب انضمام للمجموعة أولًا.");
+          throw new HttpsError("permission-denied", "هذا الفصل مخصص لأعضاء المجموعة المعتمدة فقط. لازم طلب انضمام للمجموعة أولًا.");
         }
       }
       const capacity = Number(classSnapshot.data()?.capacity || 12);
