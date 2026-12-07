@@ -1124,6 +1124,9 @@
         javaResult.completed;
 
       const deviceOnlyCompleted = Math.max(0, totalCompleted - accountCompleted);
+      // قراءة الحساب فشلت؟ لا نعرض صفرًا كأنه الحقيقة.
+      const cloudFailed = cloudReadErrors.length > 0;
+      const accountLabel = cloudFailed ? "—" : accountCompleted;
 
       const totalLessons =
         pythonResult.total +
@@ -1135,16 +1138,22 @@
         ? (accountCompleted / totalLessons) * 100
         : 0;
 
-      setGauge(overallPercent);
+      if (cloudFailed) {
+        $("overallProgress").textContent = "—";
+        $("progressGauge").style.background =
+          "conic-gradient(var(--border-soft) 0%, var(--border-soft) 100%)";
+      } else {
+        setGauge(overallPercent);
+      }
 
       $("overallDetails").textContent =
-        `${accountCompleted} درسًا مكتملًا محفوظًا في حسابك من أصل ${totalLessons}.` +
+        `${accountLabel} درسًا مكتملًا محفوظًا في حسابك من أصل ${totalLessons}.` +
         (deviceOnlyCompleted > 0
           ? ` وعلى هذا الجهاز أيضًا: ${deviceOnlyCompleted}.`
           : "");
 
       $("lessonsStat").textContent =
-        `${accountCompleted} من ${totalLessons}`;
+        `${accountLabel} من ${totalLessons}`;
 
       // الامتحانات لا تُحسب كدروس في النشاط الأسبوعي.
       renderWeeklyActivity([
