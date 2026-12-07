@@ -4,6 +4,7 @@
 import {gradeCode,learnerReason} from './quiz-core.mjs';
 import {selectExecutor} from './execution.mjs';
 import {setProse} from './prose.mjs';
+import {postProgress} from './progress-api.mjs';
 const du=n=>new URL(n,import.meta.url);
 const q=new URLSearchParams(location.search),id=q.get('project')||'';
 const $=i=>document.getElementById(i);
@@ -25,7 +26,21 @@ else{
  $('pjTitle').textContent=pj.title;$('pjTitle').append(el('span',{className:'pj-level',textContent:pj.level}));
  const key=uid?'codequest_studio_project_'+uid+'_'+pj.id:null;
  let saved={};if(key){try{saved=JSON.parse(localStorage.getItem(key)||'{}')||{}}catch{saved={}}}
- const persist=()=>{if(!key)return;try{localStorage.setItem(key,JSON.stringify(saved))}catch{}};
+ // The project belongs to the account, not the device: when the account copy is newer it wins on open, and every
+ // edit is pushed to the account. The device copy stays as the offline cache so a dropped connection never loses work.
+ const getToken=async force=>{try{const {auth}=await import('/js/firebase-config.js');return (await auth.currentUser?.getIdToken(force===true))||null}catch{return null}};
+ let accountCopy=false,syncNote='محفوظ على هذا الجهاز.';
+ if(!localHost&&uid){try{const o=await postProgress({enabled:true,getToken,fetchFn:(u,i)=>fetch(u,i),path:'/api/progress/project',payload:{language:pj.language,projectId:pj.id}});
+  if(o&&o.success&&o.project){accountCopy=true;syncNote='محفوظ على حسابك.';
+   if(Number(o.project.updatedAt||0)>Number(saved.savedAt||0)){saved={...saved,code:o.project.code,passed:o.project.passed===true,passedCode:o.project.passed?o.project.code:undefined,savedAt:o.project.updatedAt}}}}catch{}}
+ const persist=()=>{saved.savedAt=Date.now();if(key){try{localStorage.setItem(key,JSON.stringify(saved))}catch{}}};
+ let pushTimer=0,pushing=false;
+ const pushAccount=async()=>{if(localHost||!uid||pushing)return;pushing=true;
+  try{const o=await postProgress({enabled:true,getToken,fetchFn:(u,i)=>fetch(u,i),path:'/api/progress/project-save',payload:{language:pj.language,projectId:pj.id,code:typeof saved.code==='string'?saved.code:'',passed:saved.passed===true}});
+   if(o&&o.success){accountCopy=true;syncNote='محفوظ على حسابك.'}else{syncNote='محفوظ على هذا الجهاز لحد ما الاتصال يرجع.'}}
+  catch{syncNote='محفوظ على هذا الجهاز لحد ما الاتصال يرجع.'}
+  finally{pushing=false;drawStatus()}};
+ const queueSave=()=>{if(localHost||!uid)return;clearTimeout(pushTimer);pushTimer=setTimeout(pushAccount,900)};
  body.append(prose('p',pj.goal),el('h2',{textContent:'المطلوب'}));
  const ul=el('ul',{className:'pj-reqs'});pj.requirements.forEach(r=>ul.append(prose('li',r)));body.append(ul);
  // Hint ladder: closed by default, one step at a time, count kept so the learner sees how much help was used.
@@ -38,8 +53,8 @@ else{
  const ta=el('textarea',{className:'quiz-code',dir:'ltr',rows:12,value:typeof saved.code==='string'&&saved.code!==''?saved.code:pj.starter});ta.setAttribute('aria-label','كود المشروع');
  
  const status=el('p',{id:'pjStatus',className:'pj-note'});status.setAttribute('role','status');
- const drawStatus=()=>{status.textContent=saved.passed&&saved.passedCode===ta.value?'الكود الحالي نجح في كل الحالات.':(saved.passed?'نجحت قبل كده بنسخة تانية من الكود. الكود الحالي لسه ما اتحققش: اضغط تحقق.':'')};
- ta.addEventListener('input',()=>{saved.code=ta.value;persist();if(res.childNodes.length){res.replaceChildren()}drawStatus()});
+ const drawStatus=()=>{const head=saved.passed&&saved.passedCode===ta.value?'الكود الحالي نجح في كل الحالات.':(saved.passed?'نجحت قبل كده بنسخة تانية من الكود. الكود الحالي لسه ما اتحققش: اضغط تحقق.':'');status.textContent=head?(head+' '+syncNote).trim():''};
+ ta.addEventListener('input',()=>{saved.code=ta.value;persist();queueSave();if(res.childNodes.length){res.replaceChildren()}drawStatus()});
  body.append(el('h2',{textContent:'كودك'}),ta,status);
  const tryTa=el('textarea',{className:'quiz-stdin pj-try',dir:'ltr',rows:3,value:pj.trySetup});tryTa.setAttribute('aria-label',pj.tryLabel);
  body.append(prose('p',pj.tryLabel,{className:'pj-note'}),tryTa);
@@ -61,10 +76,10 @@ else{
    if(!r.ok){li.append(el('pre',{textContent:'المتوقع:\n'+t.expected+'\nالناتج:\n'+(r.ran&&!r.student?r.stdout:(r.message||'خطأ في التشغيل'))}))}list.append(li)});
   res.append(list);
   const note=hiddenTotal?(hiddenFail===0?'كل الحالات المخفية ('+hiddenTotal+') نجحت كمان.':'في '+hiddenFail+' من '+hiddenTotal+' حالات مخفية فشلت. فكّر في الحالات الحدّية: قيمة على الحد، قائمة فاضية، تكرار.'):'';
-  if(g.passed){res.append(el('p',{className:'bubble reply fit',textContent:'مشروعك نجح في كل الحالات. '+note}));saved.passed=true;saved.passedCode=ta.value;saved.passedAt=Date.now();saved.hintsAtPass=used;persist();drawStatus();
+  if(g.passed){res.append(el('p',{className:'bubble reply fit',textContent:'مشروعك نجح في كل الحالات. '+note}));saved.passed=true;saved.passedCode=ta.value;saved.passedAt=Date.now();saved.hintsAtPass=used;persist();queueSave();drawStatus();
    res.append(el('h3',{textContent:'جرّب تطوّر مشروعك'}),prose('p',pj.extension),el('a',{className:'primary',href:'/playground.html',textContent:'افتح مختبر الأكواد'}))}
   else res.append(el('p',{className:'bubble reply retry',textContent:'لسه في حالات فاشلة. '+note}));
-  res.append(el('p',{className:'pj-note',textContent:'ده تدريب: النتيجة محفوظة على هذا الجهاز لحسابك بس، ومش بتتحسب في الشهادة أو المكافآت، والحالات المخفية دي فحص تدريبي مش امتحان رسمي.'}))};
+  res.append(el('p',{className:'pj-note',textContent:(accountCopy||localHost?'ده تدريب: مشروعك محفوظ على حسابك، ':'ده تدريب: النتيجة محفوظة على هذا الجهاز لحسابك بس، ')+'ومش بتتحسب في الشهادة أو المكافآت، والحالات المخفية دي فحص تدريبي مش امتحان رسمي.'}))};
  body.append(el('div',{className:'pj-actions'},tryBtn,checkBtn),out,res);
  drawStatus();
 }

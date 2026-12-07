@@ -278,3 +278,30 @@ export function recordFinalExam(state, def, input, version) {
   state.finals[input.language] = prev && (prev.passed || prev.percent > r.percent) ? prev : { percent: r.percent, passed: r.passed, version };
   return { ok: true, result: r, best: state.finals[input.language] };
 }
+
+// Unit projects: the learner's own code, saved on their account. One record per language+project, capped so a
+// single save can never grow the account state without bound. No grading data is stored here.
+export const MAX_PROJECT_CODE = 20000;
+const projectKey = (language, projectId) => String(language || "") + "::" + String(projectId || "");
+function publicProject(rec) {
+  return { language: rec.language, projectId: rec.projectId, code: rec.code, passed: rec.passed === true, updatedAt: rec.updatedAt || 0 };
+}
+export function saveProject(state, { language, projectId, code, passed }, nowMs) {
+  const lang = String(language || ""), id = String(projectId || "");
+  if (!lang || !id || lang.length > 40 || id.length > 60) return { ok: false, reason: "bad_project" };
+  if (typeof code !== "string" || code.length > MAX_PROJECT_CODE) return { ok: false, reason: "bad_code" };
+  state.projects = state.projects || {};
+  const key = projectKey(lang, id), prev = state.projects[key] || {};
+  const isPass = passed === true;
+  state.projects[key] = {
+    language: lang, projectId: id, code,
+    passed: isPass || prev.passed === true,
+    passedAt: isPass ? (prev.passedAt || nowMs) : (prev.passedAt || 0),
+    updatedAt: nowMs
+  };
+  return { ok: true, project: publicProject(state.projects[key]) };
+}
+export function readProject(state, { language, projectId }) {
+  const rec = state.projects && state.projects[projectKey(language, projectId)];
+  return rec ? publicProject(rec) : null;
+}

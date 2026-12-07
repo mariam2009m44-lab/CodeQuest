@@ -2,7 +2,7 @@
 import { createRemoteJWKSet, jwtVerify } from "jose";
 import { describeGeminiFailure } from "./cody-errors.js";
 import { classifyCodyQuestion } from "./cody-classifier.js";
-import { emptyState, recordLesson, recordExam, recordLessonTest, walletOf, codeTaskTests, recordCodeTask, practicePlan, recordPractice, issueCertificate, listCertificates, recordFinalExam, missingUnitExams, certificateEligibility, saveResume, purgeExpired, resumeView } from "./progress-core.js";
+import { emptyState, recordLesson, recordExam, recordLessonTest, walletOf, codeTaskTests, recordCodeTask, practicePlan, recordPractice, issueCertificate, listCertificates, recordFinalExam, missingUnitExams, certificateEligibility, saveResume, purgeExpired, resumeView, saveProject, readProject } from "./progress-core.js";
 import { generateVapid, vapidHeader, validSubscription, validEndpoint, isDue, localParts, MAX_PER_RUN } from "./push-core.js";
 import { emptyLinks, createCode, claimCode, canRead, childrenOf, parentsOf, unlink } from "./parent-core.js";
 import { handleExtra, EXTRA } from "./academy-do.js";
@@ -896,7 +896,7 @@ async function handleProgressInner(request, env, origin, action, ctx) {
   }
   // Controlled release switch, default OFF: every write route is refused until the owner sets PROGRESS_WRITES="on" after the backend is verified live.
   // Reads (get, certificates) stay available. Auth is checked first, so an unauthenticated call still answers 401, never this.
-  if (action !== "get" && action !== "certificates" && action !== "eligibility" && env.PROGRESS_WRITES !== "on") {
+  if (action !== "get" && action !== "projectget" && action !== "certificates" && action !== "eligibility" && env.PROGRESS_WRITES !== "on") {
     // Pilot: only the lesson-test route, only for accounts on the PROGRESS_PILOT_UIDS allowlist. Nothing else is opened and no code execution is involved.
     // PROGRESS_PILOT_UIDS / PROGRESS_PILOT_EMAILS can be Cloudflare dashboard secrets, so the account is never written into the repository. An email counts only when the signed token says it is verified.
     const list = v => String(v || "").split(",").map(x => x.trim()).filter(Boolean);
@@ -905,7 +905,7 @@ async function handleProgressInner(request, env, origin, action, ctx) {
   }
   let body = {};
   if (action !== "get" && action !== "certificates") {
-    try { body = await readBoundedJson(request, action === "resume" || action === "codetask" || action === "practicetask" ? 32768 : 4096); } catch (error) {
+    try { body = await readBoundedJson(request, action === "resume" || action === "codetask" || action === "practicetask" || action === "projectsave" ? 32768 : 4096); } catch (error) {
       const tooLarge = error?.message === "REQUEST_BODY_TOO_LARGE";
       return jsonResponse({ success: false, message: "بيانات الطلب غير صالحة." }, tooLarge ? 413 : 400, origin);
     }
@@ -1721,6 +1721,12 @@ export default {
     if (url.pathname === "/api/progress/lesson" && request.method === "POST") {
       return handleProgress(request, env, origin, "lesson");
     }
+    if (url.pathname === "/api/progress/project" && request.method === "POST") {
+      return handleProgress(request, env, origin, "projectget");
+    }
+    if (url.pathname === "/api/progress/project-save" && request.method === "POST") {
+      return handleProgress(request, env, origin, "projectsave");
+    }
     if (url.pathname === "/api/progress/resume" && request.method === "POST") {
       return handleProgress(request, env, origin, "resume");
     }
@@ -1911,6 +1917,14 @@ export class StudentProgress {
     const result = await this.state.storage.transaction(async tx => {
       const state = (await tx.get("state")) || emptyState();
       if (action === "get") { purgeExpired(state, Date.now()); await tx.put("state", state); return { status: 200, data: { success: true, wallet: walletOf(state), lessons: state.lessons, exams: state.exams, finals: state.finals || {}, codeTasks: state.codeTasks || {}, practice: state.practice || {}, lessonTests: state.lessonTests || {}, resume: resumeView(state, Date.now()) } }; }
+
+      if (action === "projectget") return { status: 200, data: { success: true, project: readProject(state, { language: body.language, projectId: body.projectId }) } };
+      if (action === "projectsave") {
+        const out = saveProject(state, { language: body.language, projectId: body.projectId, code: body.code, passed: body.passed === true }, Date.now());
+        if (!out.ok) return { status: 400, data: { success: false, message: out.reason } };
+        await tx.put("state", state);
+        return { status: 200, data: { success: true, project: out.project } };
+      }
 
       if (action === "resume") {
         const today = new Date().toISOString().slice(0, 10);
