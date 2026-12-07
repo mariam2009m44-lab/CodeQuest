@@ -25,9 +25,19 @@ test("a lesson or game event needs no page name", () => {
 
 test("a busy day is capped and old days are dropped after 30", () => {
   const s = emptyActivity();
-  for (let i = 0; i < MAX_PER_DAY + 25; i++) recordActivity(s, { kind: "page", page: "dashboard" }, T0 + i);
+  for (let i = 0; i < MAX_PER_DAY + 25; i++) recordActivity(s, { kind: "page", page: "p" + i }, T0 + i);
   assert.equal(readActivity(s, T0).total, MAX_PER_DAY);
   for (let d = 0; d < KEEP_DAYS + 5; d++) recordActivity(s, { kind: "signin" }, T0 + d * 864e5);
   const days = Object.keys(s.days);
   assert.equal(days.length, KEEP_DAYS);
+});
+
+test("an identical event inside five seconds is stored once", async () => {
+  const { recordActivity: rec, readActivity: read } = await import("../activity-core.js");
+  const s = emptyActivity();
+  rec(s, { kind: "page", page: "dashboard" }, T0);
+  rec(s, { kind: "page", page: "dashboard" }, T0 + 1200);
+  assert.equal(read(s, T0).total, 1);
+  rec(s, { kind: "page", page: "dashboard" }, T0 + 9000);
+  assert.equal(read(s, T0).total, 2);
 });

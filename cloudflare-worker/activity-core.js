@@ -13,6 +13,10 @@ export function recordActivity(state, input, nowMs) {
   const day = dayKey(nowMs);
   state.days = state.days || {};
   const list = state.days[day] || (state.days[day] = []);
+  // A page open can be retried by the browser (keepalive requests survive navigation), so an identical
+  // event inside five seconds is the same action, not a second one.
+  const last = list[list.length - 1];
+  if (last && last.k === kind && (last.p || "") === (PAGE_OK.test(page) ? page.slice(0, PAGE_MAX) : "") && nowMs - last.t < 5000) return { ok: true, day, duplicate: true };
   if (list.length >= MAX_PER_DAY) list.shift();
   list.push({ t: nowMs, k: kind, p: PAGE_OK.test(page) ? page.slice(0, PAGE_MAX) : "" });
   const keys = Object.keys(state.days).sort();
