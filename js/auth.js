@@ -523,6 +523,13 @@ export async function logoutUser() {
  */
 export async function requireUser() {
   await authPersistenceReady;
+
+  // Wait for the SDK's first authoritative state before deciding anything.
+  // A transient null (storage still opening, token refresh in flight) must never
+  // read as "signed out": that is what sent signed-in learners back to the form.
+  try { await auth.authStateReady(); } catch { /* fall through to the listener */ }
+  if (auth.currentUser?.uid) return auth.currentUser;
+
   return new Promise((resolve, reject) => {
     let unsubscribe = null;
     let settled = false;
