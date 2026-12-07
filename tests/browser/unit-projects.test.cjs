@@ -51,7 +51,7 @@ try{
   if(done===20){await p2.evaluate(()=>{const e=document.getElementById('cwProject4');window.scrollTo(0,e.getBoundingClientRect().top+scrollY-200)});await p2.waitForTimeout(400);assert.ok(await p2.locator('#cwProject4').isVisible());await p2.screenshot({path:process.env.SHOT_MAP||'/tmp/pj-map.png'})}
   await c2.route('**/learning-studio/features.json',r=>r.fulfill({contentType:'application/json',body:'{"unitProjects":false}'}));await p2.reload();await p2.waitForLoadState('networkidle');await p2.waitForSelector('.cw-unit,.cw-node,#cwMap *',{timeout:8000}).catch(()=>{});assert.equal(await p2.locator('.cw-project-link').count(),0,'OFF: no map project link');
   await c2.close()}
-  {const c4=await b.newContext({viewport:{width:390,height:844}});await c4.route(/^https?:\/\/(?!localhost)/,r=>r.abort());let hits=0;await c4.route('**/__local_verify',r=>{hits++;r.abort()});
+  {const c4=await b.newContext({viewport:{width:390,height:844}});await c4.route(/^https?:\/\/(?!localhost)/,r=>r.abort());await c4.route('**/learning-studio/features.json',r=>r.fulfill({contentType:'application/json',body:'{"unitProjects":false}'}));let hits=0;await c4.route('**/__local_verify',r=>{hits++;r.abort()});
    const p4=await c4.newPage();await p4.goto(L+'/learning-studio/project.html?project=py-p1&uid=u1');await p4.waitForLoadState('networkidle');await p4.waitForSelector('#pjOff');assert.equal(await p4.locator('textarea.quiz-code').count(),0,'OFF: no editor');assert.equal(await p4.locator('button:has-text("تحقق")').count(),0);assert.equal(hits,0);
    await p4.screenshot({path:'/tmp/pj-off.png'});await c4.close()}
  console.log('unit projects ok (real python3 grading, stubbed sign-in)');
