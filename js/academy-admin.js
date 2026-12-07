@@ -10,6 +10,18 @@ const content=document.getElementById("adminContent");
 const stats=document.getElementById("adminStats");
 const pending=document.getElementById("pendingInstructors");
 const classes=document.getElementById("adminClasses");
+// Tabs: one section at a time. The hash keeps a section linkable and the bar scrolls on a phone.
+const TAB_KEYS=[...document.querySelectorAll(".cq-admin-tab")].map(b=>b.dataset.tab);
+function showTab(key,{push=true}={}){
+  if(!TAB_KEYS.includes(key))key=TAB_KEYS[0];
+  document.querySelectorAll(".cq-admin-tab").forEach(b=>{const on=b.dataset.tab===key;b.classList.toggle("is-active",on);b.setAttribute("aria-selected",on?"true":"false")});
+  document.querySelectorAll(".admin-tab-panel").forEach(panel=>{panel.hidden=panel.dataset.panel!==key});
+  if(push&&location.hash!=="#sec-"+key)history.replaceState(null,"","#sec-"+key);
+}
+document.querySelectorAll(".cq-admin-tab").forEach(b=>b.addEventListener("click",()=>showTab(b.dataset.tab)));
+showTab((location.hash||"").replace("#sec-","")||"usage",{push:false});
+window.addEventListener("hashchange",()=>showTab((location.hash||"").replace("#sec-",""),{push:false}));
+
 const students=document.getElementById("adminStudents");
 const studentSearch=document.getElementById("studentSearch");
 const studentCount=document.getElementById("studentCount");

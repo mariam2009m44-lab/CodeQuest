@@ -10,3 +10,14 @@
 @media(max-width:680px){.usage-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.usage-cols{grid-template-columns:1fr}.usage-stat strong{font-size:1.35rem}}
 
 .usage-people{display:grid;gap:6px}.usage-prow{display:grid;grid-template-columns:minmax(0,1fr) 5.5rem 3rem;gap:8px;align-items:center;padding:8px 10px;border-radius:10px;background:var(--cq-surface,#f6f7fb);font-size:.9rem}.usage-prow span:first-child{overflow-wrap:anywhere}.usage-phead{background:transparent;font-size:.8rem;color:var(--cq-muted,#5b6478);font-weight:700}.usage-noname{color:var(--cq-muted,#5b6478);font-style:normal}
+
+/* Admin console tabs: one section at a time, scrollable on a phone, calm on a laptop. */
+.cq-admin-tabs{position:sticky;top:0;z-index:6;background:#fff;display:flex;gap:8px;overflow-x:auto;padding:8px 10px;margin:0 0 14px;border:1px solid #e6e9f0;border-radius:14px;box-shadow:0 6px 18px rgba(25,34,54,.06);scrollbar-width:thin;-webkit-overflow-scrolling:touch}
+.cq-admin-tabs::-webkit-scrollbar{height:5px}
+.cq-admin-tabs::-webkit-scrollbar-thumb{background:#d8d6f3;border-radius:99px}
+.cq-admin-tab{flex:0 0 auto;padding:10px 14px;border:1px solid #e6e9f0;border-radius:12px;background:#fafbfe;color:#525968;font:inherit;font-size:13px;font-weight:800;cursor:pointer;white-space:nowrap;transition:.15s}
+.cq-admin-tab:hover{border-color:#c8c5f7;background:#f0efff;color:#5b55cf}
+.cq-admin-tab.is-active{background:linear-gradient(135deg,#5b55cf,#7a63f0);border-color:transparent;color:#fff;box-shadow:0 8px 20px rgba(91,85,207,.28)}
+.cq-admin-tab:focus-visible{outline:2px solid #7a63f0;outline-offset:2px}
+.admin-tab-panel[hidden]{display:none!important}
+@media(max-width:680px){.cq-admin-tabs{gap:6px;padding-bottom:8px}.cq-admin-tab{padding:9px 12px;font-size:12px}}
