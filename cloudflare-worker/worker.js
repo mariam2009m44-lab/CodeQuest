@@ -3,6 +3,7 @@ import { createRemoteJWKSet, jwtVerify } from "jose";
 import { describeGeminiFailure } from "./cody-errors.js";
 import { classifyCodyQuestion } from "./cody-classifier.js";
 import { emptyState, recordLesson, recordExam, recordLessonTest, walletOf, recordGameReward, gameSolutionOk, recordGamePointsMigration, codeTaskTests, recordCodeTask, practicePlan, recordPractice, issueCertificate, listCertificates, recordFinalExam, missingUnitExams, certificateEligibility, saveResume, purgeExpired, resumeView, saveProject, readProject } from "./progress-core.js";
+import { emptyActivity, recordActivity, readActivity } from "./activity-core.js";
 import { generateVapid, vapidHeader, validSubscription, validEndpoint, isDue, localParts, MAX_PER_RUN } from "./push-core.js";
 import { emptyLinks, createCode, claimCode, canRead, childrenOf, parentsOf, unlink } from "./parent-core.js";
 import { handleExtra, EXTRA } from "./academy-do.js";
@@ -1032,6 +1033,17 @@ async function handleAcademy(request, env, origin, action) {
   if ((action === "list" || action === "review" || action === "purge" || action === "noticetest") && !isAdmin) return jsonResponse({ success: false, message: "forbidden" }, 403, origin);
   // Identity probe only: confirms the exact admin uid, reads no stored record and returns no applicant data.
   if (adminProbe) return jsonResponse({ success: true, probeOnly: true, adminVerified: true }, 200, origin);
+  // Owner-only activity timeline for one learner, read from that learner's own progress object.
+  if (action === "activity") {
+    if (!isAdmin) return jsonResponse({ success: false, message: "forbidden" }, 403, origin);
+    const target = typeof body.uid === "string" ? body.uid.slice(0, 128) : "";
+    if (!target) return jsonResponse({ success: false, message: "بيانات الطلب غير صالحة." }, 400, origin);
+    try {
+      const pstub = env.STUDENT_PROGRESS.get(env.STUDENT_PROGRESS.idFromName(target));
+      const rx = await pstub.fetch("https://progress.internal/activity", { method: "POST", body: JSON.stringify({ day: typeof body.day === "string" ? body.day : "", limit: Number(body.limit) || 200 }) });
+      return jsonResponse(await rx.json(), rx.status, origin);
+    } catch { return jsonResponse({ success: false, retryable: true, message: "activity_unavailable" }, 503, origin); }
+  }
   const stub = env.STUDENT_PROGRESS.get(env.STUDENT_PROGRESS.idFromName(SERVICE_INSTANCE.academy));
   const send = payload => stub.fetch("https://academy.internal/" + action, { method: "POST", body: JSON.stringify(payload) });
   // Owner-only progress summary for one learner, read from that learner's own progress object. Counts and the best exam
@@ -1765,11 +1777,14 @@ export default {
     if (url.pathname === "/api/progress/game-reward" && request.method === "POST") {
       return handleProgress(request, env, origin, "gamereward");
     }
+    if (url.pathname === "/api/activity/log" && request.method === "POST") {
+      return handleProgress(request, env, origin, "actlog");
+    }
     if (url.pathname === "/api/games/points" && request.method === "POST") {
       return handleProgress(request, env, origin, "gamespoints");
     }
 
-    const ACADEMY_EXTRA = [["student-profile", "student"], ["my-role", "myrole"], ["admin/summary", "summary"], ["admin/students", "students"], ["admin/student-progress", "sprogress"], ["admin/sessions", "asess"], ["admin/audit", "audit"], ["admin/guardians", "guardians"], ["admin/guardian-review", "greview"], ["admin/groups", "agroups"], ["sessions/create", "scr"], ["sessions/list", "sls"], ["sessions/cancel", "scn"], ["sessions/code-put", "cput"], ["sessions/code-get", "cget"], ["groups/create", "gcr"], ["groups/list", "gls"], ["groups/join", "gjoin"], ["groups/review", "grev"], ["groups/remove", "grem"], ["groups/mute", "gmute"], ["groups/archive", "garch"], ["groups/post", "gpost"], ["groups/read", "gread"], ["groups/delete-msg", "gdel"], ["groups/report", "grep"], ["sessions/attend", "satt"], ["sessions/attendance", "sattl"], ["assignments/create", "acr"], ["assignments/list", "als"], ["assignments/mark", "amk"], ["assignments/delete", "adl"], ["trainers/list", "tls"], ["groups/co", "gco"], ["groups/delete", "gdelg"], ["competitions/list", "cmpl"], ["admin/competitions", "cmpa"], ["admin/competitions/save", "cmps"], ["admin/competitions/review", "cmpr"], ["admin/competitions/source", "cmpsrc"], ["admin/competitions/source-delete", "cmpsrd"], ["metrics/ping", "mping"], ["admin/metrics", "mread"], ["admin/purge", "purge"], ["admin/notice-test", "noticetest"]].map(([p, a]) => ["/api/academy/" + p, a]);
+    const ACADEMY_EXTRA = [["student-profile", "student"], ["my-role", "myrole"], ["admin/summary", "summary"], ["admin/students", "students"], ["admin/student-progress", "sprogress"], ["admin/sessions", "asess"], ["admin/audit", "audit"], ["admin/guardians", "guardians"], ["admin/guardian-review", "greview"], ["admin/groups", "agroups"], ["sessions/create", "scr"], ["sessions/list", "sls"], ["sessions/cancel", "scn"], ["sessions/code-put", "cput"], ["sessions/code-get", "cget"], ["groups/create", "gcr"], ["groups/list", "gls"], ["groups/join", "gjoin"], ["groups/review", "grev"], ["groups/remove", "grem"], ["groups/mute", "gmute"], ["groups/archive", "garch"], ["groups/post", "gpost"], ["groups/read", "gread"], ["groups/delete-msg", "gdel"], ["groups/report", "grep"], ["sessions/attend", "satt"], ["sessions/attendance", "sattl"], ["assignments/create", "acr"], ["assignments/list", "als"], ["assignments/mark", "amk"], ["assignments/delete", "adl"], ["trainers/list", "tls"], ["groups/co", "gco"], ["groups/delete", "gdelg"], ["competitions/list", "cmpl"], ["admin/competitions", "cmpa"], ["admin/competitions/save", "cmps"], ["admin/competitions/review", "cmpr"], ["admin/competitions/source", "cmpsrc"], ["admin/competitions/source-delete", "cmpsrd"], ["metrics/ping", "mping"], ["admin/metrics", "mread"], ["admin/activity", "activity"], ["admin/purge", "purge"], ["admin/notice-test", "noticetest"]].map(([p, a]) => ["/api/academy/" + p, a]);
     for (const [path, act] of [...ACADEMY_EXTRA, ["/api/academy/instructor-application", "submit"], ["/api/academy/my-status", "status"], ["/api/academy/admin/applications", "list"], ["/api/academy/admin/review", "review"]]) {
       if (url.pathname === path && request.method === "POST") return handleAcademy(request, env, origin, act);
     }
@@ -1929,6 +1944,17 @@ export class StudentProgress {
       const state = (await tx.get("state")) || emptyState();
       if (action === "get") { purgeExpired(state, Date.now()); await tx.put("state", state); return { status: 200, data: { success: true, wallet: walletOf(state), lessons: state.lessons, exams: state.exams, finals: state.finals || {}, codeTasks: state.codeTasks || {}, practice: state.practice || {}, lessonTests: state.lessonTests || {}, resume: resumeView(state, Date.now()) } }; }
 
+      if (action === "actlog") {
+        const out = recordActivity((state.activity = state.activity || emptyActivity()), { kind: body.kind, page: body.page }, Date.now());
+        if (!out.ok) return { status: 400, data: { success: false, message: out.reason } };
+        await tx.put("state", state);
+        return { status: 200, data: { success: true } };
+      }
+      if (action === "activity") {
+        const out = readActivity((state.activity = state.activity || emptyActivity()), Date.now(), { day: body.day, limit: body.limit });
+        await tx.put("state", state);
+        return { status: 200, data: out };
+      }
       if (action === "gamespoints") {
         // Legacy device points are added to the wallet once per account, then the flag blocks every later attempt.
         const out = recordGamePointsMigration(state, body.points);
