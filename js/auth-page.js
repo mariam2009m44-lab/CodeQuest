@@ -417,7 +417,7 @@ if (!form) {
     try {
       await resetPassword(email);
       displayMessage(
-        "تم طلب إرسال رابط إعادة التعيين. افحص صندوق الوارد والرسائل غير المرغوب فيها (Spam)، ثم افتح الرابط وعيّن كلمة مرور جديدة."
+        "بعتنالك رابط إعادة تعيين كلمة المرور على بريدك."
       );
     } catch (error) {
       displayMessage(getErrorMessage(error), true);
