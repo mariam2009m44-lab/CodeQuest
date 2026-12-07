@@ -175,10 +175,18 @@
       const xp = Number(user.xp);
       const stars = Number(user.stars);
       const level = Number(user.level);
-      xpElement.textContent =
-        `${Number.isFinite(xp) && xp >= 0 ? Math.floor(xp) : 0} XP · ` +
-        `${Number.isFinite(stars) && stars >= 0 ? Math.floor(stars) : 0} نجمة · ` +
+
+      // "0 XP" keeps its own LTR direction so it never renders as "XP 0" inside Arabic text.
+      const xpPart = document.createElement("span");
+      xpPart.dir = "ltr";
+      xpPart.textContent = `${Number.isFinite(xp) && xp >= 0 ? Math.floor(xp) : 0} XP`;
+
+      const rest = document.createElement("span");
+      rest.textContent =
+        ` · ${Number.isFinite(stars) && stars >= 0 ? Math.floor(stars) : 0} نجمة · ` +
         `المستوى ${Number.isFinite(level) && level >= 1 ? Math.floor(level) : 1}`;
+
+      xpElement.append(xpPart, rest);
 
       row.append(nameElement, xpElement);
       return row;
