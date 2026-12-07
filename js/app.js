@@ -5,8 +5,7 @@ import {
   logoutUser,
   requireUser,
   getCurrentUser,
-  ensureUserProfile,
-  unsetName
+  ensureUserProfile
 } from "./auth.js";
 
 import {
@@ -672,8 +671,10 @@ export const App = {
           const data = snapshot.data();
 
           {
+            // No default name: the stored placeholder (or the older one) means the learner has not set a name,
+            // and the page keeps its own neutral greeting.
             const rawName = String(data.displayName || user.displayName || "").trim();
-            this.user = unsetName(rawName) ? "" : rawName;
+            this.user = rawName && rawName !== "حساب CodeQuest" && rawName !== "متعلم" ? rawName : "";
           }
 
           // The wallet is the account's server-side balance, not a field on the profile
