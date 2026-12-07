@@ -706,3 +706,14 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
 @media(prefers-reduced-motion:reduce){
   *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
 }
+
+/* Session discovery and calendar tools */
+.hub-session-tools{display:grid;grid-template-columns:minmax(0,1fr) minmax(190px,.38fr);gap:12px;align-items:end;margin:0 0 16px}
+.hub-session-tools .hub-search{margin:0;max-width:none!important}
+.hub-session-filter{display:grid;gap:7px;color:#566176;font-size:12px;font-weight:800}
+.hub-session-filter select{min-height:49px;width:100%;padding:0 14px;border:1px solid #dfe5ef;border-radius:13px;background:#fff;color:#263247;font:700 13px Cairo,sans-serif}
+.hub-session-filter select:focus{outline:3px solid rgba(91,85,207,.1);border-color:#918be2}
+.hub-item[hidden]{display:none!important}
+.hub-item .hub-actions{flex-wrap:wrap}
+.hub-item .hub-actions button,.hub-item .hub-actions a{min-height:40px}
+@media(max-width:600px){.hub-session-tools{grid-template-columns:1fr;gap:8px}.hub-session-filter select{min-height:46px}}
