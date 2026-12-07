@@ -31,7 +31,7 @@ const link=(href,text,cls='primary')=>{const a=document.createElement('a');a.cla
 if(!lesson||!items){$('ltTitle').textContent='اختبار الدرس';$('ltIntro').textContent='لسه مفيش اختبار لهذا الدرس، فبتكمل من غيره. اختبار الوحدة موجود في آخرها.';document.querySelector('.quiz-progress').hidden=true;$('ltBody').hidden=true;const n=nextTarget();if(n)$('ltResult').append(link(n.href,n.text));$('ltResult').hidden=false}
 else{
  $('ltTitle').textContent='اختبار الدرس: '+lesson.title;
- $('ltIntro').textContent='٤ أسئلة جديدة عن الدرس. تُحسب الإجابة الأولى لكل سؤال، والنجاح من '+PASS_PERCENT+'% يعني إجابتين صحيحتين على الأقل. لا يُحسب هنا أي شيء من الشات.';
+ $('ltIntro').textContent='4 أسئلة جديدة عن الدرس. تُحسب الإجابة الأولى لكل سؤال، والنجاح من \u2066'+PASS_PERCENT+'%\u2069 يعني إجابتين صحيحتين على الأقل. لا يُحسب هنا أي شيء من الشات.';
  const saved=(()=>{try{return JSON.parse(localStorage.getItem(lessonTestKey(lang,lessonId,uid))||'null')}catch{return null}})();
  if(saved?.passed===true&&q.get('retake')!=='1'){
   // Reopening (for example with the browser Back button) shows the saved pass; it never silently restarts the exam.
