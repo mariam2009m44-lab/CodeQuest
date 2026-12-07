@@ -31,13 +31,13 @@ else{
  const getToken=async force=>{try{const {auth}=await import('/js/firebase-config.js');return (await auth.currentUser?.getIdToken(force===true))||null}catch{return null}};
  let accountCopy=false,syncNote='محفوظ على هذا الجهاز.';
  if(!localHost&&uid){try{const o=await postProgress({enabled:true,getToken,fetchFn:(u,i)=>fetch(u,i),path:'/api/progress/project',payload:{language:pj.language,projectId:pj.id}});
-  if(o&&o.success&&o.project){accountCopy=true;syncNote='محفوظ على حسابك.';
-   if(Number(o.project.updatedAt||0)>Number(saved.savedAt||0)){saved={...saved,code:o.project.code,passed:o.project.passed===true,passedCode:o.project.passed?o.project.code:undefined,savedAt:o.project.updatedAt}}}}catch{}}
+  if(o&&o.ok&&o.data&&o.data.success&&o.data.project){accountCopy=true;syncNote='محفوظ على حسابك.';const proj=o.data.project;
+   if(Number(proj.updatedAt||0)>Number(saved.savedAt||0)){saved={...saved,code:proj.code,passed:proj.passed===true,passedCode:proj.passed?proj.code:undefined,savedAt:proj.updatedAt}}}}catch{}}
  const persist=()=>{saved.savedAt=Date.now();if(key){try{localStorage.setItem(key,JSON.stringify(saved))}catch{}}};
  let pushTimer=0,pushing=false;
  const pushAccount=async()=>{if(localHost||!uid||pushing)return;pushing=true;
   try{const o=await postProgress({enabled:true,getToken,fetchFn:(u,i)=>fetch(u,i),path:'/api/progress/project-save',payload:{language:pj.language,projectId:pj.id,code:typeof saved.code==='string'?saved.code:'',passed:saved.passed===true}});
-   if(o&&o.success){accountCopy=true;syncNote='محفوظ على حسابك.'}else{syncNote='محفوظ على هذا الجهاز لحد ما الاتصال يرجع.'}}
+   if(o&&o.ok&&o.data&&o.data.success){accountCopy=true;syncNote='محفوظ على حسابك.'}else{syncNote='محفوظ على هذا الجهاز لحد ما الاتصال يرجع.'}}
   catch{syncNote='محفوظ على هذا الجهاز لحد ما الاتصال يرجع.'}
   finally{pushing=false;drawStatus()}};
  const queueSave=()=>{if(localHost||!uid)return;clearTimeout(pushTimer);pushTimer=setTimeout(pushAccount,900)};
