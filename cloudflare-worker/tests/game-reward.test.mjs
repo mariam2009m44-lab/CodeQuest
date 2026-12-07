@@ -34,3 +34,21 @@ test("the reward adds to an existing wallet and rejects unknown games", () => {
   assert.equal(bad.ok, false);
   assert.equal(bad.reason, "unknown_game");
 });
+
+test("legacy device points migrate once at 10 points per XP with a 200 point cap", async () => {
+  const { recordGamePointsMigration } = await import("../progress-core.js");
+  const state = emptyState();
+  const first = recordGamePointsMigration(state, 250);
+  assert.equal(first.ok, true);
+  assert.equal(first.migrated, true);
+  assert.equal(first.xp, 20);
+  assert.equal(first.wallet.xp, 20);
+  const again = recordGamePointsMigration(state, 250);
+  assert.equal(again.migrated, false);
+  assert.equal(again.wallet.xp, 20);
+  const fresh = recordGamePointsMigration(emptyState(), 0);
+  assert.equal(fresh.ok, true);
+  assert.equal(fresh.xp, 0);
+  assert.equal(recordGamePointsMigration(emptyState(), -5).ok, false);
+  assert.equal(recordGamePointsMigration(emptyState(), 12.5).ok, false);
+});

@@ -237,10 +237,10 @@
   <div class="top-bar">
     <a href="dashboard.html" class="back-btn"><i class="ri-arrow-right-line"></i> رجوع للرئيسية</a>
     <div class="logo-area">Code<span style="color:#67d9ff">Quest</span></div>
-    <div class="global-score" title="مجموع نقاط الألعاب المحفوظة على هذا الجهاز" aria-label="مجموع نقاط الألعاب على هذا الجهاز">
+    <div class="global-score" title="رصيد حسابك في CodeQuest" aria-label="رصيد حسابك">
       <i class="ri-trophy-fill"></i>
       <span id="globalScore">0</span>
-      <span class="global-score-label">نقاط الألعاب على هذا الجهاز</span>
+      <span class="global-score-label">رصيد حسابك</span>
     </div>
   </div>
   <div class="header">
@@ -292,14 +292,24 @@
     </a>
   </section>
   
-  <script>
-    function updateGlobalScore() {
-      const score = parseInt(CQGameStore.get('codyTotalScore')) || 0;
-      document.getElementById('globalScore').textContent = score;
+  <script type="module">
+    // The account wallet is the only balance. Any legacy per-device points are handed to the account once.
+    import { requireUser } from "./js/auth.js";
+    const WORKER = "https://codequest.mariam2009m44.workers.dev";
+    const scoreEl = document.getElementById('globalScore');
+    const localTotal = () => parseInt(CQGameStore.get('codyTotalScore')) || 0;
+    async function syncBalance() {
+      try {
+        const user = await requireUser();
+        const token = await user.getIdToken();
+        const res = await fetch(WORKER + "/api/games/points", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + token }, body: JSON.stringify({ points: localTotal() }) });
+        const data = await res.json().catch(() => ({}));
+        scoreEl.textContent = data && data.success && data.wallet ? data.wallet.xp : localTotal();
+      } catch { scoreEl.textContent = localTotal(); }
     }
-    updateGlobalScore();
-    window.addEventListener('storage', updateGlobalScore);
-    window.addEventListener('cq-game-ready', updateGlobalScore);
+    syncBalance();
+    window.addEventListener('storage', syncBalance);
+    window.addEventListener('cq-game-ready', syncBalance);
 
     const canvas = document.getElementById('bg-canvas');
     const ctx = canvas.getContext('2d');

@@ -325,3 +325,18 @@ export function recordGameReward(state, gameId, nowMs) {
   state.wallet = { xp: w.xp + reward.xp, stars: w.stars + reward.stars };
   return { ok: true, awarded: true, wallet: walletOf(state) };
 }
+
+// Legacy per-device game points move into the account wallet once: 10 local points = 1 XP, capped at 200 points (20 XP).
+// The flag is stored on the account, so a second device can never add them again, and a new account starts on the wallet.
+export const GAME_POINTS_PER_XP = 10, MAX_MIGRATED_POINTS = 200;
+export function recordGamePointsMigration(state, points) {
+  state.games = state.games || {};
+  if (state.games.localMigrated) return { ok: true, migrated: false, xp: 0, wallet: walletOf(state) };
+  const n = Number(points);
+  if (!Number.isInteger(n) || n < 0) return { ok: false, reason: "bad_points" };
+  const xp = Math.floor(Math.min(n, MAX_MIGRATED_POINTS) / GAME_POINTS_PER_XP);
+  state.games.localMigrated = Date.now();
+  const w = walletOf(state);
+  if (xp > 0) state.wallet = { xp: w.xp + xp, stars: w.stars };
+  return { ok: true, migrated: xp > 0, xp, wallet: walletOf(state) };
+}
