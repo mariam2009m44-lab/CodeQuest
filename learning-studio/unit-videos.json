@@ -159,5 +159,33 @@
     "badge": "فيديو الوحدة",
     "title": "جولة تتكرر بحدود",
     "description": "فيديو الوحدة الرابعة كامل: حلقة for بعدّاد، وحلقة while بخطوة ناحية التوقف، وbreak للخروج من الحلقة. مشاهدة فقط، مفيش خطوات درس ولا تتبع تقدم. المدة 10 دقايق."
+  },
+  "javascript-5": {
+    "src": "/assets/videos/cody-javascript-unit-5.mp4",
+    "poster": "/assets/videos/cody-javascript-unit-5.jpg",
+    "badge": "فيديو الوحدة",
+    "title": "مركز الأوامر",
+    "description": "فيديو الوحدة الخامسة كامل: أمر نسميه ونستدعيه، ونفس الأمر بقيم مختلفة، والفرق بين return والطباعة. مشاهدة فقط، مفيش خطوات درس ولا تتبع تقدم. المدة 10 دقايق."
+  },
+  "javascript-6": {
+    "src": "/assets/videos/cody-javascript-unit-6.mp4",
+    "poster": "/assets/videos/cody-javascript-unit-6.jpg",
+    "badge": "فيديو الوحدة",
+    "title": "سجل الطاقم وبياناته",
+    "description": "فيديو الوحدة السادسة كامل: صف من القراءات، وعنصر في موضع معلوم، وإضافة عنصر دون إعادة إسناد، وبطاقة ذات حقول. مشاهدة فقط، مفيش خطوات درس ولا تتبع تقدم. المدة 10 دقايق."
+  },
+  "javascript-7": {
+    "src": "/assets/videos/cody-javascript-unit-7.mp4",
+    "poster": "/assets/videos/cody-javascript-unit-7.jpg",
+    "badge": "فيديو الوحدة",
+    "title": "رسائل نقرأها ونصلحها",
+    "description": "فيديو الوحدة السابعة كامل: طول النص، وتغيير حالة النص دون تغيير الأصل، وقراءة أول خطأ وإصلاحه. مشاهدة فقط، مفيش خطوات درس ولا تتبع تقدم. المدة 10 دقايق."
+  },
+  "javascript-8": {
+    "src": "/assets/videos/cody-javascript-unit-8.mp4",
+    "poster": "/assets/videos/cody-javascript-unit-8.jpg",
+    "badge": "فيديو الوحدة",
+    "title": "بطاقة المستكشف المتكاملة",
+    "description": "فيديو الوحدة الثامنة كامل: شرطان ومقصود واضح، وبطاقة تجمع الأدوات كلها مع بعض. مشاهدة فقط، مفيش خطوات درس ولا تتبع تقدم. المدة 10 دقايق."
   }
 }
