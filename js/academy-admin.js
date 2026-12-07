@@ -2,6 +2,8 @@ import { auth, functions, authPersistenceReady } from "./firebase-config.js";
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-auth.js";
 import { httpsCallable } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-functions.js";
 import { renderUsage } from "./admin-usage.js";
+// Never print a raw English service error in the admin panel: keep the page's own Arabic sentence instead.
+function errText(error, fallback) { const m = String(error?.message || "").trim(); return /[\u0600-\u06FF]/.test(m) ? m : fallback; }
 let workerMode=false,currentUser=null,auditNames={};
 const state=document.getElementById("adminState");
 const content=document.getElementById("adminContent");
@@ -62,7 +64,7 @@ async function loadNextPage(key){
   config.button.textContent=pageState[key].hasMore?"تحميل المزيد":"تم عرض كل النتائج";
   message("تم تحميل "+(result.records||[]).length+" سجل إضافي.");
  }catch(error){
-  message(error.message||"تعذر تحميل بقية السجلات.",true);
+  message(errText(error,"تعذر تحميل بقية السجلات."),true);
   config.button.textContent="إعادة المحاولة";
  }finally{config.button.disabled=false;}
 }
@@ -79,7 +81,7 @@ function initializePage(key,items){
 let allowed=false;
 function node(tag,className,text){const el=document.createElement(tag);if(className)el.className=className;if(text!==undefined)el.textContent=text;return el;}
 function message(text,error=false){state.textContent=text;state.style.color=error?"#dc626e":"#25ad84";}
-function makeAction(label,decision,uid){const button=node("button","admin-action",label);button.type="button";button.addEventListener("click",async()=>{button.disabled=true;try{await (workerMode?workerReview:review)({instructorUid:uid,decision});await load();}catch(error){message(error.message||"تعذرت مراجعة الطلب.",true);button.disabled=false;}});return button;}
+function makeAction(label,decision,uid){const button=node("button","admin-action",label);button.type="button";button.addEventListener("click",async()=>{button.disabled=true;try{await (workerMode?workerReview:review)({instructorUid:uid,decision});await load();}catch(error){message(errText(error,"تعذرت مراجعة الطلب."),true);button.disabled=false;}});return button;}
 function renderStats(data){stats.replaceChildren();const items=[["إجمالي الطلاب",data.students],["موافقات ولي الأمر قيد المراجعة",data.pendingGuardianReviews||0],["المدربون المعتمدون",data.approvedInstructors],["طلبات المدربين",data.pendingInstructors],["الفصول",data.classes],["المجموعات",data.groups],["المنشورات",data.posts]];for(const [label,value] of items){const card=node("article","admin-stat");card.append(node("strong","",String(value)),node("span","",label));stats.append(card);}}
 function renderPending(items){pending.replaceChildren();if(!items.length){pending.append(node("p","admin-empty","لا توجد طلبات مدربين جديدة حاليًا."));return;}for(const item of items){const card=node("article","admin-application");const head=node("div","admin-application-head");head.append(node("h3","",item.fullName),node("span","admin-status","قيد المراجعة"));const details=node("div","admin-details");details.append(node("p","", "البريد: "+item.email),node("p","",item.emailVerified?"البريد موثّق":"البريد غير موثّق — لا يمكن اعتماد الحساب بعد"),node("p","", "التخصصات: "+(item.specialties||[]).join("، ")),node("p","", "الخبرة: "+(item.experience||"غير محددة")),node("p","",item.bio));if(item.availability)details.append(node("p","","المواعيد: "+item.availability));
 for(const [label,value] of [["المؤهلات",item.qualifications],["الخبرة التعليمية",item.teachingExperience],["أساليب التدريس",(item.teachingStyles||[]).join("، ")],["الفئات العمرية",(item.ageGroups||[]).join("، ")],["المستويات",(item.teachingLevels||[]).join("، ")]])if(value)details.append(node("p","",label+": "+value));
@@ -126,7 +128,7 @@ function renderStudents(items){
     if(!window.confirm("لا تستخدم هذا الإجراء إلا بعد التحقق فعليًا من موافقة ولي الأمر خارج المنصة. هل تم التحقق؟"))return;
     verify.disabled=true;
     try{await reviewGuardian({studentUid:item.uid,decision:"verify"});await load();}
-    catch(error){message(error.message||"تعذر تحديث حالة الموافقة.",true);verify.disabled=false;}
+    catch(error){message(errText(error,"تعذر تحديث حالة الموافقة."),true);verify.disabled=false;}
    });
    actions.append(verify);card.append(actions);
   }
@@ -168,21 +170,21 @@ function renderClasses(items){
    form.addEventListener("submit",async event=>{
     event.preventDefault();save.disabled=true;feedback.textContent="جارٍ تحديث بيانات الفصل…";
     try{await manageClass({classId:item.id,action:"reschedule",startsAt:dateInput.value,durationMinutes:Number(durationInput.value),capacity:Number(capacityInput.value)});feedback.textContent="تم تحديث موعد الفصل وسعته.";await load();}
-    catch(error){feedback.textContent=error.message||"تعذر تحديث الفصل.";save.disabled=false;}
+    catch(error){feedback.textContent=errText(error,"تعذر تحديث الفصل.");save.disabled=false;}
    });
    const cancel=node("button","admin-action admin-action-danger","إلغاء الفصل");cancel.type="button";
    cancel.addEventListener("click",async()=>{
     if(!window.confirm("سيتم إلغاء الفصل وإلغاء حجوزات الطلاب النشطة. هل تريد المتابعة؟"))return;
     cancel.disabled=true;feedback.textContent="جارٍ إلغاء الفصل وتحرير المقاعد…";
     try{await manageClass({classId:item.id,action:"cancel"});feedback.textContent="تم إلغاء الفصل وتحديث الحجوزات.";await load();}
-    catch(error){feedback.textContent=error.message||"تعذر إلغاء الفصل.";cancel.disabled=false;}
+    catch(error){feedback.textContent=errText(error,"تعذر إلغاء الفصل.");cancel.disabled=false;}
    });
    controls.append(form,cancel,feedback);card.append(controls);
   }
   classes.append(card);
  }
 }
-function moderationButton(type,item,decision,label){const button=node("button","admin-action",label);button.type="button";button.addEventListener("click",async()=>{const enteredReason=window.prompt("سبب الإجراء (اختياري):");if(enteredReason===null)return;const reason=enteredReason.trim();button.disabled=true;try{await moderate({type,contentId:item.id,decision,reason});await load();}catch(error){message(error.message||"تعذر تنفيذ إجراء الإشراف.",true);button.disabled=false;}});return button;}
+function moderationButton(type,item,decision,label){const button=node("button","admin-action",label);button.type="button";button.addEventListener("click",async()=>{const enteredReason=window.prompt("سبب الإجراء (اختياري):");if(enteredReason===null)return;const reason=enteredReason.trim();button.disabled=true;try{await moderate({type,contentId:item.id,decision,reason});await load();}catch(error){message(errText(error,"تعذر تنفيذ إجراء الإشراف."),true);button.disabled=false;}});return button;}
 function renderGroups(items){groups.replaceChildren();if(!items.length){groups.append(node("p","admin-empty","لا توجد مجموعات حتى الآن."));return;}for(const item of items){const card=node("article","admin-student");const head=node("div","admin-application-head");head.append(node("h3","",item.name),node("span","admin-status",item.status));const details=node("div","admin-details");details.append(node("p","","المدرّس: "+item.instructorName),node("p","","الموضوع: "+(item.topic||"غير محدد")),node("p","","عدد الأعضاء: "+item.memberCount),node("p","","تاريخ الإنشاء: "+dateLabel(item.createdAt)),node("p","","معرّف المجموعة: "+item.id));const actions=node("div","admin-actions");actions.append(item.status==="active"?moderationButton("group",item,"hide","إيقاف ظهور المجموعة"):moderationButton("group",item,"restore","إعادة نشر المجموعة"));card.append(head,details,actions);groups.append(card);}}
 function renderPosts(items){posts.replaceChildren();if(!items.length){posts.append(node("p","admin-empty","لا توجد منشورات حتى الآن."));return;}for(const item of items){const card=node("article","admin-student");card.append(node("h3","",item.instructorName),node("p","",""+item.text),node("p","admin-class-meta","الحالة: "+item.status+" · "+dateLabel(item.createdAt)),node("p","admin-class-meta","معرّف المنشور: "+item.id));const actions=node("div","admin-actions");actions.append(item.status==="published"?moderationButton("post",item,"hide","إخفاء المنشور"):moderationButton("post",item,"restore","إعادة نشر المنشور"));card.append(actions);posts.append(card);}}
 function renderAudit(items){audit.replaceChildren();if(!items.length){audit.append(node("p","admin-empty","لا توجد عمليات مسجلة بعد."));return;}const labels={instructor_application_submitted:"إرسال طلب مدرّس",instructor_application_approved:"اعتماد مدرّس",instructor_application_rejected:"رفض طلب مدرّس",instructor_post_created:"نشر تحديث",instructor_post_hidden:"إخفاء منشور",instructor_post_restored:"إعادة نشر منشور",teacher_group_suspended:"إيقاف مجموعة",teacher_group_restored:"إعادة نشر مجموعة",student_guardian_consent_verified:"التحقق من موافقة ولي الأمر",student_guardian_consent_held:"تعليق تفعيل ملف الطالب",live_class_cancelled_by_admin:"إلغاء فصل مباشر",live_class_rescheduled_by_admin:"تعديل موعد فصل", contest_saved:"حفظ مسابقة", contest_review_approved:"اعتماد مسابقة", contest_review_rejected:"رفض مسابقة", contest_source_deleted:"حذف مصدر مسابقة", teacher_group_deleted:"حذف مجموعة", group_message_deleted:"حذف منشور في مجموعة"};for(const item of items){const row=node("article","admin-student");row.append(node("strong","",labels[item.action]||item.action),node("p","admin-class-meta","المنفذ: "+(item.actorUid&&currentUser&&item.actorUid===currentUser.uid?"أنت":(item.actorUid?"الإدارة":"غير معروف"))),node("p","admin-class-meta","المستهدف: "+(item.targetUid?(auditNames[item.targetUid]||"متعلّم"):(item.targetId?(String(item.action||"").startsWith("contest_")?"مسابقة":String(item.action||"").startsWith("teacher_group")||String(item.action||"").startsWith("group_")?"مجموعة":"سجل"):"غير محدد"))),node("p","admin-class-meta",dateLabel(item.createdAt)));if(item.reason)row.append(node("p","admin-class-meta","السبب: "+item.reason));audit.append(row);}}
@@ -221,7 +223,7 @@ async function loadHubExtras(){
  if(gr.ok){groups.replaceChildren();const list=gr.data.groups||[];if(!list.length)groups.append(node("p","admin-empty","لا توجد مجموعات بعد."));for(const x of list){const card=node("article","admin-student");card.append(node("h3","",x.name),node("p","","المدرب: "+(x.ownerName||"—")+" · الأعضاء: "+x.members+(x.archived?" · مؤرشفة":"")));groups.append(card);}
   posts.replaceChildren();const reps=gr.data.reports||[];if(!reps.length)posts.append(node("p","admin-empty","لا توجد بلاغات."));for(const r of reps){const card=node("article","admin-student");card.append(node("h3","","بلاغ في: "+r.group),node("p","",r.nick+": "+r.text));posts.append(card);}}
 }
-async function load(){if(!allowed)return;if(workerMode){refresh.disabled=true;try{await loadWorker();}catch(error){message(error.message,true);}finally{refresh.disabled=false;}return;}refresh.disabled=true;message("جارٍ تحميل بيانات الأكاديمية…");try{const response=await getOverview({});const data=response.data||{};renderStats(data.stats||{});initializePage("pendingInstructors",data.pendingInstructors||[]);initializePage("students",data.students||[]);initializePage("instructors",data.instructors||[]);initializePage("classes",data.classes||[]);initializePage("groups",data.groups||[]);initializePage("posts",data.posts||[]);initializePage("auditLogs",data.auditLogs||[]);message("تم تحديث بيانات الأكاديمية.");}catch(error){message(error.message||"تعذر تحميل بيانات الإدارة.",true);}finally{refresh.disabled=false;}}
+async function load(){if(!allowed)return;if(workerMode){refresh.disabled=true;try{await loadWorker();}catch(error){message(errText(error,"تعذر تحميل بيانات الإدارة."),true);}finally{refresh.disabled=false;}return;}refresh.disabled=true;message("جارٍ تحميل بيانات الأكاديمية…");try{const response=await getOverview({});const data=response.data||{};renderStats(data.stats||{});initializePage("pendingInstructors",data.pendingInstructors||[]);initializePage("students",data.students||[]);initializePage("instructors",data.instructors||[]);initializePage("classes",data.classes||[]);initializePage("groups",data.groups||[]);initializePage("posts",data.posts||[]);initializePage("auditLogs",data.auditLogs||[]);message("تم تحديث بيانات الأكاديمية.");}catch(error){message(errText(error,"تعذر تحميل بيانات الإدارة."),true);}finally{refresh.disabled=false;}}
 refresh.addEventListener("click",load);
 await authPersistenceReady;
 const intro=document.getElementById("adminIntro");
