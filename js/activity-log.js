@@ -14,22 +14,24 @@ async function token() {
 export async function logActivity(kind, page) {
   try {
     const t = await token();
-    if (!t) return;
+    if (!t) return false;
     await fetch(WORKER + "/api/activity/log", {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: "Bearer " + t },
       body: JSON.stringify({ kind, page: page || pageName() }),
       keepalive: true
     });
-  } catch { /* activity logging must never disturb the page */ }
+    return true;
+  } catch { return false; /* activity logging must never disturb the page */ }
 }
 
 // One page-open event per load, once a session is known.
 let pageLogged = false;
-function logPageOnce() {
+async function logPageOnce() {
   if (pageLogged) return;
-  pageLogged = true;
-  logActivity("page", pageName());
+  // Only a signed-in session counts, so an early attempt never burns the one shot for this load.
+  const ok = await logActivity("page", pageName());
+  if (ok) pageLogged = true;
 }
 [0, 1500, 4000].forEach(ms => setTimeout(logPageOnce, ms));
 
