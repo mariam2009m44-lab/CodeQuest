@@ -1008,7 +1008,7 @@
           statusMessage.style.color = "var(--red)";
           const p = document.createElement("p");
           p.id = "missingUnitsText";
-          p.textContent = "الامتحان الشامل بيفتح بعد النجاح في امتحانات الوحدات الاثنا عشر. الباقي عليك: " + missing.length + " من 12. النجاح من 50%.";
+          p.textContent = "الامتحان الشامل بيفتح بعد النجاح في امتحانات الوحدات الاثنا عشر. الباقي عليك: " + missing.length + " من 12. النجاح من \u206650%\u2069.";
           statusMessage.append(p);
           const ul = document.createElement("div");
           ul.id = "missingUnits";
