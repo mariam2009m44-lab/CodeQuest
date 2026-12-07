@@ -25,6 +25,15 @@
   <article><span class="cq-step">03</span><h3>تابع من داخلها</h3><p>بعد قبولك، استخدم المحادثة والجدول والواجبات والأعضاء لمتابعة كل شيء.</p></article>
  </div>
 </section>
+<section class="hub-overview" aria-label="ملخص مجتمع الأكاديمية">
+ <div class="hub-overview-head"><div><span class="hub-overline">CODEQUEST ACADEMY</span><h2>مساحتك للتعلّم والتواصل</h2><p>اكتشف المدرّسين، انضم إلى مجموعات مناسبة، وتابع كل جديد في مكان واحد.</p></div><span class="hub-overview-live"><i></i> مجتمع تعليمي منظّم</span></div>
+ <div class="hub-stat-grid">
+  <article class="hub-stat"><span class="hub-stat-icon">✦</span><strong id="statTrainers">—</strong><span>مدرّسون معتمدون</span></article>
+  <article class="hub-stat"><span class="hub-stat-icon">⌘</span><strong id="statGroups">—</strong><span>مجموعات متاحة</span></article>
+  <article class="hub-stat"><span class="hub-stat-icon">◷</span><strong id="statSessions">—</strong><span>جلسات قادمة</span></article>
+  <article class="hub-stat"><span class="hub-stat-icon">◎</span><strong id="statMemberships">—</strong><span>مجموعاتك النشطة</span></article>
+ </div>
+</section>
 <section class="academy-card hub-card hub-next" id="nextStep" hidden aria-live="polite"></section>
 <div id="hubBody" hidden>
 <p class="hub-free">كل شيء مجاني. <a href="placement.html">اختبار تحديد المستوى</a></p>
@@ -42,6 +51,7 @@
 
 <section id="paneTrainers">
  <div class="hub-sec-head"><h2>المدرّسون المعتمدون</h2><p>اعتمدت الإدارة كل مدرّس هنا. افتح الملف لتعرف تخصصه، ثم اطلع على مجموعاته.</p></div>
+ <label class="hub-search"><span>ابحث عن مدرّس</span><input id="trainerSearch" type="search" placeholder="الاسم أو التخصص..." autocomplete="off"></label>
  <div id="trainerList" class="hub-cards"></div>
 </section>
 <section id="paneSessions" hidden>
@@ -81,6 +91,7 @@
   </form>
  </div>
  <div class="hub-sec-head"><h2>المجموعات</h2><p>اطلب الانضمام، ويقبلك المدرّس.</p><div id="dirFilter" class="hub-filter" hidden></div></div>
+ <label class="hub-search"><span>ابحث في المجموعات</span><input id="groupSearch" type="search" placeholder="اسم المجموعة أو المسار أو المدرّس..." autocomplete="off"></label>
  <div id="groupDir" class="hub-cards"></div>
 </section>
 <section id="paneChats" hidden>
