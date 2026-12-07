@@ -253,11 +253,12 @@ function executorDown(reason) {
   const r = String(reason || "");
   return r === "timeout" || r === "executor_unreachable" || r === "no_token" || /^submit_(5\d\d|429)$/.test(r);
 }
-// Fallback only when the provider is down: our own intro interpreter (the same one that runs the C++/Java lesson steps in the browser).
-// It covers the basic lesson subset. Anything it does not support, or any error, returns null so the caller keeps "executor_unavailable".
-// It never decides pass or fail: it only supplies stdout, which is then compared with the stored expected output as usual.
+// Fallback only when the provider is down: our own intro interpreter (the same one that runs the lesson steps in the browser).
+// It covers the basic lesson subset of all four languages. Anything it does not support, or any error, returns null so the caller
+// keeps "executor_unavailable". It never decides pass or fail: it only supplies stdout, which is then compared with the stored
+// expected output as usual.
 function builtinFallback(language, code, stdin) {
-  if (!["python", "cpp", "java"].includes(language)) return null;
+  if (!["python", "javascript", "cpp", "java"].includes(language)) return null;
   try {
     const r = runIntro(code, language, String(stdin || ""));
     if (r && r.ok === true && typeof r.stdout === "string") return { ok: true, stdout: r.stdout, reason: null, via: "builtin" };

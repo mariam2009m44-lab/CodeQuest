@@ -37,12 +37,18 @@ test("unsupported code keeps the old behavior: no fallback verdict, executor_una
   const r = await sb.executeForVerification({}, "python", 'import os\nprint(os.name)', "", down, { builtin: true });
   assert.equal(r.ok, false); assert.ok(r.reason === "submit_502" || r.reason === "executor_unreachable" || r.reason === "timeout", r.reason);
 });
-test("quiz code tasks and other languages do not use the fallback", async () => {
+test("quiz code tasks never use the fallback without an explicit opt-in", async () => {
   const { sb } = boot({ fetchImpl: down });
   const a = await sb.executeForVerification({}, "python", 'print("x")', "", down);
   assert.equal(a.ok, false, "no opt-in, no fallback");
-  const b = await sb.executeForVerification({}, "javascript", 'console.log("x")', "", down, { builtin: true });
-  assert.equal(b.ok, false);
+  const b = await sb.executeForVerification({}, "javascript", 'console.log("x")', "", down);
+  assert.equal(b.ok, false, "no opt-in, no fallback");
+});
+
+test("runner down: correct JavaScript practice answer is credited", async () => {
+  const { call } = boot({ fetchImpl: down });
+  const r = await call("/api/progress/practice-task", { token: "tokA", body: bodyFor("js_ch1_l1", "practice", practice["js_ch1_l1"].practice.ref) });
+  assert.equal(r.status, 200, JSON.stringify(r.data)); assert.equal(r.data.passed, true);
 });
 test("a real verdict (compile or runtime error from the provider) is never replaced by the fallback", async () => {
   const { sb } = boot({ fetchImpl: down });
