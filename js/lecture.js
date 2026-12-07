@@ -1,6 +1,7 @@
 import { mountGuidedLesson } from "./guided-lesson.js";
 import { runCodeOnServer, checkQuizAnswerOnServer } from "./code-runner.js";
 import { mountCodyTutor } from "./cody-tutor.js";
+import { logActivity } from "./activity-log.js";
 
 import {
   requireUser,
@@ -751,6 +752,9 @@ async function loadCurriculum() {
       "معرّف الدرس غير موجود في ملف المنهج."
     );
   }
+
+  // One activity event each time a lesson is opened, so the timeline shows lesson starts too.
+  logActivity("lesson_start", "lesson-" + currentLesson.id.trim());
 }
 async function loadProgress() {
   let cloudProgress = [];
