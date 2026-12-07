@@ -668,19 +668,10 @@
           continue;
         }
 
-        // Legacy Python chapter exams use lesson index 104.
-        // Passing the exam represents completion of every lesson in that chapter.
+        // Legacy Python chapter exams use lesson index 104. It is the exam
+        // record, not a lesson: it never counts as completed lessons, the same
+        // rule profile.html and progress.html apply.
         if (record.language === "python" && record.lesson === 104) {
-          for (let lessonIndex = 0; lessonIndex < chapter.lessons.length; lessonIndex++) {
-            unique.set(
-              `${record.chapter}:${lessonIndex}`,
-              {
-                ...record,
-                lesson: lessonIndex,
-                completed: true
-              }
-            );
-          }
           continue;
         }
 
