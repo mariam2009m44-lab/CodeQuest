@@ -40,3 +40,25 @@ async function logPageOnce() {
 // Game completions and star changes already fire events on the page; reuse them instead of touching each game.
 window.addEventListener("cq-game-ready", () => logActivity("game", pageName()));
 window.addEventListener("cq-stars-changed", () => logActivity("game", pageName()));
+
+// Sign-in and sign-out come from the auth state itself. A reload restores the same session, so a
+// per-tab marker keeps one sign-in event per browser session instead of one per page load.
+(async () => {
+  try {
+    const { auth } = await import("./firebase-config.js");
+    const { onAuthStateChanged } = await import("https://www.gstatic.com/firebasejs/10.8.1/firebase-auth.js");
+    const MARK = "cq-activity-session";
+    onAuthStateChanged(auth, user => {
+      const uid = user ? user.uid : "";
+      let seen = "";
+      try { seen = sessionStorage.getItem(MARK) || ""; } catch { /* private mode */ }
+      if (uid && uid !== seen) {
+        try { sessionStorage.setItem(MARK, uid); } catch { /* private mode */ }
+        logActivity("signin", "app");
+      } else if (!uid && seen) {
+        try { sessionStorage.removeItem(MARK); } catch { /* private mode */ }
+        logActivity("signout", "app");
+      }
+    });
+  } catch { /* activity logging must never disturb the page */ }
+})();
