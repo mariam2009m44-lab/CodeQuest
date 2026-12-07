@@ -1927,6 +1927,15 @@ export class CodeExecutionLimiter {
 
 // Per-student progress. One Durable Object per Firebase uid; SQLite-backed, small records only.
 // Raw code is never stored. A daily write cap bounds storage churn per student.
+
+// Server-side activity: the record itself already passed the checks, so the timeline can never claim
+// a lesson, project, quiz, exam or certificate the learner did not actually earn.
+function noteActivity(state, kind, page) {
+  try {
+    state.activity = state.activity || emptyActivity();
+    recordActivity(state.activity, { kind, page: String(page || "").toLowerCase().slice(0, 20) }, Date.now());
+  } catch {}
+}
 export class StudentProgress {
   constructor(state) { this.state = state; }
 
@@ -1975,6 +1984,7 @@ export class StudentProgress {
       if (action === "projectsave") {
         const out = saveProject(state, { language: body.language, projectId: body.projectId, code: body.code, passed: body.passed === true }, Date.now());
         if (!out.ok) return { status: 400, data: { success: false, message: out.reason } };
+        noteActivity(state, "project", body.language);
         await tx.put("state", state);
         return { status: 200, data: { success: true, project: out.project } };
       }
@@ -2053,7 +2063,7 @@ export class StudentProgress {
       if (action === "issue") {
         const out = issueCertificate(state, CURRICULUM_INDEX, PRACTICE_INDEX, String(body.language || ""), Date.now(), crypto.randomUUID().replace(/-/g, ""));
         if (!out.ok) return { status: 409, data: { success: false, message: out.reason, blockers: out.blockers || [] } };
-        if (!out.existing) await tx.put("state", state);
+        if (!out.existing) { noteActivity(state, "certificate", body.language); await tx.put("state", state); }
         return { status: 200, data: { success: true, created: !out.existing, certificates: listCertificates(state) } };
       }
       if (action === "eligibility") return { status: 200, data: { success: true, ...certificateEligibility(state, CURRICULUM_INDEX, String(body.language || ""), PRACTICE_INDEX) } };
@@ -2072,6 +2082,7 @@ export class StudentProgress {
       if (!outcome.ok) return outcome.refresh ? { status: 409, data: { success: false, refreshNeeded: true, message: "refresh_needed" } } : { status: 400, data: { success: false, message: outcome.reason } };
 
       quota.count += 1;
+      noteActivity(state, action === "lesson" ? "lesson_done" : action === "lessontest" ? "quiz" : "exam", body.language);
       await tx.put("state", state);
       await tx.put("writes", quota);
       if (action === "lessontest") return { status: 200, data: { success: true, earned: outcome.result.earned, total: outcome.result.total, percent: outcome.result.percent, passed: outcome.result.passed, best: outcome.best, missed: outcome.result.missed, awarded: outcome.awarded || null, wallet: walletOf(state) } };
