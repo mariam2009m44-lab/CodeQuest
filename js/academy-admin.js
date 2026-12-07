@@ -22,6 +22,50 @@ document.querySelectorAll(".cq-admin-tab").forEach(b=>b.addEventListener("click"
 showTab((location.hash||"").replace("#sec-","")||"usage",{push:false});
 window.addEventListener("hashchange",()=>showTab((location.hash||"").replace("#sec-",""),{push:false}));
 
+// Learner activity timeline: one account at a time, one day at a time, newest first.
+const actStudent=document.getElementById("actStudent");
+const actDay=document.getElementById("actDay");
+const actSearch=document.getElementById("actSearch");
+const adminActivity=document.getElementById("adminActivity");
+const actCount=document.getElementById("actCount");
+const ACT_LABELS={signin:"تسجيل دخول",signout:"تسجيل خروج",page:"فتح صفحة",lesson_start:"بداية درس",lesson_done:"إنهاء درس",game:"لعبة",project:"مشروع",quiz:"كويز",exam:"اختبار",certificate:"شهادة"};
+function fillActStudents(){
+  if(!actStudent)return;
+  const keep=actStudent.value;
+  actStudent.replaceChildren();
+  const first=node("option","","اختر حسابًا");first.value="";actStudent.append(first);
+  for(const item of studentItems){const opt=node("option","",item.displayName||"حساب");opt.value=item.uid||"";actStudent.append(opt);}
+  if(keep)actStudent.value=keep;
+}
+async function loadActivity(){
+  if(!adminActivity)return;
+  const uid=actStudent?actStudent.value:"";
+  if(!uid){adminActivity.replaceChildren(node("p","admin-empty","اختر حسابًا لعرض نشاطه."));if(actCount)actCount.textContent="";return;}
+  adminActivity.replaceChildren(node("p","admin-empty","جارٍ تحميل النشاط…"));
+  try{
+    const res=await academyWorker(currentUser,"admin/activity",{uid,day:actDay?actDay.value:"",limit:200});
+    if(!res.ok){adminActivity.replaceChildren(node("p","admin-empty","تعذر تحميل سجل النشاط الآن."));return;}
+    const items=(res.data.items||[]).slice().sort((a,b)=>b.t-a.t);
+    const term=(actSearch?actSearch.value:"").trim();
+    const shown=items.filter(it=>!term||(ACT_LABELS[it.kind]||it.kind).includes(term)||String(it.page||"").includes(term));
+    if(actCount)actCount.textContent=items.length?("المعروض: "+shown.length+" من "+items.length+" حدث"):"";
+    if(!shown.length){adminActivity.replaceChildren(node("p","admin-empty","مفيش أحداث مسجلة في اليوم ده."));return;}
+    const list=node("ul","admin-list");
+    for(const it of shown){
+      const when=new Date(it.t);
+      const time=Number.isNaN(when.getTime())?"":when.toLocaleTimeString("ar-EG",{hour:"2-digit",minute:"2-digit"});
+      list.append(node("li","",time+" — "+(ACT_LABELS[it.kind]||it.kind)+(it.page?" ("+it.page+")":"")));
+    }
+    adminActivity.replaceChildren(list);
+  }catch{adminActivity.replaceChildren(node("p","admin-empty","تعذر تحميل سجل النشاط الآن."));}
+}
+if(actDay)actDay.value=new Date().toISOString().slice(0,10);
+if(actStudent)actStudent.addEventListener("change",loadActivity);
+if(actDay)actDay.addEventListener("change",loadActivity);
+let actTimer=null;
+if(actSearch)actSearch.addEventListener("input",()=>{clearTimeout(actTimer);actTimer=setTimeout(loadActivity,250)});
+
+
 const students=document.getElementById("adminStudents");
 const studentSearch=document.getElementById("studentSearch");
 const studentCount=document.getElementById("studentCount");

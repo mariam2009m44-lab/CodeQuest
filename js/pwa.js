@@ -129,3 +129,5 @@
     if (isIOS && !isStandalone) showInstallEntry();
   });
 })();
+// Learner activity: one small event per page open (fire and forget, never blocks).
+import("./activity-log.js").catch(() => {});
