@@ -70,6 +70,11 @@
    <button class="hub-btn" type="submit">نشر الجلسة</button><p class="hub-feedback" id="sessionFeedback" aria-live="polite"></p>
   </form>
  </div>
+ <div class="hub-session-tools" aria-label="البحث وتصفية الجلسات">
+  <label class="hub-search"><span>ابحث عن جلسة</span><input id="sessionSearch" type="search" placeholder="عنوان الجلسة أو المدرّب أو المسار..." autocomplete="off"></label>
+  <label class="hub-session-filter"><span>عرض</span><select id="sessionFilter"><option value="all">كل الجلسات القادمة</option><option value="today">جلسات اليوم</option><option value="week">خلال 7 أيام</option></select></label>
+ </div>
+ <p id="sessionFilterEmpty" class="hub-empty" hidden>لا توجد جلسات تطابق البحث أو التصفية.</p>
  <div id="sessionList" class="hub-list"></div>
  <div class="academy-card hub-card" id="codePanel" hidden>
   <div class="hub-head"><h2 id="codeTitle">كود الجلسة</h2><button class="hub-ghost" id="codeClose" type="button">إغلاق</button></div>
