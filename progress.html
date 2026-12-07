@@ -1104,11 +1104,26 @@
       const pythonExamResult =
         renderPythonExamProgress(pythonRecords);
 
+      // الأرقام الرئيسية تخص الحساب وحده. سجلات هذا الجهاز تُذكر بجانبها
+      // بدل أن تُدمج في رقم واحد يُنسب إلى الحساب.
+      const accountCompleted = [
+        [pythonChapters, pythonRawRecords],
+        [javascriptChapters, javascriptRawRecords],
+        [cppChapters, cppRawRecords],
+        [JAVA_CHAPTERS, javaRawRecords]
+      ].reduce((sum, [chapters, records], index) => {
+        const language = ["python", "javascript", "cpp", "java"][index];
+        const accountOnly = validateLanguageRecords(records, language);
+        return sum + calculateCurriculumProgress(chapters, accountOnly).completed;
+      }, 0);
+
       const totalCompleted =
         pythonResult.completed +
         javascriptResult.completed +
         cppResult.completed +
         javaResult.completed;
+
+      const deviceOnlyCompleted = Math.max(0, totalCompleted - accountCompleted);
 
       const totalLessons =
         pythonResult.total +
@@ -1117,16 +1132,19 @@
         javaResult.total;
 
       const overallPercent = totalLessons > 0
-        ? (totalCompleted / totalLessons) * 100
+        ? (accountCompleted / totalLessons) * 100
         : 0;
 
       setGauge(overallPercent);
 
       $("overallDetails").textContent =
-        `${totalCompleted} درسًا مكتملًا محفوظًا في حسابك من أصل ${totalLessons}.`;
+        `${accountCompleted} درسًا مكتملًا محفوظًا في حسابك من أصل ${totalLessons}.` +
+        (deviceOnlyCompleted > 0
+          ? ` وعلى هذا الجهاز أيضًا: ${deviceOnlyCompleted}.`
+          : "");
 
       $("lessonsStat").textContent =
-        `${totalCompleted} من ${totalLessons}`;
+        `${accountCompleted} من ${totalLessons}`;
 
       // الامتحانات لا تُحسب كدروس في النشاط الأسبوعي.
       renderWeeklyActivity([
