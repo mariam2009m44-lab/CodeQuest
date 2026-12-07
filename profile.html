@@ -917,6 +917,10 @@
           </span>
 
         </div>
+
+        <p class="profile-subtitle">
+          الرصيد بيتقري من الخادم. النقاط والنجوم بتتحسب من اختبار الدرس، من بعد ما المحفظة اشتغلت.
+        </p>
       </div>
 
     </section>
@@ -937,8 +941,9 @@
           <div class="profile-stat-icon">
             <i class="ri-book-open-line"></i>
           </div>
-          <span class="profile-stat-value js-completed-lessons" id="completedLessons">—</span>
-          <span class="profile-stat-label">الدروس المكتملة</span>
+          <span class="profile-stat-value" id="accountLessons">—</span>
+          <span class="profile-stat-label">دروس محفوظة في حسابك</span>
+          <span class="profile-stat-label">وعلى هذا الجهاز: <b id="deviceLessons">—</b></span>
           <span class="profile-stat-label js-lesson-progress-status" role="status">جارٍ تحميل تقدم الدروس...</span>
         </article>
 
@@ -947,7 +952,7 @@
             <i class="ri-code-s-slash-line"></i>
           </div>
           <span class="profile-stat-value js-completed-projects" id="completedProjects">0</span>
-          <span class="profile-stat-label">المشروعات المكتملة</span>
+          <span class="profile-stat-label">مشاريع محفوظة في حسابك</span>
         </article>
 
         <article class="profile-stat-card">
@@ -1278,7 +1283,7 @@
       return completed;
     }
 
-    function renderBadges(completedCount) {
+    function renderBadges(completedCount, accountCount, deviceOnly) {
       const unlockedCount = BADGES.filter(
         badge => completedCount >= badge.requirement
       ).length;
@@ -1355,7 +1360,7 @@
       });
 
       badgeSystemNote.textContent =
-        `أكملت ${completedCount} درسًا (على حسابك وعلى هذا الجهاز). حصلت على ${unlockedCount} من أصل ${BADGES.length} أوسمة.`;
+        `محفوظ في حسابك: ${accountCount ?? 0} درسًا. وعلى هذا الجهاز بس: ${deviceOnly ?? 0} درسًا (المجموع ${completedCount}). حصلت على ${unlockedCount} من أصل ${BADGES.length} أوسمة.`;
     }
 
     function showAchievementError(error) {
@@ -1410,28 +1415,39 @@
           progressCollection,
 
           (snapshot) => {
-            const documents = [];
+            const cloudDocuments = [];
 
             snapshot.forEach((documentSnapshot) => {
-              documents.push(documentSnapshot.data());
+              cloudDocuments.push(documentSnapshot.data());
             });
 
+            let localDocuments = [];
             if (typeof readLocal === "function") {
-              try { documents.push(...readLocal(user.uid)); } catch (error) { console.warn(error); }
+              try { localDocuments = readLocal(user.uid) || []; } catch (error) { console.warn(error); }
             }
 
-            const completedSets = calculateCompletedLessonSet(
-              documents,
-              curriculums
-            );
+            const sum = sets =>
+              sets.python.size + sets.javascript.size + sets.cpp.size + sets.java.size;
 
-            const completedCount =
-              completedSets.python.size +
-              completedSets.javascript.size +
-              completedSets.cpp.size +
-              completedSets.java.size;
+            const cloudSets = calculateCompletedLessonSet(cloudDocuments, curriculums);
+            const localSets = calculateCompletedLessonSet(localDocuments, curriculums);
 
-            renderBadges(completedCount);
+            const accountCount = sum(cloudSets);
+
+            // Device records that the account does not already have: the two are shown separately, never added into one number.
+            let deviceOnly = 0;
+            for (const language of ["python", "javascript", "cpp", "java"]) {
+              for (const id of localSets[language]) {
+                if (!cloudSets[language].has(id)) deviceOnly += 1;
+              }
+            }
+
+            const accountSlot = document.getElementById("accountLessons");
+            const deviceSlot = document.getElementById("deviceLessons");
+            if (accountSlot) accountSlot.textContent = String(accountCount);
+            if (deviceSlot) deviceSlot.textContent = String(deviceOnly);
+
+            renderBadges(accountCount + deviceOnly, accountCount, deviceOnly);
           },
 
           (error) => {

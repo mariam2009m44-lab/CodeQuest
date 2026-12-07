@@ -27,13 +27,23 @@ export const collection = doc;
 export const query = path => path;
 export const where = () => {};
 export function onSnapshot(path, ...args) {
-  // profile.html has a separate listener for achievement badges. The
-  // app.js statistics listener is the one that requests metadata updates.
-  if (!path.endsWith('/lessonProgress') || !args[0]?.includeMetadataChanges) return () => {};
-  window.fixture.send = (records, metadata = {}) => args.at(-2)({
-    docs: records.map(record => ({ data: () => record })), metadata
+  // Two listeners read /lessonProgress: the app.js statistics one (metadata updates)
+  // and profile.html's own badge/count one. Both must receive what the test sends,
+  // because profile.html shows the account count and the device count separately.
+  if (!path.endsWith('/lessonProgress')) return () => {};
+  const ok = args.at(-2), fail = args.at(-1);
+  const snapshot = (records, metadata = {}) => ({
+    docs: records.map(record => ({ data: () => record })),
+    metadata,
+    forEach: fn => records.forEach(record => fn({ data: () => record }))
   });
-  window.fixture.fail = () => args.at(-1)(new Error('test: unavailable progress'));
+  window.fixture.sinks = window.fixture.sinks || [];
+  window.fixture.fails = window.fixture.fails || [];
+  window.fixture.sinks.push((records, metadata) => ok(snapshot(records, metadata)));
+  window.fixture.fails.push(fail);
+  window.fixture.send = (records, metadata = {}) => window.fixture.sinks.forEach(fn => fn(records, metadata));
+  window.fixture.fail = () => window.fixture.fails.forEach(fn => fn(new Error('test: unavailable progress')));
+  if (!args[0]?.includeMetadataChanges) setTimeout(() => window.fixture.send([], {}), 0);
   return () => {};
 }
 `;
@@ -83,17 +93,31 @@ const count = '.js-completed-lessons';
 const status = '.js-lesson-progress-status';
 const python = (chapter, lesson) => ({ language: 'python', chapter, lesson, completed: true });
 
-for (const [name, width] of [['dashboard.html', 360], ['profile.html', 390]]) {
-  test(`${name}: local progress survives a profile failure and reload at ${width}px`, { timeout: 25000 }, async t => {
-    const page = await openFixture(t, name, { width, height: 800 }, { failProfile: true });
-    await expectText(page, count, '1');
-    await page.evaluate(() => window.fixture.fail());
-    await page.waitForFunction(selector => document.querySelector(selector)?.textContent.includes('تعذر تحميل تقدم الحساب'), status);
-    await expectText(page, count, '1');
-    await page.reload({ waitUntil: 'domcontentloaded' });
-    await expectText(page, count, '1');
-  });
-}
+test(`dashboard.html: local progress survives a profile failure and reload at 360px`, { timeout: 25000 }, async t => {
+  const page = await openFixture(t, 'dashboard.html', { width: 360, height: 800 }, { failProfile: true });
+  await expectText(page, count, '1');
+  await page.evaluate(() => window.fixture.fail());
+  await page.waitForFunction(selector => document.querySelector(selector)?.textContent.includes('تعذر تحميل تقدم الحساب'), status);
+  await expectText(page, count, '1');
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await expectText(page, count, '1');
+});
+
+// profile.html never adds the account count and the device count into one number:
+// the account count is what the server holds, the device count is what only this
+// browser has, and each is labelled on the page.
+test('profile.html: account lessons and device lessons stay two labelled numbers at 390px', { timeout: 25000 }, async t => {
+  const page = await openFixture(t, 'profile.html', { width: 390, height: 800 }, { failProfile: true });
+  await expectText(page, '#accountLessons', '0');
+  await expectText(page, '#deviceLessons', '1');
+  await page.evaluate(() => window.fixture.fail());
+  await page.waitForFunction(selector => document.querySelector(selector)?.textContent.includes('تعذر تحميل تقدم الحساب'), status);
+  await expectText(page, '#accountLessons', '0');
+  await expectText(page, '#deviceLessons', '1');
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await expectText(page, '#accountLessons', '0');
+  await expectText(page, '#deviceLessons', '1');
+});
 
 test('desktop dashboard: pending profile does not block progress; cached and remote records count once and exams do not count', { timeout: 25000 }, async t => {
   const page = await openFixture(t, 'dashboard.html', { width: 1366, height: 900 });

@@ -154,12 +154,7 @@
 
   <script type="module">
     import { requireUser } from "./js/auth.js";
-    import { db } from "./js/firebase-config.js";
-
-    import {
-      doc,
-      getDoc
-    } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
+    import { getWallet } from "./js/wallet.js";
 
     const list = document.getElementById("leaderboardList");
     const status = document.getElementById("leaderboardStatus");
@@ -178,8 +173,12 @@
       const xpElement = document.createElement("div");
       xpElement.className = "leader-points";
       const xp = Number(user.xp);
+      const stars = Number(user.stars);
+      const level = Number(user.level);
       xpElement.textContent =
-        `${Number.isFinite(xp) && xp >= 0 ? Math.floor(xp) : 0} XP`;
+        `${Number.isFinite(xp) && xp >= 0 ? Math.floor(xp) : 0} XP · ` +
+        `${Number.isFinite(stars) && stars >= 0 ? Math.floor(stars) : 0} نجمة · ` +
+        `المستوى ${Number.isFinite(level) && level >= 1 ? Math.floor(level) : 1}`;
 
       row.append(nameElement, xpElement);
       return row;
@@ -189,19 +188,28 @@
       const user = await requireUser();
 
       // تقدمك أنت فقط: لا ترتيب ولا عرض لأي متعلم آخر.
-      const snapshot = await getDoc(doc(db, "leaderboardPublic", user.uid));
+      // الرصيد بيتقري من محفظة الخادم بس، مفيش مصدر تاني للنقاط هنا.
+      const wallet = await getWallet(user.uid).catch(() => ({ known: false }));
       list.replaceChildren();
 
-      if (!snapshot.exists()) {
+      if (!wallet || wallet.known !== true) {
         const empty = document.createElement("p");
         empty.className = "state-message";
-        empty.textContent = "لا توجد نقاط مسجلة بعد. أكمل درسًا وستظهر هنا.";
+        empty.textContent = "تعذر قراءة رصيدك من الخادم الآن. حاول مرة أخرى بعد شوية.";
         list.appendChild(empty);
         return;
       }
 
-      list.appendChild(makeRow(snapshot.data()));
-      status.textContent = "تم تحميل تقدمك.";
+      list.appendChild(makeRow({
+        displayName: typeof user.displayName === "string" ? user.displayName : "",
+        xp: wallet.xp,
+        stars: wallet.stars,
+        level: wallet.level
+      }));
+
+      status.textContent = wallet.xp > 0
+        ? "ده رصيدك من الخادم."
+        : "رصيدك لسه صفر. النقاط بتتحسب من اختبار الدرس، من بعد ما المحفظة اشتغلت.";
     }
 
     loadLeaderboard().catch(error => {

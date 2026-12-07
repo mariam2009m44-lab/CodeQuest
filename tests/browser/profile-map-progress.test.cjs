@@ -17,9 +17,12 @@ const stubs={'**/js/auth.js':'export async function requireUser(){return {uid:"f
  '**/js/app.js*':m[0],
  'https://www.gstatic.com/**':'export const collection=()=>({}),onSnapshot=(q,ok)=>{setTimeout(()=>ok({forEach(){}}),50);return ()=>{}}'};
 for(const [g,body] of Object.entries(stubs))await p.route(g,r=>r.fulfill({status:200,headers:JS,body}));
-await p.goto(L+'/profile.html');await p.waitForFunction(()=>/أكملت \d+ درسًا/.test(document.body.innerText),null,{timeout:8000});
-const note=await p.evaluate(()=>document.body.innerText.match(/أكملت \d+ درسًا/)[0]);
-assert.equal(note,'أكملت '+recs.length+' درسًا','map lessons count on the profile: '+note);
+await p.goto(L+'/profile.html');await p.waitForFunction(n=>document.getElementById('deviceLessons')?.textContent===String(n),recs.length,{timeout:8000});
+// The profile shows the account count and the device count as two labelled numbers, never one merged figure.
+const counts=await p.evaluate(()=>({account:document.getElementById('accountLessons').textContent,device:document.getElementById('deviceLessons').textContent,note:(document.body.innerText.match(/محفوظ في حسابك: \d+ درسًا[^\n]*/)||[''])[0]}));
+assert.equal(counts.account,'0','account count with an empty cloud snapshot: '+counts.account);
+assert.equal(counts.device,String(recs.length),'map lessons counted as this-device lessons: '+counts.device);
+const note=counts.note;
 const unlocked=await p.evaluate(()=>document.querySelectorAll('.badge-card.unlocked, .is-unlocked').length);
 await p.locator('#badgesGrid').scrollIntoViewIfNeeded();await p.screenshot({path:(process.env.CERT_OUT||'/tmp')+'/profile-map-progress.png'});
 assert.deepEqual(errs.filter(e=>/profile|app\.js|readLocal/i.test(e)),[]);

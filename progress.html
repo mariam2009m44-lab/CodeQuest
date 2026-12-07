@@ -281,6 +281,10 @@
         <p class="muted" id="overallDetails">
           جارٍ حساب الدروس المكتملة...
         </p>
+
+        <p class="muted">
+          النسبة هنا من الدروس المحفوظة في حسابك بس. أي تقدّم على جهازك لوحده مش داخل في النسبة.
+        </p>
       </article>
 
       <article class="card">
@@ -1119,7 +1123,7 @@
       setGauge(overallPercent);
 
       $("overallDetails").textContent =
-        `${totalCompleted} درسًا مكتملًا من أصل ${totalLessons}.`;
+        `${totalCompleted} درسًا مكتملًا محفوظًا في حسابك من أصل ${totalLessons}.`;
 
       $("lessonsStat").textContent =
         `${totalCompleted} من ${totalLessons}`;
