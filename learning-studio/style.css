@@ -144,7 +144,7 @@ header #mapLink,header #tracksLink,header #homeLink,header #communityLink{font-s
 html[data-theme=light] header #mapLink,html[data-theme=light] header #tracksLink,html[data-theme=light] header #homeLink,html[data-theme=light] header #communityLink{border-color:#9db0d4}
 header #homeLink,header #communityLink{display:inline-flex;align-items:center;gap:7px}
 header #homeLink svg,header #communityLink svg{width:17px;height:17px;flex:none}
-@media(max-width:420px){header{gap:6px;padding-inline:10px}header #homeLink,header #communityLink{width:40px;height:40px;justify-content:center;padding:0;border-radius:50%}header #homeLink span,header #communityLink span{display:none}header #homeLink svg,header #communityLink svg{width:19px;height:19px}}
+@media(max-width:420px){header{gap:6px;padding-inline:10px}header.studio-head .tag{display:none}header.studio-head #tracksLink{display:none}header #homeLink,header #communityLink{width:40px;height:40px;justify-content:center;padding:0;border-radius:50%}header #homeLink span,header #communityLink span{display:none}header #homeLink svg,header #communityLink svg{width:19px;height:19px}}
 .choices button{max-width:100%;min-width:0;box-sizing:border-box}.choices button bdi.code{white-space:normal;overflow-wrap:anywhere;overflow-x:visible}
 @media(max-width:360px){.choices button bdi.code{font-size:12px;padding:0 3px}}
 @media(max-width:360px){pre,textarea{font-size:12.5px;padding:10px}}
