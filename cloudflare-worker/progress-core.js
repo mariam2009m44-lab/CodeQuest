@@ -305,3 +305,23 @@ export function readProject(state, { language, projectId }) {
   const rec = state.projects && state.projects[projectKey(language, projectId)];
   return rec ? publicProject(rec) : null;
 }
+
+// Game rewards: one fixed award per game per account, verified on the Worker before any write,
+// so a client can never mint stars. Mirrors the old server-side claim exactly (10 XP, 1 star, once).
+export const GAME_REWARDS = Object.freeze({ "code-puzzle-hello-world": Object.freeze({ xp: 10, stars: 1 }) });
+export const GAME_SOLUTIONS = Object.freeze({ "code-puzzle-hello-world": Object.freeze(["console.log", "(", '"Hello World"', ")", ";"]) });
+export function gameSolutionOk(gameId, solution) {
+  const want = GAME_SOLUTIONS[gameId];
+  if (!want || !Array.isArray(solution) || solution.length !== want.length) return false;
+  return solution.every((piece, index) => typeof piece === "string" && piece === want[index]);
+}
+export function recordGameReward(state, gameId, nowMs) {
+  const reward = GAME_REWARDS[gameId];
+  if (!reward) return { ok: false, reason: "unknown_game" };
+  state.games = state.games || {};
+  if (state.games[gameId]) return { ok: true, awarded: false, wallet: walletOf(state) };
+  state.games[gameId] = Number(nowMs) || Date.now();
+  const w = walletOf(state);
+  state.wallet = { xp: w.xp + reward.xp, stars: w.stars + reward.stars };
+  return { ok: true, awarded: true, wallet: walletOf(state) };
+}

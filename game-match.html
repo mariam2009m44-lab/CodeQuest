@@ -495,8 +495,6 @@
   </nav>
 
   <script type="module">
-    import { httpsCallable } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-functions.js";
-    import { functions } from "./js/firebase-config.js";
     import { requireUser } from "./js/auth.js";
 
     function showSavedMatchProgress(){if(CQGameStore.get('codequest-match-completed')==='1')document.getElementById('matchProgress').textContent='اكتمل هذا التحدي على هذا الجهاز ★';}
@@ -514,10 +512,31 @@
     const lessonSelect=document.getElementById('matchLesson');
     lessonSelect.addEventListener('change',()=>{lessonIndex=Number(lessonSelect.value);correctCode=lessons[lessonIndex].pieces;document.getElementById('matchObjective').textContent='الهدف: '+lessons[lessonIndex].title+'، رتّب الكود لتوقّع الناتج.';resetGame();});
 
-    const claimGameReward = httpsCallable(
-      functions,
-      "claimGameReward"
-    );
+    // The reward is checked and written by the free Worker; the account wallet stays the only balance.
+    const REWARD_URL = "https://codequest.mariam2009m44.workers.dev/api/progress/game-reward";
+    async function claimGameReward({ gameId, solution }) {
+      const user = await requireUser();
+      const token = await user.getIdToken();
+      let res;
+      try {
+        res = await fetch(REWARD_URL, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
+          body: JSON.stringify({ gameId, solution })
+        });
+      } catch {
+        const offline = new Error("تعذر الاتصال بالخادم.");
+        offline.status = 0;
+        throw offline;
+      }
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.success) {
+        const failed = new Error(data.message || "لم يتم تأكيد تسجيل المكافأة.");
+        failed.status = res.status;
+        throw failed;
+      }
+      return { data };
+    }
 
     const piecesContainer = document.getElementById("piecesContainer");
     const targetZone = document.getElementById("targetZone");
@@ -710,16 +729,16 @@
         let message =
           "تم حل التحدي، لكن تعذر تسجيل المكافأة. تحقق من اتصال الإنترنت والضغط على إعادة محاولة تسجيل المكافأة.";
 
-        if (error.code === "functions/unauthenticated") {
+        if (error.status === 401) {
           message = "انتهت جلسة تسجيل الدخول. يلزم تسجيل الدخول مرة أخرى ثم إعادة المحاولة.";
-        } else if (error.code === "functions/not-found" || error.code === "functions/unimplemented") {
+        } else if (error.status === 503) {
           // The reward service is not deployed: the puzzle itself is solved and saved on this device. No retry loop.
           message = "حل صحيح! التدريب اتحفظ على جهازك. مكافأة الحساب غير متاحة حاليًا.";
           rewardMessage.textContent = "حل صحيح! التدريب اتحفظ على هذا الجهاز. مكافأة الحساب غير متاحة حاليًا.";
           rewardClaimed = true;
           setFeedback(message, "success");
           return;
-        } else if (error.code === "functions/failed-precondition") {
+        } else if (error.status === 422) {
           message = "لم يتم قبول الحل من الخادم. يمكن إعادة المحاولة مع التحقق من ترتيب القطع.";
           solved = false;
         }

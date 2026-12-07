@@ -2,7 +2,7 @@
 import { createRemoteJWKSet, jwtVerify } from "jose";
 import { describeGeminiFailure } from "./cody-errors.js";
 import { classifyCodyQuestion } from "./cody-classifier.js";
-import { emptyState, recordLesson, recordExam, recordLessonTest, walletOf, codeTaskTests, recordCodeTask, practicePlan, recordPractice, issueCertificate, listCertificates, recordFinalExam, missingUnitExams, certificateEligibility, saveResume, purgeExpired, resumeView, saveProject, readProject } from "./progress-core.js";
+import { emptyState, recordLesson, recordExam, recordLessonTest, walletOf, recordGameReward, gameSolutionOk, codeTaskTests, recordCodeTask, practicePlan, recordPractice, issueCertificate, listCertificates, recordFinalExam, missingUnitExams, certificateEligibility, saveResume, purgeExpired, resumeView, saveProject, readProject } from "./progress-core.js";
 import { generateVapid, vapidHeader, validSubscription, validEndpoint, isDue, localParts, MAX_PER_RUN } from "./push-core.js";
 import { emptyLinks, createCode, claimCode, canRead, childrenOf, parentsOf, unlink } from "./parent-core.js";
 import { handleExtra, EXTRA } from "./academy-do.js";
@@ -1762,6 +1762,9 @@ export default {
     if (url.pathname === "/api/progress/exam" && request.method === "POST") {
       return handleProgress(request, env, origin, "exam");
     }
+    if (url.pathname === "/api/progress/game-reward" && request.method === "POST") {
+      return handleProgress(request, env, origin, "gamereward");
+    }
 
     const ACADEMY_EXTRA = [["student-profile", "student"], ["my-role", "myrole"], ["admin/summary", "summary"], ["admin/students", "students"], ["admin/student-progress", "sprogress"], ["admin/sessions", "asess"], ["admin/audit", "audit"], ["admin/guardians", "guardians"], ["admin/guardian-review", "greview"], ["admin/groups", "agroups"], ["sessions/create", "scr"], ["sessions/list", "sls"], ["sessions/cancel", "scn"], ["sessions/code-put", "cput"], ["sessions/code-get", "cget"], ["groups/create", "gcr"], ["groups/list", "gls"], ["groups/join", "gjoin"], ["groups/review", "grev"], ["groups/remove", "grem"], ["groups/mute", "gmute"], ["groups/archive", "garch"], ["groups/post", "gpost"], ["groups/read", "gread"], ["groups/delete-msg", "gdel"], ["groups/report", "grep"], ["sessions/attend", "satt"], ["sessions/attendance", "sattl"], ["assignments/create", "acr"], ["assignments/list", "als"], ["assignments/mark", "amk"], ["assignments/delete", "adl"], ["trainers/list", "tls"], ["groups/co", "gco"], ["groups/delete", "gdelg"], ["competitions/list", "cmpl"], ["admin/competitions", "cmpa"], ["admin/competitions/save", "cmps"], ["admin/competitions/review", "cmpr"], ["admin/competitions/source", "cmpsrc"], ["admin/competitions/source-delete", "cmpsrd"], ["metrics/ping", "mping"], ["admin/metrics", "mread"], ["admin/purge", "purge"], ["admin/notice-test", "noticetest"]].map(([p, a]) => ["/api/academy/" + p, a]);
     for (const [path, act] of [...ACADEMY_EXTRA, ["/api/academy/instructor-application", "submit"], ["/api/academy/my-status", "status"], ["/api/academy/admin/applications", "list"], ["/api/academy/admin/review", "review"]]) {
@@ -1922,6 +1925,15 @@ export class StudentProgress {
     const result = await this.state.storage.transaction(async tx => {
       const state = (await tx.get("state")) || emptyState();
       if (action === "get") { purgeExpired(state, Date.now()); await tx.put("state", state); return { status: 200, data: { success: true, wallet: walletOf(state), lessons: state.lessons, exams: state.exams, finals: state.finals || {}, codeTasks: state.codeTasks || {}, practice: state.practice || {}, lessonTests: state.lessonTests || {}, resume: resumeView(state, Date.now()) } }; }
+
+      if (action === "gamereward") {
+        // The solution is checked here, not in the browser, and the award happens once per account.
+        if (typeof body.gameId !== "string" || !gameSolutionOk(body.gameId, body.solution)) return { status: 422, data: { success: false, message: "لم يتم قبول الحل. راجع ترتيب قطع الكود." } };
+        const out = recordGameReward(state, body.gameId, Date.now());
+        if (!out.ok) return { status: 400, data: { success: false, message: "bad_game" } };
+        await tx.put("state", state);
+        return { status: 200, data: { success: true, awarded: out.awarded, xp: out.wallet.xp, stars: out.wallet.stars, message: out.awarded ? "تمت إضافة المكافأة إلى حسابك." : "المكافأة مسجلة في حسابك من قبل." } };
+      }
 
       if (action === "projectget") return { status: 200, data: { success: true, project: readProject(state, { language: body.language, projectId: body.projectId }) } };
       if (action === "projectsave") {
