@@ -34,7 +34,7 @@ try{
  // 2. lost response (503): result stays on the device, honest notice, reload retries with the SAME id, then clears.
  {let mode='down';const {c,seen}=await ctxFor('u1',()=>mode==='down'?{status:503}:{status:200});const p=await takeTest(c,'u1',3);
   const q1=await queue(p,'u1');assert.equal(Object.keys(q1).length,1,'kept pending');const id=Object.values(q1)[0].id;assert.ok(id);
-  assert.equal(await p.locator('#pendingNotice').count(),1,'honest notice shown');const txt=await p.locator('#pendingNotice').innerText();assert.match(txt,/على الجهاز/);assert.doesNotMatch(txt,/تم الحفظ على حسابك/);
+  assert.equal(await p.locator('#pendingNotice').count(),1,'honest notice shown');const txt=await p.locator('#pendingNotice').innerText();assert.match(txt,/على جهازك/);assert.doesNotMatch(txt,/تم الحفظ على حسابك/);
   const local=await p.evaluate(()=>Object.keys(localStorage).filter(k=>k.startsWith('codequest_studio_lessontest_u1_')));assert.equal(local.length,1,'local result intact');
   mode='up';await p.reload();await p.waitForSelector('#ltResult:not([hidden])');await p.waitForTimeout(900);
   const rids=seen.filter(lt).map(x=>x.rid);assert.ok(rids.length>=2);assert.ok(rids.every(x=>x===id),'every retry reuses the stored request id: '+rids.join(','));
