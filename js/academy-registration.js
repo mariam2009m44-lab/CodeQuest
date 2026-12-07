@@ -20,14 +20,14 @@ async function submitStudent(payload){
  if(w.ok)return {data:w.data};
  if(w.unreachable)throw new Error("لم نتأكد من حفظ الملف. افتح الصفحة من جديد وتحقق من حالتك قبل إعادة الإرسال.");
  if(w.off)throw new Error(ACADEMY_DOWN_TEXT);
- throw new Error(w.data.message==="guardian_consent_required"?"يلزم تأكيد موافقة ولي الأمر للطلاب دون 18 عامًا.":w.data.message==="invalid"?"راجع بيانات الطالب واختياراته.":"تعذر حفظ البيانات. حاول مرة أخرى.");
+ throw new Error(({guardian_consent_required:"يلزم تأكيد موافقة ولي الأمر للطلاب دون 18 عامًا.",invalid:"راجع بيانات الطالب واختياراته.",directory_full:"الاستقبال مقفول مؤقتًا. المحاولة متاحة بعد شوية."})[w.data.message]||"تعذر حفظ البيانات. المحاولة متاحة بعد شوية.");
 }
 const submitInstructorCallable=httpsCallable(functions,"submitInstructorApplication");
 async function submitInstructor(payload){
  const w=await academyWorker(currentUser,"instructor-application",payload);
  if(w.ok)return {data:w.data,worker:true};
  if(w.unreachable)throw new Error("لم نتأكد من وصول طلبك. افتح الصفحة من جديد وتحقق من حالة الطلب قبل إعادة الإرسال.");
- if(!w.off)throw new Error(w.data.message==="rate_limited"?"تم الوصول للحد اليومي لإرسال الطلب. حاول غدًا.":w.data.message==="already_approved"?"هذا الحساب معتمد بالفعل.":(w.data.message||"تعذر إرسال الطلب."));
+ if(!w.off)throw new Error(({rate_limited:"تم الوصول للحد اليومي لإرسال الطلب. حاول غدًا.",already_approved:"هذا الحساب معتمد بالفعل.",intake_full_today:"وصلنا للحد اليومي للطلبات. المحاولة متاحة تاني بكرة.",directory_full:"الاستقبال مقفول مؤقتًا. المحاولة متاحة بعد شوية."})[w.data.message]||"تعذر إرسال الطلب. المحاولة متاحة بعد شوية.");
  throw new Error(ACADEMY_DOWN_TEXT);
 }
 let workerInstructor=false;
