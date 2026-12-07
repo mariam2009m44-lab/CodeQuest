@@ -15,6 +15,26 @@ function input(type, name, ph) { const i = el("input"); i.type = type; i.name = 
 function select(name, map, blank) { const s = el("select"); s.name = name; if (blank) s.append(new Option(blank, "")); for (const [k, v] of Object.entries(map)) s.append(new Option(v, k)); return s; }
 const msg = el("p", "cmp-msg"); msg.setAttribute("role", "status");
 const list = el("div", "cmp-list"), srcList = el("div", "cmp-list");
+// Search and a date over the competitions list, using the copy that is already loaded.
+const cmpTools = el("div", "cmp-tools");
+const cmpSearch = input("search", "q", "عنوان أو جهة أو حالة"), cmpDay = input("date", "day");
+const cmpCount = el("p", "cmp-meta"); cmpCount.setAttribute("role", "status");
+cmpTools.append(field("بحث", cmpSearch), field("تاريخ التحقق أو آخر موعد", cmpDay), cmpCount);
+let cmpItems = [];
+function renderList() {
+  const term = cmpSearch.value.trim().toLowerCase(), day = cmpDay.value;
+  const shown = cmpItems.filter(c => {
+    if (term && !([c.title, c.organizer, STATUS[c.status], c.sourceUrl].join(" ").toLowerCase().includes(term))) return false;
+    if (day) { const d = new Date(c.verifiedAt || c.closesAt || ""); if (Number.isNaN(d.getTime())) return false;
+      if (new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10) !== day) return false; }
+    return true;
+  });
+  cmpCount.textContent = cmpItems.length ? ((term || day) ? ("المعروض: " + shown.length + " من " + cmpItems.length + " مسابقة") : ("الإجمالي: " + cmpItems.length + " مسابقة")) : "";
+  list.replaceChildren(...(shown.length ? shown.map(row) : [el("p", "cmp-meta", cmpItems.length ? "مفيش مسابقة مطابقة للبحث." : "لا توجد مسابقات بعد. أضف أول مسابقة من النموذج.")]));
+}
+let cmpTimer = null;
+cmpSearch.addEventListener("input", () => { clearTimeout(cmpTimer); cmpTimer = setTimeout(renderList, 200); });
+cmpDay.addEventListener("change", renderList);
 const form = el("form", "cmp-form");
 const fTitle = input("text", "title", "عنوان المسابقة"), fOrg = input("text", "organizer", "الجهة المنظمة"), fUrl = input("url", "sourceUrl", "https://…");
 const fSum = el("textarea"); fSum.name = "summary"; fSum.rows = 3; fSum.maxLength = 600;
@@ -86,10 +106,10 @@ const sBtn = el("button", "cmp-btn", "إضافة مصدر"); sBtn.type = "submit
 sForm.addEventListener("submit", async e => { e.preventDefault(); if (await call("admin/competitions/source", { name: sName.value, url: sUrl.value })) { sForm.reset(); msg.textContent = "تمت إضافة المصدر. الفحص الآلي لم يُفعَّل بعد، وأي اقتراح سيصل كمسودة تحتاج موافقة."; load(); } });
 async function load() {
   const d = await call("admin/competitions"); if (!d) return;
-  list.replaceChildren(...(d.items.length ? d.items.map(row) : [el("p", "cmp-meta", "لا توجد مسابقات بعد. أضف أول مسابقة من النموذج.")]));
+  cmpItems = d.items || []; renderList();
   srcList.replaceChildren(...(d.sources.length ? d.sources.map(srcRow) : [el("p", "cmp-meta", "لا توجد مصادر مضافة.")]));
 }
 if (root) {
-  root.append(msg, el("h3", "", "مسابقات موثقة من صفحات المنظمين"), el("p", "cmp-meta", "تُضاف كمسودات بمصدرها وتاريخ التحقق، ولا تظهر للمتعلمين قبل الاعتماد."), imp, el("h3", "", "إضافة أو تعديل مسابقة"), form, el("h3", "", "المسابقات"), list, el("h3", "", "مصادر المتابعة"), el("p", "cmp-meta", "صفحات رسمية للمنظمين تُضاف من هنا. أي اقتراح مستخرج يظهر كمسودة ولا يُنشر ولا يُرسل لأحد قبل الموافقة."), srcList, sForm);
+  root.append(msg, el("h3", "", "مسابقات موثقة من صفحات المنظمين"), el("p", "cmp-meta", "تُضاف كمسودات بمصدرها وتاريخ التحقق، ولا تظهر للمتعلمين قبل الاعتماد."), imp, el("h3", "", "إضافة أو تعديل مسابقة"), form, el("h3", "", "المسابقات"), cmpTools, list, el("h3", "", "مصادر المتابعة"), el("p", "cmp-meta", "صفحات رسمية للمنظمين تُضاف من هنا. أي اقتراح مستخرج يظهر كمسودة ولا يُنشر ولا يُرسل لأحد قبل الموافقة."), srcList, sForm);
   onAuthStateChanged(auth, u => { user = u; if (u) load(); });
 }

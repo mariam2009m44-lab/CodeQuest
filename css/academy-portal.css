@@ -186,6 +186,7 @@ html[data-theme] .hub-note{background:#eef2ff!important;border-color:#dbe2fb!imp
 #cmpAdmin h3{margin:22px 0 10px;font-size:16px}
 .cmp-form{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));align-items:end}
 .cmp-form .cmp-hint,.cmp-form .cmp-tracks,.cmp-form textarea,.cmp-form button{grid-column:1/-1}
+.cmp-tools{display:grid;gap:10px;margin:14px 0;padding:12px;border:1px solid #e3e8f1;border-radius:14px;background:#fff}
 .cmp-field{display:grid;gap:6px;font-size:13px;font-weight:700}
 .cmp-field input,.cmp-field select,.cmp-form textarea{width:100%;min-height:44px;padding:10px 12px;border:1px solid #cfd6e4;border-radius:12px;background:#fff;color:#18243b;font:inherit}
 .cmp-tracks{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
