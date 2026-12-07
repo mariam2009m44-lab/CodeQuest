@@ -9,6 +9,6 @@ export function mountPendingNotice({uid,storage,sendOpts}){
   el.replaceChildren();const t=document.createElement('span');
   t.textContent=st.needsLogin?'نتيجتك محفوظة على جهازك، ولسه ما اتسجلتش على حسابك. سجّل الدخول تاني وجرّب.':st.exhausted?'نتيجتك محفوظة على جهازك، ولسه ما اتسجلتش على حسابك.':'نتيجتك محفوظة على جهازك، وهتتسجل على حسابك لما الاتصال يرجع.';
   if(st.why&&String(st.why).includes('executor_unavailable')){const x=document.createElement('small');x.style.cssText='display:block;margin-top:4px;font-weight:400';x.textContent='خدمة تشغيل الكود مش متاحة دلوقتي، فمش قادرين نتأكد من إجابتك. جرّب تاني بعد شوية.';t.append(x)}if(st.why&&!String(st.why).includes('executor_unavailable')){const w=document.createElement('small');w.style.cssText='display:block;margin-top:4px;font-weight:400';w.textContent='جرّب التسجيل تاني بعد شوية.';t.append(w)}el.append(t);
-  if(st.exhausted){const b=document.createElement('button');b.type='button';b.textContent='جرّب التسجيل تاني';b.style.cssText='padding:6px 12px;border-radius:10px;border:0;font:inherit;cursor:pointer';b.onclick=async()=>{b.disabled=true;try{await retryExhausted({uid,storage,enabled:true,...sendOpts()})}finally{render()}};el.append(b)}
+  if(st.exhausted){const b=document.createElement('button');b.type='button';b.textContent='جرّب تاني';b.style.cssText='padding:6px 12px;border-radius:10px;border:0;font:inherit;cursor:pointer';b.onclick=async()=>{b.disabled=true;try{await retryExhausted({uid,storage,enabled:true,...sendOpts()})}finally{render()}};el.append(b)}
  };render();return render;
 }
