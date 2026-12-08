@@ -12,7 +12,8 @@ async function ctx(){const c=await b.newContext({viewport:{width:390,height:844}
  await c.route('**/*cdn*/**',r=>r.abort());return c}
 async function exam({server,worker,legacy,shot}){const c=await ctx();
  await c.route('**/learning-studio/features.json',r=>r.fulfill({contentType:'application/json',body:JSON.stringify({serverAssessment:server})}));
- let hits=0;await c.route('https://codequest.mariam2009m44.workers.dev/**',r=>{hits++;if(worker==='net')return r.abort();r.fulfill({status:worker.status,contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:JSON.stringify(worker.body)})});
+ let hits=0;await c.route('https://codequest.mariam2009m44.workers.dev/**',r=>{// The activity log posts to the same Worker; it is not the exam gate, so it never counts as a gate call.
+  if(new URL(r.request().url()).pathname==='/api/activity/log')return r.fulfill({status:200,contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:'{"success":true}'});hits++;if(worker==='net')return r.abort();r.fulfill({status:worker.status,contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:JSON.stringify(worker.body)})});
  const p=await c.newPage();await p.goto(L+'/learning-studio/index.html');
  await p.evaluate(l=>{if(l){const a=[];for(let i=1;i<=12;i++)a.push(i);localStorage.setItem('codequest_u1_cody_python_progress',JSON.stringify({completed:a}))}},legacy);
  await p.goto(L+'/python-exam.html');await p.waitForTimeout(1500);

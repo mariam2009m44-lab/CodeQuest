@@ -54,7 +54,7 @@ test('worker ON: applicant submits through the Worker, reload shows pending and 
   // admin on the same Worker store, admin token
   const b = await browser.newContext({ viewport: { width: 390, height: 1000 }, serviceWorkers: 'block' }); t.after(() => b.close());
   const dirs = a.w; const adminSetup = await setup(t, { workerOn: true, token: 'tokE' }); const svcKey = 'svc-academy-' + 'x'.repeat(130); adminSetup.w.stores.set(svcKey, a.w.stores.get(svcKey));
-  const admin = await page(adminSetup.context, 'academy-admin.html'); await admin.p.waitForSelector('#pendingInstructors .admin-application');
+  const admin = await page(adminSetup.context, 'academy-admin.html'); await admin.p.locator('[data-tab="instructors"]').click(); await admin.p.waitForSelector('#pendingInstructors .admin-application');
   assert.match(await admin.p.textContent('#adminStats'), /طلبات مدربين جديدة/);
   // The students panel loads after the applications list; wait for it to settle so a slow runner does not read the loading line.
   await admin.p.waitForFunction(() => !/جارٍ التحميل/.test(document.getElementById('adminStudents').textContent), null, { timeout: 15000 });

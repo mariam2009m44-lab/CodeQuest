@@ -6,7 +6,9 @@ async function open(file, handler) {
   await p.route('**/*', async r => { const u = new URL(r.request().url()), js = body => r.fulfill({ contentType: 'text/javascript', body });
     if (u.hostname === 'cdn.jsdelivr.net' || u.hostname.includes('fonts.g')) return r.abort();
     if (u.hostname === 'codequest.mariam2009m44.workers.dev') { const cors = { 'access-control-allow-origin': 'http://fixture', 'access-control-allow-headers': '*', 'access-control-allow-methods': 'POST, OPTIONS' }; if (r.request().method() === 'OPTIONS') return r.fulfill({ status: 204, headers: cors }); const body = JSON.parse(r.request().postData() || '{}'), act = u.pathname.split('/').pop(); reqs.push({ act, body, cache: r.request().headers()['cache-control'], auth: r.request().headers().authorization }); const o = handler(act, body); return r.fulfill({ status: o.status, headers: cors, contentType: 'application/json', body: JSON.stringify(o.data) }); }
-    if (u.href.endsWith('firebase-auth.js')) return js('export const onAuthStateChanged=(a,cb)=>{window.__authcb=cb;cb({uid:"u",getIdToken:async()=>"t"})};export const signOut=async()=>{}');
+    // More than one module can listen to the auth state (the page and the activity log), so the stub keeps
+    // every callback and __authcb notifies all of them, the way a real sign-out would.
+    if (u.href.endsWith('firebase-auth.js')) return js('export const onAuthStateChanged=(a,cb)=>{(window.__cbs=window.__cbs||[]).push(cb);window.__authcb=u=>{for(const f of window.__cbs)f(u)};cb({uid:"u",getIdToken:async()=>"t"})};export const signOut=async()=>{}');
     if (u.pathname === '/js/firebase-config.js') return js('export const auth={currentUser:{uid:"u",getIdToken:async()=>"t"}},functions={},db={}');
     if (u.pathname === '/js/auth.js') return js('export const requireUser=async()=>({uid:"u",getIdToken:async()=>"t"});export const getCurrentUser=()=>({uid:"u"});export const updateCurrentUserName=async()=>{};export async function logoutUser(){}');
     if (['/js/reminders.js', '/js/route-guard.js', '/js/game-audio.js'].includes(u.pathname)) return js('');
