@@ -27,6 +27,22 @@ const CODE_RUNNER_URL = isPagesPreview || isLocalDevelopment
   ? PREVIEW_CODE_RUNNER_URL
   : PRODUCTION_CODE_RUNNER_URL;
 
+// The code runner answers with short machine codes. A learner must never see one of those in English,
+// so every known code gets its own Arabic sentence and anything else falls back to the Arabic default.
+const RUNNER_TEXT = {
+  executor_unavailable: "خدمة تشغيل الأكواد مشغولة دلوقتي. استنى لحظة وجرب تاني.",
+  bad_code: "الكود فاضي أو أطول من المسموح. اختصر الكود وجرب تاني.",
+  verification_limit_reached: "وصلت للحد اليومي لتشغيل الأكواد. جرب تاني بكرة.",
+  rate_limited: "طلبات كتير في وقت قصير. استنى دقيقة وجرب تاني.",
+  forbidden: "مالكش صلاحية للطلب ده.",
+  not_found: "مفيش نتيجة للطلب ده."
+};
+function runnerText(code, fallback) {
+  const key = String(code || "").trim();
+  if (RUNNER_TEXT[key]) return RUNNER_TEXT[key];
+  return /[\u0600-\u06FF]/.test(key) ? key : fallback;
+}
+
 const verifyJavaCallable = httpsCallable(
   functions,
   "verifyJavaChallenge",
@@ -106,13 +122,13 @@ export async function runCodeOnServer(language, code, stdin = "") {
       }
 
       throw new Error(
-        result?.message || "خدمة تشغيل الأكواد غير متاحة حاليًا."
+        runnerText(result?.message, "خدمة تشغيل الأكواد غير متاحة حاليًا.")
       );
     }
 
     if (!result || typeof result.ok !== "boolean") {
       throw new Error(
-        result?.message || "لم تصل نتيجة صحيحة من خدمة تشغيل الأكواد."
+        runnerText(result?.message, "لم تصل نتيجة صحيحة من خدمة تشغيل الأكواد.")
       );
     }
 
