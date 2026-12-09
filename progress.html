@@ -735,6 +735,12 @@
       } else if (typeof value === "string") {
         date = new Date(value);
       } else if (
+        typeof value === "number" &&
+        Number.isFinite(value)
+      ) {
+        // The Worker stores the record time as epoch milliseconds.
+        date = new Date(value);
+      } else if (
         typeof value.seconds === "number"
       ) {
         date = new Date(value.seconds * 1000);
