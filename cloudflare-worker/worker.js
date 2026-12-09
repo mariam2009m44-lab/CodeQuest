@@ -1059,7 +1059,8 @@ async function handleAcademy(request, env, origin, action) {
       const lessons = Object.values(d?.lessons || {});
       const exams = Object.values(d?.exams || {});
       const tests = Object.values(d?.lessonTests || {});
-      const lastAt = lessons.reduce((m, l) => Math.max(m, Number(l?.at) || 0), 0);
+      // The server write time when the record has one, otherwise the older self-reported field.
+      const lastAt = lessons.reduce((m, l) => Math.max(m, Number(l?.recordedAt ?? l?.at) || 0), 0);
       return jsonResponse({
         success: true,
         progress: {
@@ -2075,7 +2076,7 @@ export class StudentProgress {
 
       let outcome;
       const version = typeof body.version === "string" ? body.version : "";
-      if (action === "lesson") outcome = recordLesson(state, CURRICULUM_INDEX, { language: body.language, lessonId: body.lessonId, version });
+      if (action === "lesson") outcome = recordLesson(state, CURRICULUM_INDEX, { language: body.language, lessonId: body.lessonId, version, now: Date.now() });
       else if (action === "lessontest") outcome = recordLessonTest(state, CURRICULUM_INDEX, LESSON_ANSWERS, { language: body.language, lessonId: body.lessonId, picks: body.picks, bank: body.bank }, version);
       else if (action === "exam") outcome = recordExam(state, CURRICULUM_INDEX, { language: body.language, unit: Number(body.unit), choices: body.choices, bank: body.bank, codeResults: serverCodeResults(state, body.language, Number(body.unit)) }, version);
       else return { status: 404, data: { success: false, message: "unknown action" } };

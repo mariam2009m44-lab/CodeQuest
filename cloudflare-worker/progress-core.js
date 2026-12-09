@@ -63,7 +63,7 @@ export function resumeView(state, nowMs) {
   return out;
 }
 
-export function recordLesson(state, index, { language, lessonId, version }) {
+export function recordLesson(state, index, { language, lessonId, version, now }) {
   const meta = index.lessons[lessonId];
   if (!meta || meta.language !== language) return { ok: false, reason: "unknown_lesson" };
   if (typeof version !== "string" || version.length === 0 || version.length > 64) return { ok: false, reason: "bad_version" };
@@ -73,7 +73,10 @@ export function recordLesson(state, index, { language, lessonId, version }) {
   // Replay is idempotent: the first accepted record for a lesson and version wins.
   if (state.lessons[key] && state.lessons[key].version === version) return { ok: true, replay: true, state };
   // A bare lesson record is self-reported (the browser ran the steps). It is stored for resume only.
+  // `at` keeps its original meaning (0 = not server-verified); the server write time is a separate new field.
   state.lessons[key] = { version, verified: false, at: 0 };
+  const stamp = Number(now);
+  if (Number.isFinite(stamp) && stamp > 0) state.lessons[key].recordedAt = Math.round(stamp);
   return { ok: true, replay: false, state };
 }
 

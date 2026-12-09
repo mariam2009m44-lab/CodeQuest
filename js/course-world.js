@@ -366,6 +366,14 @@ async function init(){
   lastLocal=getLocalDone();
   render(curriculumChapters,lastRecords,lastLocal);
   loadServerPasses().then(ok=>{if(ok){lastLocal=getLocalDone();render(curriculumChapters,lastRecords,lastLocal)}});
+  if(uid)import("/learning-studio/lesson-sync.mjs").then(async m=>{
+   const f=await fetch("/learning-studio/features.json",{cache:"no-store"}).then(r=>r.ok?r.json():{}).catch(()=>({}));
+   if(f.workerLessonProgress!==true)return;
+   const {auth}=await import("./firebase-config.js");
+   const getToken=async()=>auth.currentUser&&auth.currentUser.uid===uid?auth.currentUser.getIdToken():null;
+   const r=await m.hydrateFromAccount({uid,storage:localStorage,getToken,fetchFn:(u,o)=>fetch(u,o),packs:studioUnits});
+   if(r.added>0){lastLocal=getLocalDone();render(curriculumChapters,lastRecords,lastLocal)}
+  }).catch(()=>{});
   try{const wallet=await getWallet(uid);paintWallet(wallet,{xp:"cwXp",stars:"cwStars",wrap:"cwWallet"})}
   catch(error){console.warn("Wallet values unavailable; keeping the wallet hidden",error)}
   showWelcome();
