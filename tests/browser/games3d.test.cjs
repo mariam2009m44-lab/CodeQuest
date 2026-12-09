@@ -80,13 +80,15 @@ for (const g of ['bug', 'build', 'quiz', 'speed']) {
     if (g === 'bug') {
       await page.evaluate(() => document.querySelectorAll('#codeContainer .line')[levels[currentLevel].bugIndex].click());
     } else if (g === 'build') {
-      const seq = await page.evaluate(() => correctSeq);
-      for (const code of seq) {
-        const idx = await page.evaluate(c => [...document.querySelectorAll('#sourceBlocks .code-block, .code-block')].findIndex(b => b.textContent === c && !b.classList.contains('selected') && !b.closest('#dropZone')), code);
-        void idx;
-        await page.evaluate(c => { const b = [...document.querySelectorAll('.code-block')].find(x => x.textContent === c && !x.classList.contains('selected') && x.parentElement === source); b.click(); }, code);
+      // a build level is two rounds: solve the first, open the next, solve that one too
+      for (let roundNo = 0; roundNo < 2; roundNo++) {
+        const seq = await page.evaluate(() => correctSeq);
+        for (const code of seq) {
+          await page.evaluate(c => { const b = [...document.querySelectorAll('.code-block')].find(x => x.textContent === c && !x.classList.contains('selected') && x.parentElement === source); b.click(); }, code);
+        }
+        await page.evaluate(() => check());
+        if (roundNo === 0) { await page.waitForSelector('#btnNextRound:not([hidden])'); await page.click('#btnNextRound'); await page.waitForSelector('#sourceZone .code-block'); }
       }
-      await page.evaluate(() => check());
     } else {
       // Answer every question correctly, skipping the animation delays by calling the game's own handlers.
       const n = await page.evaluate(() => currentQs.length);

@@ -137,20 +137,30 @@
     <div class="level-box">
       <h2>اختيار مستوى البازل</h2>
       <div class="levels-grid">
-        <button class="lvl-btn lvl-easy" onclick="startGame('easy')"><span>مبتدئ</span> <span>3 قطع</span></button>
-        <button class="lvl-btn lvl-med" onclick="startGame('medium')"><span>متوسط</span> <span>4 قطع</span></button>
-        <button class="lvl-btn lvl-hard" onclick="startGame('hard')"><span>متقدم</span> <span>5 قطع</span></button>
+        <button class="lvl-btn lvl-easy" onclick="startGame('easy')"><span>مبتدئ</span> <span>جولتان: 3 و4 قطع</span></button>
+        <button class="lvl-btn lvl-med" onclick="startGame('medium')"><span>متوسط</span> <span>جولتان: 4 و5 قطع</span></button>
+        <button class="lvl-btn lvl-hard" onclick="startGame('hard')"><span>متقدم</span> <span>جولتان: 7 و8 قطع</span></button>
       </div>
     </div>
   </div>
   <div class="screen" id="gameScreen">
     <div class="level-box">
+      <div class="build-head">
+        <span class="build-round" id="buildRound">الجولة 1 من 2</span>
+        <div class="timer-bar" id="buildTimerBar" role="progressbar" aria-label="الوقت المتبقي في الجولة" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><span id="buildTimerFill"></span></div>
+        <span class="build-time" id="buildTime">الوقت: 1:30</span>
+      </div>
+      <p class="cq-sr-only" id="buildTimeAlert" role="status" aria-live="polite"></p>
       <div class="task" id="taskText">المهمة هنا...</div>
       <p id="buildFeedback" class="hint" role="status" aria-live="polite"></p>
+      <div id="buildWhy" class="build-why" hidden></div>
       <p id="buildAttempts" class="build-attempts" aria-live="polite">المحاولات: 0</p>
       <div class="drop-zone" id="dropZone"></div>
       <div class="drop-zone" id="sourceZone"></div>
+      <pre id="buildReveal" class="cq-code-learning" dir="ltr" hidden></pre>
       <button class="btn-check" onclick="check()" id="btn" disabled>تحقق من الترتيب</button>
+      <button class="btn-check" id="btnNextRound" type="button" hidden>الجولة التالية</button>
+      <button class="btn-check" id="btnRetryRound" type="button" hidden>أعد المحاولة</button>
     </div>
   </div>
   <div class="screen" id="resultScreen">
@@ -165,6 +175,16 @@
   </div>
   <style>
     .build-attempts{margin:8px 0;text-align:center;color:var(--cyan);font-weight:800}
+    .build-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 12px}
+    .build-round{color:var(--cyan);font-weight:800;font-size:.9rem;white-space:nowrap}
+    .build-time{color:var(--gold);font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+    .timer-bar{flex:1 1 110px;min-width:90px;height:8px;background:rgba(151,177,218,.18);border-radius:999px}
+    .timer-bar>span{display:block;height:100%;width:100%;background:var(--cyan);border-radius:999px}
+    .build-why{margin:6px 0 12px;padding:10px 12px;border-radius:12px;background:rgba(251,113,133,.08);border:1px solid rgba(251,113,133,.28);text-align:start;font-size:.92rem;line-height:1.7}
+    .build-why p{margin:0 0 6px}
+    .build-why code{display:inline-block;direction:ltr;unicode-bidi:isolate;white-space:pre;max-width:100%;overflow-x:auto;font-family:'Fira Code',ui-monospace,Menlo,Consolas,monospace;font-size:.85rem;background:rgba(8,14,28,.6);padding:2px 6px;border-radius:6px}
+    .cq-sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+    #btnNextRound,#btnRetryRound{margin-top:10px}
     .code-block.build-wrong{border-color:var(--red)!important;background:rgba(251,113,133,.15)!important;box-shadow:0 0 0 2px rgba(251,113,133,.12)}
     .code-block.selected{opacity:.55}
     /* Leading spaces are part of the Python code: show them (and wrap long lines inside the block) in the pieces and in the assembled program. */
@@ -173,11 +193,97 @@
   </style>
   <script>
     const puzzles = {
-      easy: { task: "Python: رتّب الكود لطباعة Hello ثم العدد 5", correct: ['message = "Hello"', 'print(message)', 'print(2 + 3)'], options: ['message = "Hello"', 'print(message)', 'print(2 + 3)'] },
-      medium: { task: "Python: رتّب دالة ترحّب بالمستخدم وتستدعيها", correct: ['def greet(name):', '    print("Hello " + name)', '    return True', 'greet("Cody")'], options: ['def greet(name):', '    print("Hello " + name)', '    return True', 'greet("Cody")'] },
-      hard: { task: "Python: رتّب كلاس سيارة وأنشئ كائنًا واطبع علامته", correct: ['class Car:', '    def __init__(self, brand):', '        self.brand = brand', '    def display(self):', '        print(self.brand)', 'car = Car("Cody")', 'car.display()'], alternatives: [['class Car:', '    def display(self):', '        print(self.brand)', '    def __init__(self, brand):', '        self.brand = brand', 'car = Car("Cody")', 'car.display()']], options: ['class Car:', '    def __init__(self, brand):', '        self.brand = brand', '    def display(self):', '        print(self.brand)', 'car = Car("Cody")', 'car.display()'] }
+      easy: {
+        task: "Python: رتّب الكود لطباعة Hello ثم العدد 5",
+        correct: ['message = "Hello"', 'print(message)', 'print(2 + 3)'],
+        options: ['message = "Hello"', 'print(message)', 'print(2 + 3)'],
+        output: 'Hello\n5',
+        why: {
+          'message = "Hello"': 'التعريف لازم ييجي قبل الاستخدام: print بتحتاج المتغير يكون متعرّف قبلها.',
+          'print(message)': 'الطباعة بتيجي بعد تجهيز القيمة اللي هتتطبع.',
+          'print(2 + 3)': 'المهمة عايزة Hello الأول وبعدها 5، فطباعة المجموع بتيجي في الآخر.'
+        }
+      },
+      medium: {
+        task: "Python: رتّب دالة ترحّب بالمستخدم وتستدعيها",
+        correct: ['def greet(name):', '    print("Hello " + name)', '    return True', 'greet("Cody")'],
+        options: ['def greet(name):', '    print("Hello " + name)', '    return True', 'greet("Cody")'],
+        output: 'Hello Cody',
+        why: {
+          'def greet(name):': 'تعريف الدالة لازم يسبق استدعاءها، وإلا الاسم مش هيتعرّف.',
+          '    print("Hello " + name)': 'جسم الدالة جوه التعريف وبمسافة بادئة، وهو أول خطوة فيها.',
+          '    return True': 'الإرجاع آخر خطوة في جسم الدالة.',
+          'greet("Cody")': 'الاستدعاء بعد تعريف الدالة.'
+        }
+      },
+      hard: {
+        task: "Python: رتّب كلاس سيارة وأنشئ كائنًا واطبع علامته",
+        correct: ['class Car:', '    def __init__(self, brand):', '        self.brand = brand', '    def display(self):', '        print(self.brand)', 'car = Car("Cody")', 'car.display()'],
+        alternatives: [['class Car:', '    def display(self):', '        print(self.brand)', '    def __init__(self, brand):', '        self.brand = brand', 'car = Car("Cody")', 'car.display()']],
+        options: ['class Car:', '    def __init__(self, brand):', '        self.brand = brand', '    def display(self):', '        print(self.brand)', 'car = Car("Cody")', 'car.display()'],
+        output: 'Cody',
+        why: {
+          'class Car:': 'الكلاس يتعرّف قبل إنشاء أي كائن منه.',
+          '    def __init__(self, brand):': 'الباني أول ميثود في الكلاس، وهو اللي بيجهّز الخصائص.',
+          '        self.brand = brand': 'تجهيز الخاصية جوه الباني وبمسافتين بادئة.',
+          '    def display(self):': 'الميثود التانية بتيجي بعد الباني.',
+          '        print(self.brand)': 'جسم display جوه الميثود وبمسافتين بادئة.',
+          'car = Car("Cody")': 'إنشاء الكائن بعد تعريف الكلاس.',
+          'car.display()': 'الاستدعاء بعد إنشاء الكائن.'
+        }
+      }
     };
     let seq = [], correctSeq = [], acceptedSeqs = [], score = 0, currentLevel = 'easy', attempts = 0;
+    /* Every level is two rounds: the puzzle above, then a harder variant of the same idea.
+       The clock shortens with each round, every wrong attempt explains the first misplaced line,
+       and a round that runs out of time reveals the right order and can be retried. */
+    const EXTRA_ROUNDS = {
+      easy: [{
+        task: "Python: رتّب الكود يجمع 1 و2 و3 ويطبع الناتج",
+        correct: ['total = 0', 'for n in [1, 2, 3]:', '    total = total + n', 'print(total)'],
+        options: ['total = 0', 'for n in [1, 2, 3]:', '    total = total + n', 'print(total)'],
+        output: '6',
+        why: {
+          'total = 0': 'المجموع لازم يبدأ من صفر قبل الحلقة.',
+          'for n in [1, 2, 3]:': 'الحلقة بتيجي بعد تجهيز المتغير اللي بتحدّثه.',
+          '    total = total + n': 'جسم الحلقة بمسافة بادئة، وبيتكرر على كل رقم.',
+          'print(total)': 'الطباعة بعد ما الحلقة تخلص.'
+        }
+      }],
+      medium: [{
+        task: "Python: رتّب دالة تحسب مساحة مستطيل وتطبع الناتج",
+        correct: ['def area(width, height):', '    result = width * height', '    return result', 'room = area(3, 4)', 'print(room)'],
+        options: ['def area(width, height):', '    result = width * height', '    return result', 'room = area(3, 4)', 'print(room)'],
+        output: '12',
+        why: {
+          'def area(width, height):': 'التعريف الأول، والاستدعاء بعده.',
+          '    result = width * height': 'الحساب جوه الدالة وبمسافة بادئة.',
+          '    return result': 'الإرجاع آخر سطر في جسم الدالة.',
+          'room = area(3, 4)': 'الاستدعاء بعد تعريف الدالة.',
+          'print(room)': 'الطباعة بعد استلام الناتج.'
+        }
+      }],
+      hard: [{
+        task: "Python: رتّب كلاس لاعب يجهّز الاسم والنقاط ويطبع ملخص",
+        correct: ['class Player:', '    def __init__(self, name, score):', '        self.name = name', '        self.score = score', '    def summary(self):', '        return self.name + ": " + str(self.score)', 'p = Player("Cody", 9)', 'print(p.summary())'],
+        options: ['class Player:', '    def __init__(self, name, score):', '        self.name = name', '        self.score = score', '    def summary(self):', '        return self.name + ": " + str(self.score)', 'p = Player("Cody", 9)', 'print(p.summary())'],
+        output: 'Cody: 9',
+        why: {
+          'class Player:': 'الكلاس يتعرّف قبل إنشاء أي كائن منه.',
+          '    def __init__(self, name, score):': 'الباني أول ميثود، وهو اللي بيجهّز الخصائص.',
+          '        self.name = name': 'تجهيز الخاصية جوه الباني وبمسافتين بادئة.',
+          '        self.score = score': 'كل خاصية بتتجهّز جوه الباني.',
+          '    def summary(self):': 'الميثود التانية بتيجي بعد الباني.',
+          '        return self.name + ": " + str(self.score)': 'جسم summary جوه الميثود، وبيرجّع النص اللي هيظهر.',
+          'p = Player("Cody", 9)': 'إنشاء الكائن بعد تعريف الكلاس.',
+          'print(p.summary())': 'الاستدعاء بعد إنشاء الكائن.'
+        }
+      }]
+    };
+    const ROUND_SECONDS = { easy: [90, 75], medium: [120, 100], hard: [150, 120] };
+    let roundIndex = 0, levelRounds = [], timeLeft = 0, timeLeftTotal = 0, timerId = null, roundOver = false;
+    const byId = id => document.getElementById(id);
+    const roundList = level => [puzzles[level], ...(EXTRA_ROUNDS[level] || [])];
     const lessonReturnUrl = (() => {
       try {
         const raw = new URLSearchParams(window.location.search).get('return');
@@ -202,27 +308,71 @@
       window.CodeQuestExperience?.collectible({ label: "+" + points + " نقطة" });
     }
 
+    function stopTimer() { if (timerId) { clearInterval(timerId); timerId = null; } }
+    function clockText(sec) { const m = Math.floor(sec / 60), s = sec % 60; return m + ':' + (s < 10 ? '0' + s : s); }
+    function paintTimer() {
+      const pct = timeLeftTotal ? Math.max(0, Math.round((timeLeft / timeLeftTotal) * 100)) : 100;
+      const fill = byId('buildTimerFill');
+      fill.style.width = pct + '%';
+      fill.style.background = pct <= 20 ? 'var(--red)' : pct <= 45 ? 'var(--gold)' : 'var(--cyan)';
+      byId('buildTimerBar').setAttribute('aria-valuenow', String(pct));
+      byId('buildTime').textContent = 'الوقت: ' + clockText(Math.max(0, timeLeft));
+    }
+    function tickTimer() {
+      if (roundOver) { stopTimer(); return; }
+      timeLeft -= 1; paintTimer();
+      if (timeLeft === 10) byId('buildTimeAlert').textContent = 'باقي عشر ثوانٍ على انتهاء وقت الجولة.';
+      if (timeLeft <= 0) { stopTimer(); endRoundByTime(); }
+    }
+    function startTimer(seconds) {
+      stopTimer(); timeLeft = seconds; timeLeftTotal = seconds; paintTimer();
+      byId('buildTimeAlert').textContent = '';
+      timerId = setInterval(tickTimer, 1000);
+    }
+    function resumeTimer() {
+      stopTimer();
+      if (roundOver || timeLeft <= 0) return;
+      timerId = setInterval(tickTimer, 1000);
+    }
+
     function startGame(level) {
-      currentLevel = level; score = 0; attempts = 0; scoreDisplay.textContent = 0; document.getElementById('buildFeedback').textContent = ''; document.getElementById('buildAttempts').textContent = 'المحاولات: 0';
-      document.getElementById('levelScreen').classList.remove('active');
-      document.getElementById('resultScreen').classList.remove('active');
-      document.getElementById('gameScreen').classList.add('active');
-      const p = puzzles[level]; correctSeq = p.correct; acceptedSeqs = [p.correct, ...(p.alternatives || [])]; taskText.textContent = p.task;
+      currentLevel = level; score = 0; attempts = 0; roundIndex = 0;
+      levelRounds = roundList(level);
+      scoreDisplay.textContent = 0;
+      byId('levelScreen').classList.remove('active');
+      byId('resultScreen').classList.remove('active');
+      byId('gameScreen').classList.add('active');
+      startRound();
+    }
+
+    function startRound() {
+      const p = levelRounds[roundIndex];
+      roundOver = false; seq = [];
+      correctSeq = p.correct; acceptedSeqs = [p.correct, ...(p.alternatives || [])];
+      taskText.textContent = p.task;
+      byId('buildRound').textContent = 'الجولة ' + (roundIndex + 1) + ' من ' + levelRounds.length;
+      byId('buildFeedback').textContent = '';
+      byId('buildWhy').hidden = true; byId('buildWhy').innerHTML = '';
+      byId('buildReveal').hidden = true; byId('buildReveal').textContent = '';
+      byId('btnNextRound').hidden = true; byId('btnRetryRound').hidden = true;
+      byId('buildAttempts').textContent = 'المحاولات: ' + attempts;
       const shuffled = [...p.options];
       for (let i = shuffled.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]]; }
-      source.innerHTML = ''; drop.innerHTML = ''; seq = []; btn.disabled = true;
+      source.innerHTML = ''; drop.innerHTML = [];
+      btn.disabled = true; btn.hidden = false;
       btn.textContent = 'تحقق من الترتيب';
       btn.style.background = 'var(--green)';
       drop.style.borderColor = '';
       drop.style.background = '';
       shuffled.forEach(opt => {
-        const el = document.createElement('button'); el.type = 'button'; el.className = 'code-block'; el.setAttribute('aria-label','إضافة سطر الكود: '+opt);
-        el.textContent = opt; el.onclick = () => select(el, opt); source.appendChild(el);
+        const item = document.createElement('button'); item.type = 'button'; item.className = 'code-block'; item.setAttribute('aria-label','إضافة سطر الكود: '+opt);
+        item.textContent = opt; item.onclick = () => select(item, opt); source.appendChild(item);
       });
+      startTimer(ROUND_SECONDS[currentLevel][roundIndex] || 120);
     }
 
     function select(el, code) {
-      if (el.classList.contains('selected')) return;
+      if (roundOver || el.classList.contains('selected')) return;
       const sourceIndex = Array.prototype.indexOf.call(source.children, el);
       el.classList.add('selected');
       el.setAttribute('aria-disabled', 'true');
@@ -237,6 +387,7 @@
     }
 
     function remove(el, code) {
+      if (roundOver) return;
       const i = Array.prototype.indexOf.call(drop.children, el);
       if (i > -1) {
         seq.splice(i, 1);
@@ -251,7 +402,63 @@
       }
     }
 
+    function explainWrong(candidate, firstWrong) {
+      const line = seq[firstWrong];
+      const box = byId('buildWhy');
+      box.innerHTML = '';
+      if (!line) { box.hidden = true; return; }
+      const p = levelRounds[roundIndex];
+      const pos = candidate ? candidate.indexOf(line) : -1;
+      const head = document.createElement('p');
+      head.textContent = 'أول سطر مش في مكانه:';
+      const chip = document.createElement('code');
+      chip.dir = 'ltr'; chip.textContent = line;
+      const reason = document.createElement('p');
+      reason.textContent = (p.why && p.why[line]) || 'السطر ده محتاج مكان مختلف عن اللي هو فيه.';
+      box.append(head, chip, reason);
+      if (pos >= 0) {
+        const where = document.createElement('p');
+        where.textContent = 'مكانه الصح في الترتيب: السطر رقم ' + (pos + 1) + '.';
+        box.append(where);
+      }
+      box.hidden = false;
+    }
+
+    function endRoundByTime() {
+      if (roundOver) return;
+      roundOver = true; attempts++;
+      byId('buildAttempts').textContent = 'المحاولات: ' + attempts;
+      byId('buildFeedback').textContent = 'انتهى وقت الجولة قبل ما الترتيب يكتمل.';
+      source.querySelectorAll('button').forEach(item => { item.disabled = true; });
+      drop.querySelectorAll('button').forEach(item => { item.disabled = true; });
+      btn.hidden = true;
+      const p = levelRounds[roundIndex];
+      const reveal = byId('buildReveal');
+      reveal.textContent = correctSeq.join('\n') + '\n\n# Expected output:\n' + (p.output || '');
+      reveal.hidden = false;
+      const box = byId('buildWhy');
+      box.innerHTML = '';
+      const note = document.createElement('p');
+      note.textContent = 'الترتيب الصح تحت. الوقت بيرجع من أوله في كل محاولة، والنقاط بتقل مع كل محاولة إضافية.';
+      box.append(note);
+      box.hidden = false;
+      byId('btnRetryRound').hidden = false;
+    }
+
+    function finishLevel() {
+      stopTimer();
+      const last = levelRounds[levelRounds.length - 1];
+      byId('gameScreen').classList.remove('active');
+      byId('resultScreen').classList.add('active');
+      byId('resultEmoji').textContent = '🏆';
+      byId('resultTitle').textContent = 'اكتمل ترتيب الكود!';
+      byId('resultMessage').textContent = 'حصلت على ' + score + ' نقطة على ' + levelRounds.length + ' جولات. البرنامج مرتّب صح وبيشتغل زي ما هو متوقع.';
+      byId('buildLearning').textContent = last.correct.join('\n') + '\n\n# Expected output:\n' + (last.output || '');
+      window.CodeQuestExperience?.reward({ gems: 0, title: 'البازل اكتمل!', message: 'تم ترتيب الكود بشكل صحيح! كودي فخور بيك.' });
+    }
+
     function check() {
+      if (roundOver) return;
       if (seq.length !== correctSeq.length) {
         document.getElementById('buildFeedback').textContent = 'ترتيب كل السطور أولًا قبل التحقق.';
         return;
@@ -260,22 +467,23 @@
         candidate.length === seq.length && candidate.every((value, index) => value === seq[index])
       );
       if (exact) {
+        stopTimer();
         const earned = Math.max(20, 50 - attempts * 5);
         document.getElementById('buildFeedback').textContent = 'ترتيب صحيح! كل سطر في مكانه، وأصبح الكود جاهزًا للتنفيذ.';
-        btn.textContent = 'إنجاز رائع! 🎉'; btn.style.background = 'var(--cyan)'; btn.disabled = true;
+        byId('buildWhy').hidden = true;
         drop.querySelectorAll('.code-block').forEach(item => { item.disabled = true; });
         score += earned; scoreDisplay.textContent = score; updateGlobalScore(earned);
         drop.style.borderColor = 'var(--green)'; drop.style.background = 'rgba(118,233,192,0.1)';
-        document.getElementById('buildAttempts').textContent = 'نجحت بعد ' + (attempts + 1) + ' محاولة — +' + earned + ' نقطة';
-        setTimeout(() => {
-          document.getElementById('gameScreen').classList.remove('active');
-          document.getElementById('resultScreen').classList.add('active');
-          document.getElementById('resultEmoji').textContent = '🏆';
-          document.getElementById('resultTitle').textContent = 'اكتمل ترتيب الكود!';
-          document.getElementById('resultMessage').textContent = `حصلت على ${earned} نقطة. البرنامج مرتّب صح وبيشتغل زي ما هو متوقع.`;
-          document.getElementById('buildLearning').textContent = correctSeq.join('\n') + '\n\n# Expected output:\n' + ({easy:'Hello\n5',medium:'Hello Cody',hard:'Cody'}[currentLevel]);
-          window.CodeQuestExperience?.reward({ gems: 0, title: 'البازل اكتمل!', message: 'تم ترتيب الكود بشكل صحيح! كودي فخور بيك.' });
-        }, 800);
+        document.getElementById('buildAttempts').textContent = 'نجحت بعد ' + (attempts + 1) + ' محاولة في هذه الجولة — +' + earned + ' نقطة';
+        if (roundIndex < levelRounds.length - 1) {
+          roundOver = true;
+          btn.hidden = true;
+          byId('btnNextRound').hidden = false;
+        } else {
+          btn.textContent = 'إنجاز رائع! 🎉'; btn.style.background = 'var(--cyan)'; btn.disabled = true;
+          roundOver = true;
+          setTimeout(finishLevel, 800);
+        }
       } else {
         attempts++;
         document.getElementById('buildAttempts').textContent = 'المحاولات: ' + attempts;
@@ -289,11 +497,15 @@
         const wrongBlock = drop.children[firstWrong];
         if (wrongBlock) wrongBlock.classList.add('build-wrong');
         document.getElementById('buildFeedback').textContent = 'مراجعة السطر المميز؛ أول اختلاف في الترتيب يبدأ من هنا.';
+        explainWrong(nearest ? nearest.candidate : correctSeq, firstWrong);
         btn.textContent = 'الترتيب غير صحيح. يمكن المحاولة مرة أخرى.'; btn.style.background = 'var(--red)';
-        setTimeout(() => { if (!btn.disabled) { btn.textContent = 'تحقق من الترتيب'; btn.style.background = 'var(--green)'; } }, 1500);
+        setTimeout(() => { if (!btn.disabled && !roundOver) { btn.textContent = 'تحقق من الترتيب'; btn.style.background = 'var(--green)'; } }, 1500);
       }
     }
+    byId('btnNextRound').addEventListener('click', () => { if (roundIndex < levelRounds.length - 1) { roundIndex++; startRound(); } });
+    byId('btnRetryRound').addEventListener('click', () => { if (levelRounds.length) startRound(); });
     function restartGame() {
+      stopTimer(); roundOver = true;
       document.getElementById('resultScreen').classList.remove('active');
       document.getElementById('levelScreen').classList.add('active');
     }

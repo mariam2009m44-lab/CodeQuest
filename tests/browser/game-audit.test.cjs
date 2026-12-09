@@ -168,8 +168,16 @@ test('build: an equivalent method order is accepted, a genuinely wrong order is 
   await ok.page.click('.lvl-btn[onclick*="hard"]');
   await ok.page.waitForSelector('#sourceZone .code-block');
   await buildOrder(ok.page, HARD_SWAPPED);
+  // hard is two rounds now: the equivalent order closes round 1 and opens round 2
+  await ok.page.waitForSelector('#btnNextRound:not([hidden])');
+  assert.equal(await ok.page.evaluate(() => attempts), 0, 'equivalent method order accepted');
+  assert.equal(await ok.page.evaluate(() => roundOver), true, 'round 1 is closed');
+  await ok.page.click('#btnNextRound');
+  assert.equal(await ok.page.evaluate(() => roundIndex), 1, 'the second round of the level is open');
+  await ok.page.waitForSelector('#sourceZone .code-block');
+  await ok.page.evaluate(() => { const order = correctSeq.slice(); for (const c of order) [...document.querySelectorAll('#sourceZone .code-block:not(.selected)')].find(b => b.textContent === c).click(); check(); });
   await ok.page.waitForSelector('#resultScreen.active');
-  assert.equal(await ok.page.evaluate(() => attempts), 0);
+  assert.equal(await ok.page.evaluate(() => attempts), 0, 'round 2 solved first try, so the level ends with no wrong attempt');
   assert.ok(python || true);
 });
 
