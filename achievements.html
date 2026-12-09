@@ -804,7 +804,9 @@
         const user = await requireUser();
         // Lessons finished on the map are stored per account on this device; cloud records may be empty. Count both, like the profile does.
         let localRecords = [];
-        try { localRecords = (await import("./js/app.js?v=3001")).readLocalLessonProgress(user?.uid) || []; } catch (e) { console.warn("Local lesson progress unavailable", e); }
+        try { const appModule = await import("./js/app.js?v=3002");
+          if (user?.uid) await appModule.hydrateLessonProgress(user.uid);
+          localRecords = appModule.readLocalLessonProgress(user?.uid) || []; } catch (e) { console.warn("Local lesson progress unavailable", e); }
 
         const progress = {};
         const totals = {};
