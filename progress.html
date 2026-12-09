@@ -471,6 +471,8 @@
 
     import { getWallet } from "./js/wallet.js";
 
+    import { readAccountRecords } from "./learning-studio/progress-reader.mjs";
+
     const $ = (id) => document.getElementById(id);
 
     const CURRICULUM_FILES = {
@@ -1031,6 +1033,28 @@
         readCloudProgress("java")
       ]);
 
+      // تقدم الحساب الحقيقي محفوظ على الـWorker. نقرأه هنا كمان، عشان الرقم
+      // المنسوب للحساب ما يطلعش صفر وفي الحساب دروس مسجّلة.
+      const accountRead = await readAccountRecords({
+        getToken: async () => {
+          const { auth } = await import("./js/firebase-config.js");
+          return auth.currentUser && auth.currentUser.uid === user.uid
+            ? auth.currentUser.getIdToken()
+            : null;
+        }
+      });
+
+      if (accountRead.ok) {
+        const byLanguage = { python: [], javascript: [], cpp: [], java: [] };
+        for (const record of accountRead.records) {
+          if (byLanguage[record.language]) byLanguage[record.language].push(record);
+        }
+        pythonRawRecords.push(...byLanguage.python);
+        javascriptRawRecords.push(...byLanguage.javascript);
+        cppRawRecords.push(...byLanguage.cpp);
+        javaRawRecords.push(...byLanguage.java);
+      }
+
       const localProgress = await syncPendingLocalProgress(user.uid, {
         python: pythonRawRecords,
         javascript: javascriptRawRecords,
@@ -1125,7 +1149,8 @@
 
       const deviceOnlyCompleted = Math.max(0, totalCompleted - accountCompleted);
       // قراءة الحساب فشلت؟ لا نعرض صفرًا كأنه الحقيقة.
-      const cloudFailed = cloudReadErrors.length > 0;
+      // فشل قراءة حساب الـWorker يعني إن الرقم مش معروف، مش صفر.
+      const cloudFailed = cloudReadErrors.length > 0 || accountRead.ok !== true;
       const accountLabel = cloudFailed ? "—" : accountCompleted;
 
       const totalLessons =

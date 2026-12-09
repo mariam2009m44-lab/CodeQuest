@@ -130,28 +130,18 @@ export async function importDeviceProgress({ uid, storage, getToken, fetchFn, pa
   return { imported };
 }
 
-// Pulls the lessons this account finished on any device into this device's map record.
-// Read-only toward the account; a failed read changes nothing (never a false zero). Returns how many nodes were added.
-export async function hydrateFromAccount({ uid, storage, getToken, fetchFn, packs, endpoint = LESSON_SYNC_ENDPOINT }) {
-  if (!uid) return { added: 0, ok: false };
-  let token = null;
-  try { token = await getToken(); } catch { return { added: 0, ok: false }; }
-  if (!token) return { added: 0, ok: false };
-  let data;
-  try {
-    const r = await fetchFn(endpoint + '/api/progress/get', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token }, body: '{}' });
-    if (!r.ok) return { added: 0, ok: false };
-    data = await r.json();
-  } catch { return { added: 0, ok: false }; }
-  if (!data || data.success !== true || typeof data.lessons !== 'object' || !data.lessons) return { added: 0, ok: false };
+// Adds the lessons this account finished on any other device to this device's record.
+// Read-only toward the account; a lesson already marked here is left alone. Returns how many nodes were added.
+export function applyAccountLessons({ uid, storage, lessons, packs }) {
+  if (!uid || !lessons || typeof lessons !== 'object') return 0;
   let added = 0;
   const byLang = new Map();
   for (const p of packs || []) {
     if (!p.language) continue;
-    p.lessons.forEach((l, index) => {
-      if (!data.lessons[l.id]) return;
+    (p.lessons || []).forEach((l, index) => {
+      if (!lessons[l.id]) return;
       if (!byLang.has(p.language)) byLang.set(p.language, []);
-      byLang.get(p.language).push({ unit: Number(p.unit), index, id: l.id });
+      byLang.get(p.language).push({ unit: Number(p.unit), index });
     });
   }
   for (const [language, items] of byLang) {
@@ -165,5 +155,22 @@ export async function hydrateFromAccount({ uid, storage, getToken, fetchFn, pack
     }
     try { storage.setItem(key, JSON.stringify(list)); } catch {}
   }
-  return { added, ok: true };
+  return added;
+}
+
+// Pulls the lessons this account finished on any device into this device's map record.
+// A failed read changes nothing (never a false zero). Returns how many nodes were added.
+export async function hydrateFromAccount({ uid, storage, getToken, fetchFn, packs, endpoint = LESSON_SYNC_ENDPOINT }) {
+  if (!uid) return { added: 0, ok: false };
+  let token = null;
+  try { token = await getToken(); } catch { return { added: 0, ok: false }; }
+  if (!token) return { added: 0, ok: false };
+  let data;
+  try {
+    const r = await fetchFn(endpoint + '/api/progress/get', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token }, body: '{}' });
+    if (!r.ok) return { added: 0, ok: false };
+    data = await r.json();
+  } catch { return { added: 0, ok: false }; }
+  if (!data || data.success !== true || typeof data.lessons !== 'object' || !data.lessons) return { added: 0, ok: false };
+  return { added: applyAccountLessons({ uid, storage, lessons: data.lessons, packs }), ok: true };
 }

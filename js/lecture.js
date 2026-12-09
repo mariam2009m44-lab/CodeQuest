@@ -756,8 +756,24 @@ async function loadCurriculum() {
   // One activity event each time a lesson is opened, so the timeline shows lesson starts too.
   logActivity("lesson_start", "lesson-" + currentLesson.id.trim());
 }
+// Lessons finished on another device are recorded on the account. Pull them into this
+// device's record before the list is drawn; a failed read leaves the list as it is.
+async function hydrateAccountProgress() {
+  const uid = currentUser && currentUser.uid;
+  if (!uid) return { ok: false, added: 0 };
+  try {
+    const { hydrateAccountLessons } = await import("../learning-studio/progress-reader.mjs");
+    return await hydrateAccountLessons({ uid });
+  } catch (error) {
+    console.warn("تعذر تحميل تقدم الحساب:", error);
+    return { ok: false, added: 0 };
+  }
+}
+
 async function loadProgress() {
   let cloudProgress = [];
+
+  await hydrateAccountProgress();
 
   try {
     cloudProgress = await getLessonProgress(languageKey);

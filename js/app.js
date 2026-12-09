@@ -467,6 +467,20 @@ function calculateLessonStats(documents, totals) {
  * These records are displayed as device-local progress only; Firestore remains
  * authoritative for synced progress and trusted rewards.
  */
+// Pulls the lessons this account finished on any device into this device's record,
+// so a screen that reads the device record sees the account's progress. Account first;
+// a failed read leaves the device record as it was instead of showing a zero.
+export async function hydrateLessonProgress(uid) {
+  if (!uid) return { ok: false, added: 0 };
+  try {
+    const { hydrateAccountLessons } = await import("../learning-studio/progress-reader.mjs");
+    return await hydrateAccountLessons({ uid });
+  } catch (error) {
+    console.warn("تعذر تحميل تقدم الحساب:", error);
+    return { ok: false, added: 0 };
+  }
+}
+
 export function readLocalLessonProgress(uid) {
   if (!uid) return [];
 
@@ -616,6 +630,8 @@ export const App = {
         console.warn("Profile initialization error:", error);
         showToast("تعذر تهيئة ملف الحساب السحابي.", "warning");
       });
+
+      await hydrateLessonProgress(user.uid);
 
       this.curriculumTotals = await loadCurriculumTotals();
       if (!isCurrent()) return;

@@ -5,6 +5,7 @@ import {selectExecutor} from './execution.mjs';
 import {setProse} from './prose.mjs';
 import {draftKey,readDraft,writeDraft,clearDraft} from './quiz-draft.mjs';
 import {postProgress,postDurable,flushPending,examPayload,codeTaskPayload} from './progress-api.mjs';
+import {applyAccountLessons} from './lesson-sync.mjs';
 const du=n=>new URL(n,import.meta.url);
 const q=new URLSearchParams(location.search),lang=q.get('lang')||'python',unit=Number(q.get('unit')||1);
 const localHost=location.hostname==='localhost'||location.hostname==='127.0.0.1';
@@ -31,6 +32,9 @@ const gateOpen=await (async()=>{if(!pack)return true;if(localHost&&q.get('gate')
    const {auth}=await import('/js/firebase-config.js');
    const out=await postProgress({enabled:true,getToken:force=>ownerToken(auth,force),fetchFn:(u,o)=>fetch(u,o),path:'/api/progress/get',payload:{}});
    // An unauthenticated or failed read throws on out.data below and falls through to the device check.
+   // Lessons recorded on the account (any device) count for the gate, so a learner
+   // who finished the unit elsewhere is not locked out on a fresh device.
+   if(features.workerLessonProgress===true){try{applyAccountLessons({uid,storage:localStorage,lessons:out.data.lessons||{},packs:units})}catch{}}
    const tests=out.data.lessonTests||{},exams=out.data.exams||{};
    // Server mode must require a server-graded lesson test. A completed lesson record only means the learner viewed/worked through the lesson; it is not an exam pass.
    const lessonsOk=pack.lessons.every(l=>tests[l.id]?.passed===true);
