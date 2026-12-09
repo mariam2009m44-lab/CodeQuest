@@ -30,6 +30,13 @@ const actSearch=document.getElementById("actSearch");
 const adminActivity=document.getElementById("adminActivity");
 const actCount=document.getElementById("actCount");
 const ACT_LABELS={signin:"تسجيل دخول",signout:"تسجيل خروج",page:"فتح صفحة",lesson_start:"بداية درس",lesson_done:"إنهاء درس",game:"لعبة",project:"مشروع",quiz:"كويز",exam:"اختبار",certificate:"شهادة"};
+function fillAuditAccounts(){
+ const sel=sectionFilters.auditLogs?.account;if(!sel)return;
+ const keep=sel.value;const first=sel.options[0];
+ sel.replaceChildren(first);
+ for(const item of studentItems){const opt=node("option","",item.displayName||"حساب");opt.value=item.uid||"";sel.append(opt);}
+ if(keep)sel.value=keep;
+}
 function fillActStudents(){
   if(!actStudent)return;
   const keep=actStudent.value;
@@ -100,10 +107,13 @@ const pageTargets={
 // Every directory section gets the same two controls: a search box and a date. Both work on what the
 // section already loaded, so narrowing a list never costs another request.
 const sectionFilters={},sectionSource={},sectionRenderers={};
-function mountSectionFilter(key,anchor,{label="ابحث",placeholder="اكتب كلمة للبحث",search=true,count=true,into=null}={}){
+function mountSectionFilter(key,anchor,{label="ابحث",placeholder="اكتب كلمة للبحث",search=true,count=true,into=null,account=false}={}){
  if(!anchor||sectionFilters[key])return;
  const parts=[];
- let input=null,day=null,counter=null;
+ let input=null,day=null,counter=null,who=null;
+ if(account){const whoLab=node("label","admin-search-label","الحساب");whoLab.htmlFor="sa-"+key;
+  who=node("select","admin-search");who.id="sa-"+key;const all=node("option","","كل الحسابات");all.value="";who.append(all);
+  parts.push(whoLab,who);}
  if(search){const lab=node("label","admin-search-label",label);lab.htmlFor="sf-"+key;
   input=node("input","admin-search");input.id="sf-"+key;input.type="search";input.autocomplete="off";input.placeholder=placeholder;
   parts.push(lab,input);}
@@ -115,26 +125,29 @@ function mountSectionFilter(key,anchor,{label="ابحث",placeholder="اكتب �
  if(into){const existing=into.querySelector(".admin-count");
   for(const el of parts){if(existing)existing.insertAdjacentElement("beforebegin",el);else into.append(el);}}
  else{const box=node("div","admin-student-tools");box.append(...parts);anchor.insertAdjacentElement("beforebegin",box);}
- sectionFilters[key]={input,day,count:counter};
+ sectionFilters[key]={input,day,count:counter,account:who};
  const rerender=()=>{const st=pageState[key];
   if(st&&pageTargets[key])pageTargets[key].render(st.items);
   else if(sectionRenderers[key])sectionRenderers[key](sectionSource[key]||[]);};
  let timer=null;
  if(input)input.addEventListener("input",()=>{clearTimeout(timer);timer=setTimeout(rerender,200)});
  day.addEventListener("change",rerender);
+ if(who)who.addEventListener("change",rerender);
 }
-function applySectionFilter(key,items,textOf,dateOf){
+function applySectionFilter(key,items,textOf,dateOf,match){
  const list=Array.isArray(items)?items:[];const f=sectionFilters[key];
  const term=(f?.input?.value||"").trim().toLowerCase();
  const day=f?.day?.value||"";
  const shown=list.filter(item=>{
+  if(match&&!match(item))return false;
   if(term&&!(String(textOf(item)||"").toLowerCase().includes(term)))return false;
   if(day){const when=new Date(dateOf(item)||"");if(Number.isNaN(when.getTime()))return false;
    const local=new Date(when.getTime()-when.getTimezoneOffset()*60000).toISOString().slice(0,10);
    if(local!==day)return false;}
   return true;
  });
- if(f?.count)f.count.textContent=list.length?((term||day)?("المعروض: "+shown.length+" من "+list.length+" سجل"):("الإجمالي: "+list.length+" سجل")):"";
+ const narrowed=!!(term||day||(f?.account&&f.account.value));
+ if(f?.count)f.count.textContent=list.length?((narrowed)?("المعروض: "+shown.length+" من "+list.length+" سجل"):("الإجمالي: "+list.length+" سجل")):"";
  return shown;
 }
 function setupPagers(){
@@ -190,7 +203,7 @@ function dateLabel(value){return value?new Intl.DateTimeFormat("ar-EG",{dateStyl
 // updated, plus a count and a local search, so the owner can actually find a learner instead of scrolling.
 function studentMatches(item,term){if(!term)return true;const q=term.trim().toLowerCase();if(!q)return true;return [item.displayName,item.email,item.grade,item.ageBand].some(v=>String(v||"").toLowerCase().includes(q))}
 function renderStudents(items){
- studentItems=Array.isArray(items)?items:[];fillActStudents();
+ studentItems=Array.isArray(items)?items:[];fillActStudents();fillAuditAccounts();
  const term=studentSearch?studentSearch.value:"";
  const shown=applySectionFilter("students",studentItems.filter(item=>studentMatches(item,term)),item=>"",item=>item.createdAt);
  students.replaceChildren();
@@ -287,7 +300,11 @@ function renderClasses(items){
 function moderationButton(type,item,decision,label){const button=node("button","admin-action",label);button.type="button";button.addEventListener("click",async()=>{const enteredReason=window.prompt("سبب الإجراء (اختياري):");if(enteredReason===null)return;const reason=enteredReason.trim();button.disabled=true;try{await moderate({type,contentId:item.id,decision,reason});await load();}catch(error){message(errText(error,"تعذر تنفيذ إجراء الإشراف."),true);button.disabled=false;}});return button;}
 function renderGroups(items){groups.replaceChildren();if(!items.length){groups.append(node("p","admin-empty","لا توجد مجموعات حتى الآن."));return;}for(const item of items){const card=node("article","admin-student");const head=node("div","admin-application-head");head.append(node("h3","",item.name),node("span","admin-status",item.status));const details=node("div","admin-details");details.append(node("p","","المدرّس: "+item.instructorName),node("p","","الموضوع: "+(item.topic||"غير محدد")),node("p","","عدد الأعضاء: "+item.memberCount),node("p","","تاريخ الإنشاء: "+dateLabel(item.createdAt)),node("p","","معرّف المجموعة: "+item.id));const actions=node("div","admin-actions");actions.append(item.status==="active"?moderationButton("group",item,"hide","إيقاف ظهور المجموعة"):moderationButton("group",item,"restore","إعادة نشر المجموعة"));card.append(head,details,actions);groups.append(card);}}
 function renderPosts(items){posts.replaceChildren();if(!items.length){posts.append(node("p","admin-empty","لا توجد منشورات حتى الآن."));return;}for(const item of items){const card=node("article","admin-student");card.append(node("h3","",item.instructorName),node("p","",""+item.text),node("p","admin-class-meta","الحالة: "+item.status+" · "+dateLabel(item.createdAt)),node("p","admin-class-meta","معرّف المنشور: "+item.id));const actions=node("div","admin-actions");actions.append(item.status==="published"?moderationButton("post",item,"hide","إخفاء المنشور"):moderationButton("post",item,"restore","إعادة نشر المنشور"));card.append(actions);posts.append(card);}}
-function renderAudit(items){items=applySectionFilter("auditLogs",items,item=>[item.action,item.reason].join(" "),item=>item.createdAt);audit.replaceChildren();if(!items.length){audit.append(node("p","admin-empty","لا توجد عمليات مسجلة بعد."));return;}const labels={instructor_application_submitted:"إرسال طلب مدرّس",instructor_application_approved:"اعتماد مدرّس",instructor_application_rejected:"رفض طلب مدرّس",instructor_post_created:"نشر تحديث",instructor_post_hidden:"إخفاء منشور",instructor_post_restored:"إعادة نشر منشور",teacher_group_suspended:"إيقاف مجموعة",teacher_group_restored:"إعادة نشر مجموعة",student_guardian_consent_verified:"التحقق من موافقة ولي الأمر",student_guardian_consent_held:"تعليق تفعيل ملف الطالب",live_class_cancelled_by_admin:"إلغاء فصل مباشر",live_class_rescheduled_by_admin:"تعديل موعد فصل", contest_saved:"حفظ مسابقة", contest_review_approved:"اعتماد مسابقة", contest_review_rejected:"رفض مسابقة", contest_source_deleted:"حذف مصدر مسابقة", teacher_group_deleted:"حذف مجموعة", group_message_deleted:"حذف منشور في مجموعة", record_purged:"حذف نهائي لسجل"};for(const item of items){const row=node("article","admin-student");row.append(node("strong","",labels[item.action]||item.action),node("p","admin-class-meta","المنفذ: "+(item.actorUid&&currentUser&&item.actorUid===currentUser.uid?"أنت":(item.actorUid?"الإدارة":"غير معروف"))),node("p","admin-class-meta","المستهدف: "+(item.targetUid?(auditNames[item.targetUid]||"متعلّم"):(item.targetId?(String(item.action||"").startsWith("contest_")?"مسابقة":String(item.action||"").startsWith("teacher_group")||String(item.action||"").startsWith("group_")?"مجموعة":"سجل"):"غير محدد"))),node("p","admin-class-meta",dateLabel(item.createdAt)));if(item.reason)row.append(node("p","admin-class-meta","السبب: "+item.reason));audit.append(row);}}
+// The audit trail can be narrowed to one account: every operation that touched that learner, or that the
+// account itself performed. Search and the date keep working on top of it.
+function auditAccountUid(){return sectionFilters.auditLogs?.account?.value||""}
+function renderAudit(items){const who=auditAccountUid();
+ items=applySectionFilter("auditLogs",items,item=>[item.action,item.reason].join(" "),item=>item.createdAt,item=>!who||item.targetUid===who||item.actorUid===who);audit.replaceChildren();if(!items.length){audit.append(node("p","admin-empty","لا توجد عمليات مسجلة بعد."));return;}const labels={instructor_application_submitted:"إرسال طلب مدرّس",instructor_application_approved:"اعتماد مدرّس",instructor_application_rejected:"رفض طلب مدرّس",instructor_post_created:"نشر تحديث",instructor_post_hidden:"إخفاء منشور",instructor_post_restored:"إعادة نشر منشور",teacher_group_suspended:"إيقاف مجموعة",teacher_group_restored:"إعادة نشر مجموعة",student_guardian_consent_verified:"التحقق من موافقة ولي الأمر",student_guardian_consent_held:"تعليق تفعيل ملف الطالب",live_class_cancelled_by_admin:"إلغاء فصل مباشر",live_class_rescheduled_by_admin:"تعديل موعد فصل", contest_saved:"حفظ مسابقة", contest_review_approved:"اعتماد مسابقة", contest_review_rejected:"رفض مسابقة", contest_source_deleted:"حذف مصدر مسابقة", teacher_group_deleted:"حذف مجموعة", group_message_deleted:"حذف منشور في مجموعة", record_purged:"حذف نهائي لسجل"};for(const item of items){const row=node("article","admin-student");row.append(node("strong","",labels[item.action]||item.action),node("p","admin-class-meta","المنفذ: "+(item.actorUid&&currentUser&&item.actorUid===currentUser.uid?"أنت":(item.actorUid?"الإدارة":"غير معروف"))),node("p","admin-class-meta","المستهدف: "+(item.targetUid?(auditNames[item.targetUid]||"متعلّم"):(item.targetId?(String(item.action||"").startsWith("contest_")?"مسابقة":String(item.action||"").startsWith("teacher_group")||String(item.action||"").startsWith("group_")?"مجموعة":"سجل"):"غير محدد"))),node("p","admin-class-meta",dateLabel(item.createdAt)));if(item.reason)row.append(node("p","admin-class-meta","السبب: "+item.reason));audit.append(row);}}
 function renderSessions(items){
  const list=applySectionFilter("classes",items,x=>[x.title,x.ownerName,x.track].join(" "),x=>x.startsAt);
  classes.replaceChildren();
@@ -361,7 +378,7 @@ function mountFilters(){
  mountSectionFilter("classes",classes,{label:"ابحث في الفصول",placeholder:"عنوان أو مدرب"});
  mountSectionFilter("groups",groups,{label:"ابحث في المجموعات",placeholder:"اسم المجموعة"});
  mountSectionFilter("posts",posts,{label:"ابحث في المنشورات",placeholder:"نص أو مجموعة"});
- mountSectionFilter("auditLogs",audit,{label:"ابحث في العمليات",placeholder:"نوع العملية"});
+ mountSectionFilter("auditLogs",audit,{label:"ابحث في العمليات",placeholder:"نوع العملية",account:true});
 }
 function granted(){intro.hidden=false;mountFilters();document.title="إدارة الأكاديمية | CodeQuest";state.textContent="";content.hidden=false;}
 onAuthStateChanged(auth,async user=>{content.hidden=true;intro.hidden=true;if(!user){notFound();return;}try{currentUser=user;const probe=await academyWorker(user,"admin/applications",{});if(probe.ok){workerMode=true;allowed=true;granted();setupPagers();await load();return;}if(probe.status>=500||probe.unreachable){message("تعذر الوصول للخادم الآن. جرّب بعد قليل.",true);return;}const token=await user.getIdTokenResult();allowed=token.claims.liveRole==="admin"||token.claims.admin===true;if(!allowed){notFound();return;}granted();setupPagers();await load();}catch(error){notFound();}});

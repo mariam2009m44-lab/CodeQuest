@@ -48,7 +48,14 @@ const API="const S="+JSON.stringify(PEOPLE)+";const data={ok:true,data:{items:S,
     await openTab('audit');
     const auditText=await p.locator('#adminAudit').innerText();
     assert.doesNotMatch(auditText,/لم يُنفَّذ بعد/,'the audit trail is filled from the owner listing');
-    assert.match(auditText,/التحقق من موافقة ولي الأمر/);assert.match(auditText,/حفظ مسابقة/);assert.match(auditText,/حذف منشور في مجموعة/);assert.match(auditText,/mona@example\.invalid/,'the audit target is shown by name, not a raw id'); assert.doesNotMatch(auditText,/targetUid|s3/,'no raw ids in the trail');await p.locator('#sec-audit').screenshot({path:shotPath(`admin-audit-${w}.png`)});await p.screenshot({path:shotPath(`admin-console-full-${w}.png`),fullPage:true});
+    assert.match(auditText,/التحقق من موافقة ولي الأمر/);assert.match(auditText,/حفظ مسابقة/);assert.match(auditText,/حذف منشور في مجموعة/);assert.match(auditText,/mona@example\.invalid/,'the audit target is shown by name, not a raw id'); assert.doesNotMatch(auditText,/targetUid|s3/,'no raw ids in the trail');// The audit trail narrows to one account, and clearing it brings every operation back.
+    await p.selectOption('#sa-auditLogs','s3'); await p.waitForTimeout(250);
+    assert.equal(await p.locator('#adminAudit article').count(),1,'the account filter keeps only the operations that touched that learner');
+    assert.match(await p.locator('#adminAudit').innerText(),/موافقة ولي الأمر/);
+    assert.match(await p.locator('#sec-audit .admin-count').innerText(),/المعروض: 1 من 3/);
+    await p.selectOption('#sa-auditLogs',''); await p.waitForTimeout(250);
+    assert.equal(await p.locator('#adminAudit article').count(),3,'clearing the account filter restores every operation');
+    await p.locator('#sec-audit').screenshot({path:shotPath(`admin-audit-${w}.png`)});await p.screenshot({path:shotPath(`admin-console-full-${w}.png`),fullPage:true});
     await openTab('classes');
     const classesBox=await p.locator('#adminClasses').innerText();
     assert.doesNotMatch(classesBox,/لم يُنفَّذ بعد/,'class monitoring is filled from the owner listing');
