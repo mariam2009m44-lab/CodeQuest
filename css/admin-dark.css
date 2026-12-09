@@ -1,0 +1,224 @@
+/* CodeQuest admin console: the platform navy/violet identity, styling only.
+   Scoped to html[data-admin-console] so no other academy page changes.
+   Loaded last so it settles the earlier light design passes. */
+
+html[data-admin-console] { color-scheme: dark; }
+
+html[data-admin-console] body {
+  background: #080e1c !important;
+  background-image:
+    radial-gradient(ellipse at 8% 0%, rgba(109, 90, 230, .22), transparent 42%),
+    radial-gradient(ellipse at 92% 6%, rgba(34, 211, 238, .10), transparent 38%),
+    linear-gradient(160deg, #080e1c, #0c1427 58%, #080e1b) !important;
+  background-attachment: scroll !important;
+  background-repeat: no-repeat !important;
+  color: #eef1fb !important;
+}
+
+/* header, footer, brand */
+html[data-admin-console] .academy-header,
+html[data-admin-console] .academy-footer {
+  background: rgba(10, 16, 32, .92) !important;
+  border-color: rgba(167, 139, 250, .22) !important;
+  color: #eef1fb !important;
+  backdrop-filter: blur(14px);
+}
+html[data-admin-console] .academy-header a,
+html[data-admin-console] .academy-footer a { color: #c3cbe4 !important; }
+html[data-admin-console] .academy-header a:hover,
+html[data-admin-console] .academy-footer a:hover { color: #ffffff !important; }
+html[data-admin-console] .academy-brand { color: #ffffff !important; }
+
+/* headings and muted text */
+html[data-admin-console] .academy-intro h1,
+html[data-admin-console] .admin-section-title h2,
+html[data-admin-console] .cq-admin-welcome h2,
+html[data-admin-console] .cq-guide-heading h2,
+html[data-admin-console] .admin-application h3,
+html[data-admin-console] .admin-class h3,
+html[data-admin-console] .admin-student h3,
+html[data-admin-console] .usage-block h3,
+html[data-admin-console] .cmp-row h3,
+html[data-admin-console] #cmpAdmin h3 { color: #f6f8ff !important; }
+
+html[data-admin-console] .academy-intro h1 span,
+html[data-admin-console] .academy-eyebrow,
+html[data-admin-console] .cq-guide-kicker,
+html[data-admin-console] .admin-link,
+html[data-admin-console] .admin-roster summary { color: #b9a7ff !important; }
+
+html[data-admin-console] .academy-intro > p,
+html[data-admin-console] .admin-section-title p,
+html[data-admin-console] .academy-notice,
+html[data-admin-console] .academy-footnote,
+html[data-admin-console] .admin-details,
+html[data-admin-console] .admin-class-meta,
+html[data-admin-console] .admin-stat span,
+html[data-admin-console] .admin-count,
+html[data-admin-console] .admin-search-label,
+html[data-admin-console] .admin-progress,
+html[data-admin-console] .admin-empty,
+html[data-admin-console] .usage-note,
+html[data-admin-console] .usage-stat small,
+html[data-admin-console] .usage-phead,
+html[data-admin-console] .cmp-meta,
+html[data-admin-console] .cq-guide-heading p,
+html[data-admin-console] .cq-admin-welcome p,
+html[data-admin-console] .cq-guide-grid p { color: #9fabc7 !important; }
+
+html[data-admin-console] .cq-guide-grid h3 { color: #e6ebf8 !important; }
+
+/* panels and cards */
+html[data-admin-console] .academy-card,
+html[data-admin-console] .admin-section,
+html[data-admin-console] .admin-stat,
+html[data-admin-console] .cq-admin-welcome,
+html[data-admin-console] .cq-start-guide,
+html[data-admin-console] .usage-stat,
+html[data-admin-console] .usage-block,
+html[data-admin-console] .cmp-tools,
+html[data-admin-console] .cmp-row,
+html[data-admin-console] .admin-roster,
+html[data-admin-console] .academy-form fieldset {
+  background: #111a2e !important;
+  border: 1px solid rgba(167, 139, 250, .20) !important;
+  color: #eef1fb !important;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, .30) !important;
+}
+
+/* inner rows */
+html[data-admin-console] .admin-application,
+html[data-admin-console] .admin-class,
+html[data-admin-console] .admin-student,
+html[data-admin-console] .cq-guide-grid article,
+html[data-admin-console] .academy-checks label,
+html[data-admin-console] .hub-item,
+html[data-admin-console] .usage-prow,
+html[data-admin-console] .admin-list > article,
+html[data-admin-console] #adminAudit article,
+html[data-admin-console] #adminActivity article,
+html[data-admin-console] .admin-section article {
+  background: #0d1526 !important;
+  border: 1px solid rgba(167, 139, 250, .14) !important;
+  color: #e7ecf9 !important;
+  box-shadow: none !important;
+}
+
+/* form controls */
+html[data-admin-console] .academy-form input:not([type=checkbox]),
+html[data-admin-console] .academy-form select,
+html[data-admin-console] .academy-form textarea,
+html[data-admin-console] .admin-search,
+html[data-admin-console] .cmp-field input,
+html[data-admin-console] .cmp-field select,
+html[data-admin-console] .cmp-form textarea,
+html[data-admin-console] .admin-reschedule-form input,
+html[data-admin-console] input[type=date],
+html[data-admin-console] input[type=search],
+html[data-admin-console] input[type=text],
+html[data-admin-console] select,
+html[data-admin-console] textarea {
+  background: #0b1222 !important;
+  color: #f2f5ff !important;
+  border: 1px solid #2b3550 !important;
+  box-shadow: none !important;
+}
+html[data-admin-console] input::placeholder,
+html[data-admin-console] textarea::placeholder { color: #7884a3 !important; opacity: 1; }
+html[data-admin-console] .academy-form select option,
+html[data-admin-console] select option { background: #0b1222 !important; color: #f2f5ff !important; }
+html[data-admin-console] .academy-form input:focus,
+html[data-admin-console] .academy-form select:focus,
+html[data-admin-console] .academy-form textarea:focus,
+html[data-admin-console] .admin-search:focus,
+html[data-admin-console] select:focus,
+html[data-admin-console] input:focus {
+  border-color: #a78bfa !important;
+  outline: 3px solid rgba(167, 139, 250, .22) !important;
+}
+html[data-admin-console] .academy-form label,
+html[data-admin-console] .cmp-field,
+html[data-admin-console] .admin-reschedule-form label { color: #b6c0d8 !important; }
+
+/* buttons */
+html[data-admin-console] .admin-refresh,
+html[data-admin-console] .admin-action.secondary,
+html[data-admin-console] .cmp-btn.cmp-ghost,
+html[data-admin-console] .admin-load-more,
+html[data-admin-console] .cq-admin-nav a {
+  background: #16203a !important;
+  color: #d7def0 !important;
+  border: 1px solid #2c3652 !important;
+}
+html[data-admin-console] .cq-admin-nav a:hover,
+html[data-admin-console] .admin-refresh:hover,
+html[data-admin-console] .admin-load-more:hover {
+  background: #1d2947 !important;
+  border-color: #4b3f8f !important;
+  color: #ffffff !important;
+}
+html[data-admin-console] .cmp-btn,
+html[data-admin-console] .academy-submit,
+html[data-admin-console] .admin-action:first-child {
+  background: linear-gradient(135deg, #6d5ae6, #8b7bf6) !important;
+  color: #ffffff !important;
+  border: 1px solid transparent !important;
+}
+
+/* tabs */
+html[data-admin-console] .cq-admin-tabs {
+  background: rgba(10, 16, 32, .94) !important;
+  border: 1px solid rgba(167, 139, 250, .20) !important;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, .34) !important;
+}
+html[data-admin-console] .cq-admin-tab {
+  background: #141d33 !important;
+  color: #b6c0d8 !important;
+  border: 1px solid #27314b !important;
+}
+html[data-admin-console] .cq-admin-tab:hover { background: #1b2540 !important; color: #e8ecff !important; border-color: #4b3f8f !important; }
+html[data-admin-console] .cq-admin-tab.is-active {
+  background: linear-gradient(135deg, #6d5ae6, #a78bfa) !important;
+  color: #ffffff !important;
+  border-color: transparent !important;
+  box-shadow: 0 10px 24px rgba(109, 90, 230, .38) !important;
+}
+html[data-admin-console] .cq-admin-tab:focus-visible,
+html[data-admin-console] .cmp-btn:focus-visible { outline: 3px solid #7fe3f2 !important; outline-offset: 2px; }
+
+/* status pills and badges */
+html[data-admin-console] .admin-status,
+html[data-admin-console] .cmp-badge,
+html[data-admin-console] .hub-pill,
+html[data-admin-console] .cq-step {
+  background: rgba(167, 139, 250, .18) !important;
+  color: #cdbfff !important;
+  border-color: rgba(167, 139, 250, .30) !important;
+}
+
+/* usage charts and meters */
+html[data-admin-console] .usage-stat strong { color: #f6f8ff !important; }
+html[data-admin-console] .admin-stat strong { color: #c9bcff !important; }
+html[data-admin-console] .usage-chart rect.on { fill: #8b7bf6 !important; }
+html[data-admin-console] .usage-chart rect.off { fill: #22304c !important; }
+html[data-admin-console] .usage-chart text { fill: #9fabc7 !important; }
+html[data-admin-console] .usage-row i { background: linear-gradient(90deg, #6d5ae6, #a78bfa) !important; }
+html[data-admin-console] .usage-row b { color: #eef1fb !important; }
+
+/* notices and notes */
+html[data-admin-console] .hub-note,
+html[data-admin-console] .academy-notice {
+  background: rgba(109, 90, 230, .14) !important;
+  border: 1px solid rgba(167, 139, 250, .30) !important;
+  color: #cfd8f5 !important;
+}
+html[data-admin-console] .hub-note a { color: #9fe0ff !important; }
+
+/* messages that stay readable on a dark panel */
+html[data-admin-console] .admin-class-feedback,
+html[data-admin-console] .academy-feedback,
+html[data-admin-console] .cmp-msg { color: #8ee6c4 !important; }
+html[data-admin-console] .cmp-msg:empty { color: inherit !important; }
+
+/* scrollbars inside the console */
+html[data-admin-console] .cq-admin-tabs::-webkit-scrollbar-thumb { background: #3a2f6e !important; }
