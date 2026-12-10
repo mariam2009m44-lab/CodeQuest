@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex,nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#080b18">
+<title>الصفحة غير موجودة | CodeQuest</title>
+<link rel="manifest" href="manifest.json">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #080b18;
+    --bg-soft: #0d1226;
+    --ink: #f5f7ff;
+    --muted: #b9c4d8;
+    --line: rgba(255, 255, 255, 0.1);
+    --violet: #6d5cf6;
+    --cyan: #36bfe5;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    min-height: 100dvh;
+    display: grid;
+    place-items: center;
+    padding: 24px;
+    background:
+      radial-gradient(ellipse at 78% 8%, rgba(109, 92, 246, 0.22), transparent 46%),
+      radial-gradient(ellipse at 12% 92%, rgba(54, 191, 229, 0.14), transparent 44%),
+      var(--bg);
+    color: var(--ink);
+    font-family: Cairo, system-ui, sans-serif;
+    line-height: 1.7;
+    text-align: center;
+  }
+  .wrap { width: 100%; max-width: 560px; }
+  .brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 26px;
+    color: var(--ink);
+    font-weight: 900;
+    font-size: 1.1rem;
+    text-decoration: none;
+  }
+  .brand span { color: var(--cyan); letter-spacing: -1px; }
+  .card {
+    padding: 38px 26px 34px;
+    border: 1px solid var(--line);
+    border-radius: 24px;
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.02));
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+  }
+  .code {
+    margin: 0;
+    font-size: clamp(4rem, 20vw, 6rem);
+    font-weight: 900;
+    line-height: 1;
+    color: #7c5cf0;
+  }
+  @supports ((-webkit-background-clip: text) or (background-clip: text)) {
+    .code {
+      background: linear-gradient(135deg, var(--cyan), var(--violet));
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+  }
+  h1 { margin: 14px 0 8px; font-size: clamp(1.35rem, 5vw, 1.7rem); font-weight: 800; }
+  p { margin: 0 0 24px; color: var(--muted); font-size: 1rem; }
+  .actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 46px;
+    padding: 0 22px;
+    border-radius: 14px;
+    border: 1px solid transparent;
+    font-family: inherit;
+    font-size: 0.98rem;
+    font-weight: 700;
+    text-decoration: none;
+    transition: transform 0.15s ease, background 0.15s ease, border-color 0.15s ease;
+  }
+  .btn:active { transform: translateY(1px); }
+  .btn-primary { background: linear-gradient(135deg, #5b46d9, #7c5cf0); color: #fff; }
+  .btn-primary:hover { background: linear-gradient(135deg, #6a55e6, #8b6cf7); }
+  .btn-ghost { border-color: rgba(255, 255, 255, 0.22); color: var(--ink); background: rgba(255, 255, 255, 0.04); }
+  .btn-ghost:hover { border-color: rgba(255, 255, 255, 0.4); background: rgba(255, 255, 255, 0.08); }
+  .hint { margin: 22px 0 0; color: #93a1bb; font-size: 0.9rem; }
+  a:focus-visible, .btn:focus-visible {
+    outline: 2px solid var(--cyan);
+    outline-offset: 3px;
+  }
+  @media (max-width: 380px) {
+    .card { padding: 30px 18px 26px; }
+    .actions { flex-direction: column; }
+    .btn { width: 100%; }
+  }
+</style>
+</head>
+<body>
+  <main class="wrap">
+    <a class="brand" href="index.html"><span>&lt;/&gt;</span> CodeQuest</a>
+    <section class="card">
+      <p class="code" aria-hidden="true">404</p>
+      <h1>الصفحة غير موجودة</h1>
+      <p>الرابط قديم أو فيه غلطة إملائية. من هنا تقدر ترجع تكمّل من المكان المناسب.</p>
+      <div class="actions">
+        <a class="btn btn-primary" href="index.html">الرجوع للرئيسية</a>
+        <a class="btn btn-ghost" href="studio.html">استكمال الدروس</a>
+        <a class="btn btn-ghost" href="academy-hub.html">لوحة الأكاديمية</a>
+      </div>
+      <p class="hint">لو الرابط وصلك من جوه المنصة، جرّب تحديث الصفحة أو ارجع خطوة واحدة.</p>
+    </section>
+  </main>
+</body>
+</html>
