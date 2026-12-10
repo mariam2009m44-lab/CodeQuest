@@ -97,9 +97,21 @@ try{
   const chips=await p.evaluate(()=>[...document.querySelectorAll('.cw-unit-video')].map(x=>x.dataset.videoKey));
   for(let u=1;u<=7;u++)assert.ok(chips.includes('cpp-'+u),'cpp unit '+u+' shows its chip');
   await c.close()}
- // 3. Java map: no unit has a video, so no chips at all
- {const {c,p}=await openMap('java');
-  assert.equal(await p.locator('.cw-unit-video').count(),0,'no chip where the unit has no video');
+ // 3. Java map: units 1 and 2 carry the recorded unit videos, the rest stay bare
+ {const {c,p,errs}=await openMap('java');
+  const chips=await p.evaluate(()=>[...document.querySelectorAll('.cw-unit-video')].map(x=>x.dataset.videoKey));
+  assert.deepEqual(chips,['java-1','java-2'],'only the two Java units with a video show a chip');
+  for(let u=3;u<=8;u++)assert.ok(!chips.includes('java-'+u),'java unit '+u+' has no chip');
+  const aria=await p.evaluate(()=>document.querySelector('.cw-unit-video[data-video-key="java-1"]').getAttribute('aria-label'));
+  assert.match(aria,/فتح محطة Java/,'the unit 1 chip names its video');
+  await p.locator('.cw-unit-video[data-video-key="java-1"]').click();
+  await p.waitForSelector('.cw-video-modal:not([hidden])');
+  const m=await p.evaluate(()=>{const el=document.querySelector('.cw-video-modal'),v=el.querySelector('video');
+   return {src:v.getAttribute('src'),poster:v.getAttribute('poster'),title:el.querySelector('#cwVideoTitle').textContent};});
+  assert.equal(m.src,'/assets/videos/cody-java-unit-1.mp4','the Java unit 1 player points at its own file');
+  assert.equal(m.poster,'/assets/videos/cody-java-unit-1.jpg');
+  assert.equal(m.title,'فتح محطة Java');
+  assert.deepEqual(errs,[]);
   assert.ok(await p.locator('.cw-unit').count()>0,'the Java map still renders');
   await c.close()}
  // 4. The exam pages show just the exam, with no video card above the questions
