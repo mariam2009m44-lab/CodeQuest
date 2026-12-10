@@ -19,6 +19,10 @@ test('seo: only public pages are indexable and listed in the sitemap',()=>{
   assert.ok(!/name="robots" content="[^"]*noindex/.test(verify),'learning-studio/verify.html must be indexable');
   assert.ok(/rel="canonical"/.test(verify)&&/name="description"/.test(verify),'verify.html needs canonical and description');
   assert.ok(sm.includes('/learning-studio/verify.html'),'verify.html in sitemap');
+  // The studio itself sits behind sign-in, so its landing page stays out of search.
+  const studioIndex=fs.readFileSync(path.join(root,'learning-studio','index.html'),'utf8');
+  assert.ok(/name="robots" content="[^"]*noindex/.test(studioIndex),'learning-studio/index.html must be noindex');
+  assert.ok(!sm.includes('/learning-studio/index.html'),'learning-studio/index.html must not be in the sitemap');
   const r=fs.readFileSync(path.join(root,'robots.txt'),'utf8');
   assert.ok(/Sitemap: https:\/\/codequest-mu-six\.vercel\.app\/sitemap\.xml/.test(r));
   assert.ok(!/Disallow:\s*\/\s*$/m.test(r),'robots must not block the whole site');
