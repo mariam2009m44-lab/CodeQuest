@@ -451,6 +451,14 @@
         >
           إعادة تحميل ومزامنة التقدم
         </button>
+        <a
+          id="progressSignIn"
+          class="btn-secondary"
+          href="login.html?next=progress.html"
+          hidden
+        >
+          تسجيل الدخول
+        </a>
       </article>
 
     </section>
@@ -994,6 +1002,42 @@
         record.completed === true
       );
     }
+    // حالة الزائر غير المسجّل: مفيش بيانات نقراها، فبنعرض شرطة بدل صفر كاذب
+    // وبنفتح طريق لتسجيل الدخول بدل ما الصفحة تفضل بتدوّر على طول.
+    function showSignedOutState() {
+      const dash = "—";
+
+      [
+        "overallDetails",
+        "pythonLessons",
+        "pythonExam",
+        "javascriptLessons",
+        "cppLessons",
+        "javaLessons",
+        "finalExamStat"
+      ].forEach((id) => {
+        const element = $(id);
+        if (element) element.textContent = dash;
+      });
+
+      const weekly = $("weeklyActivity");
+      if (weekly) weekly.textContent = dash;
+
+      const gaugeValue = $("overallProgress");
+      if (gaugeValue) gaugeValue.textContent = dash;
+
+      const gauge = $("progressGauge");
+      if (gauge) gauge.style.background = "none";
+
+      const signIn = $("progressSignIn");
+      if (signIn) signIn.hidden = false;
+
+      showStatus(
+        "سجّل الدخول لعرض التقدم المحفوظ في حسابك.",
+        "error"
+      );
+    }
+
     async function loadProgress() {
       showStatus("جارٍ التحقق من تسجيل الدخول...");
 
@@ -1301,7 +1345,14 @@
         error
       );
 
-      if (
+      const signedOut =
+        !error?.code &&
+        /تسجيل الدخول/.test(String(error?.message || ""));
+
+      if (signedOut) {
+        showSignedOutState();
+
+      } else if (
         error?.code === "permission-denied"
       ) {
         showStatus(
