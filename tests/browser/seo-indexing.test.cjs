@@ -19,10 +19,14 @@ test('seo: only public pages are indexable and listed in the sitemap',()=>{
   assert.ok(!/name="robots" content="[^"]*noindex/.test(verify),'learning-studio/verify.html must be indexable');
   assert.ok(/rel="canonical"/.test(verify)&&/name="description"/.test(verify),'verify.html needs canonical and description');
   assert.ok(sm.includes('/learning-studio/verify.html'),'verify.html in sitemap');
-  // The studio itself sits behind sign-in, so its landing page stays out of search.
-  const studioIndex=fs.readFileSync(path.join(root,'learning-studio','index.html'),'utf8');
-  assert.ok(/name="robots" content="[^"]*noindex/.test(studioIndex),'learning-studio/index.html must be noindex');
-  assert.ok(!sm.includes('/learning-studio/index.html'),'learning-studio/index.html must not be in the sitemap');
+  // The studio itself sits behind sign-in, so its pages stay out of search.
+  // verify.html is the public certificate check and certificate.html may be shared, so both are exempt.
+  const STUDIO_EXEMPT=new Set(['verify.html','certificate.html']);
+  for(const f of fs.readdirSync(path.join(root,'learning-studio')).filter(x=>x.endsWith('.html')&&!STUDIO_EXEMPT.has(x))){
+    const s2=fs.readFileSync(path.join(root,'learning-studio',f),'utf8');
+    assert.ok(/name="robots" content="[^"]*noindex/.test(s2),'learning-studio/'+f+' must be noindex');
+    assert.ok(!sm.includes('/learning-studio/'+f),'learning-studio/'+f+' must not be in the sitemap');
+  }
   const r=fs.readFileSync(path.join(root,'robots.txt'),'utf8');
   assert.ok(/Sitemap: https:\/\/codequest-mu-six\.vercel\.app\/sitemap\.xml/.test(r));
   assert.ok(!/Disallow:\s*\/\s*$/m.test(r),'robots must not block the whole site');
