@@ -7,7 +7,7 @@ html[data-theme="light"] {
   --panel: rgba(255,255,255,.9) !important;
   --border: #dfe6f0 !important;
   --text: #18243a !important;
-  --muted: #64748b !important;
+  --muted: #556580 !important;
   --cyan: #087f9b !important;
 }
 html[data-theme="light"] body {
@@ -28,7 +28,7 @@ html[data-theme="light"] body.cw-languages-page .lang-card {
 html[data-theme="light"] body.cw-languages-page .lang-card p,
 html[data-theme="light"] body.cw-languages-page .lang-header p,
 html[data-theme="light"] body.cw-languages-page .footer-note {
-  color: #64748b !important;
+  color: var(--muted) !important;
 }
 html[data-theme="light"] body.cw-languages-page .back-btn {
   color: #17647a !important;
@@ -45,7 +45,7 @@ html[data-theme="light"] body.cw-languages-page .cw-language-hero {
 }
 html[data-theme="light"] body.cw-languages-page .cw-language-hero-copy p,
 html[data-theme="light"] body.cw-languages-page .cw-language-bubble span {
-  color: #64748b !important;
+  color: var(--muted) !important;
 }
 html[data-theme="light"] body.cw-languages-page .cw-language-hero,
 html[data-theme="light"] body.cw-languages-page .cw-language-bubble {

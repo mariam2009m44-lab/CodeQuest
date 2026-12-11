@@ -140,6 +140,11 @@
           <td data-label="أمثلة على الأسماء" role="cell"><bdi dir="ltr">firebase:authUser…</bdi> وقاعدة <bdi dir="ltr">firebaseLocalStorageDb</bdi> في IndexedDB</td>
         </tr>
         <tr role="row">
+          <th role="rowheader">نبضة تسجيل الدخول</th>
+          <td data-label="ما يُخزَّن" role="cell">علامة دورية صغيرة تستخدمها خدمة تسجيل الدخول (Firebase) لتعرف أن التبويب ما زال مفتوحًا. لا تحتوي بيانات حساب.</td>
+          <td data-label="أمثلة على الأسماء" role="cell"><bdi dir="ltr">firebase-heartbeat-database</bdi> في IndexedDB</td>
+        </tr>
+        <tr role="row">
           <th role="rowheader">تفضيلات العرض</th>
           <td data-label="ما يُخزَّن" role="cell">المظهر الفاتح أو الداكن، وحركة الواجهة، واللغة المختارة، ومستوى الصوت والموسيقى، وموعد التذكير اليومي.</td>
           <td data-label="أمثلة على الأسماء" role="cell"><bdi dir="ltr">cq_theme</bdi>، <bdi dir="ltr">cq_motion</bdi>، <bdi dir="ltr">cq_language</bdi>، <bdi dir="ltr">cq_sound_volume</bdi>، <bdi dir="ltr">cq_music_volume</bdi>، <bdi dir="ltr">cq_reminder_time</bdi></td>
@@ -161,7 +166,7 @@
         </tr>
         <tr role="row">
           <th role="rowheader">ذاكرة التطبيق المؤقتة</th>
-          <td data-label="ما يُخزَّن" role="cell">نسخة من صفحات الموقع نفسه وملفاته، ليعمل عند ضعف الشبكة أو انقطاعها.</td>
+          <td data-label="ما يُخزَّن" role="cell">نسخة من صفحات الموقع نفسه وملفاته، ليعمل عند ضعف الشبكة أو انقطاعها. تُحفظ في الصفحات التي تسجّل عامل الخدمة، وصفحات المقالات لا تحفظها.</td>
           <td data-label="أمثلة على الأسماء" role="cell"><bdi dir="ltr">cody-academy-v11</bdi> في Cache Storage</td>
         </tr>
       </tbody>
