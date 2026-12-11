@@ -15,6 +15,7 @@ try{
  const nf=await run('?id='+'f'.repeat(32),{status:404,contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:'{"success":false,"valid":false,"message":"not_found"}'});
  assert(nf.text.includes('لم تُسجَّل للتحقق')&&!nf.text.includes('صحيحة'));
  const bad=await run('?id=zzz',{status:500,body:''});assert.equal(bad.hit,null);assert(bad.text.includes('غير صحيح'));
+ const none=await run('',{status:500,body:''});assert.equal(none.hit,null);assert(none.text.includes('رمز QR'),none.text);assert(!none.text.includes('غير صحيح'),'no certificate number yet is not an error');
  const down=await run('?id='+ID,{status:503,contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:'{"success":false}'});assert(down.text.includes('تعذر')&&!down.text.includes('صحيحة'));
  console.log('verify page regression ok (stubbed Worker fixtures)');
 }finally{await b.close();srv.close()}})().catch(e=>{console.error(e);process.exit(1)});
