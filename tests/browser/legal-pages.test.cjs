@@ -60,7 +60,8 @@ test("legal pages: the public footer carries the three legal links on every publ
   for (const page of PUBLIC_SHELL) {
     const s = read(page);
     const prefix = page.includes("/") ? "../" : "";
-    assert.ok(/class="cq-legal-footer"/.test(s), page + " needs the legal footer bar");
+    // The footer bar may be the shared legal-footer element itself (which now carries this class).
+    assert.ok(/class="[^"]*\bcq-legal-footer\b/.test(s), page + " needs the legal footer bar");
     for (const legal of LEGAL) {
       assert.ok(s.includes('href="' + prefix + legal + '"'), page + " footer must link " + legal);
     }
