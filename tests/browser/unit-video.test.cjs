@@ -97,11 +97,11 @@ try{
   const chips=await p.evaluate(()=>[...document.querySelectorAll('.cw-unit-video')].map(x=>x.dataset.videoKey));
   for(let u=1;u<=7;u++)assert.ok(chips.includes('cpp-'+u),'cpp unit '+u+' shows its chip');
   await c.close()}
- // 3. Java map: units 1 and 2 carry the recorded unit videos, the rest stay bare
+ // 3. Java map: all eight units carry their recorded unit video
  {const {c,p,errs}=await openMap('java');
   const chips=await p.evaluate(()=>[...document.querySelectorAll('.cw-unit-video')].map(x=>x.dataset.videoKey));
-  assert.deepEqual(chips,['java-1','java-2'],'only the two Java units with a video show a chip');
-  for(let u=3;u<=8;u++)assert.ok(!chips.includes('java-'+u),'java unit '+u+' has no chip');
+  assert.deepEqual(chips,['java-1','java-2','java-3','java-4','java-5','java-6','java-7','java-8'],'every Java unit with a video shows a chip');
+  for(let u=1;u<=8;u++)assert.ok(chips.includes('java-'+u),'java unit '+u+' has its chip');
   const aria=await p.evaluate(()=>document.querySelector('.cw-unit-video[data-video-key="java-1"]').getAttribute('aria-label'));
   assert.match(aria,/فتح محطة Java/,'the unit 1 chip names its video');
   await p.locator('.cw-unit-video[data-video-key="java-1"]').click();

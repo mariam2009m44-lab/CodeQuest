@@ -201,5 +201,47 @@
     "badge": "فيديو الوحدة",
     "title": "بيانات محطة Java",
     "description": "فيديو الوحدة الثانية كامل: أنواع البيانات والمتغيرات، وتغيير القيم، والعمليات، والنصوص، والمدخلات من المستخدم بـ Scanner. مشاهدة فقط، مفيش خطوات درس ولا تتبع تقدم. المدة 10 دقايق."
+  },
+  "java-3": {
+    "src": "/assets/videos/cody-java-unit-3.mp4",
+    "poster": "/assets/videos/cody-java-unit-3.jpg",
+    "badge": "فيديو الوحدة",
+    "title": "حسابات محطة Java",
+    "description": "فيديو الوحدة الثالثة كامل: القسمة بين int وdouble، وأولوية العمليات، وباقي القسمة %. مشاهدة فقط، مفيش خطوات درس ولا تتبع تقدم. المدة 10 دقايق."
+  },
+  "java-4": {
+    "src": "/assets/videos/cody-java-unit-4.mp4",
+    "poster": "/assets/videos/cody-java-unit-4.jpg",
+    "badge": "فيديو الوحدة",
+    "title": "قرار العبور",
+    "description": "فيديو الوحدة الرابعة كامل: if بتعبير منطقي، وelse كبديل، وجمع الشرطين بـ && و||، وswitch مع case وbreak وdefault. مشاهدة فقط، مفيش خطوات درس ولا تتبع تقدم. المدة 10 دقايق."
+  },
+  "java-5": {
+    "src": "/assets/videos/cody-java-unit-5.mp4",
+    "poster": "/assets/videos/cody-java-unit-5.jpg",
+    "badge": "فيديو الوحدة",
+    "title": "جولة المحطات",
+    "description": "فيديو الوحدة الخامسة كامل: حلقة for بعدّاد وحدودها، وحلقة while بخطوة ناحية التوقف، وحلقة داخل حلقة. مشاهدة فقط، مفيش خطوات درس ولا تتبع تقدم. المدة 10 دقايق."
+  },
+  "java-6": {
+    "src": "/assets/videos/cody-java-unit-6.mp4",
+    "poster": "/assets/videos/cody-java-unit-6.jpg",
+    "badge": "فيديو الوحدة",
+    "title": "صف القراءات",
+    "description": "فيديو الوحدة السادسة كامل: مصفوفة int[] وlength والفهرس، وحلقة بطول المصفوفة، وقائمة ArrayList بـ add وsize وget. مشاهدة فقط، مفيش خطوات درس ولا تتبع تقدم. المدة 10 دقايق."
+  },
+  "java-7": {
+    "src": "/assets/videos/cody-java-unit-7.mp4",
+    "poster": "/assets/videos/cody-java-unit-7.jpg",
+    "badge": "فيديو الوحدة",
+    "title": "مكتبة مهام المحطة",
+    "description": "فيديو الوحدة السابعة كامل: طريقة static داخل Main، ومعاملات من نوع int، وقيمة معادة تُستخدم بعد الاستدعاء. مشاهدة فقط، مفيش خطوات درس ولا تتبع تقدم. المدة 10 دقايق."
+  },
+  "java-8": {
+    "src": "/assets/videos/cody-java-unit-8.mp4",
+    "poster": "/assets/videos/cody-java-unit-8.jpg",
+    "badge": "فيديو الوحدة",
+    "title": "مخطط واحد وكائنان",
+    "description": "فيديو الوحدة الثامنة كامل: الفئة ليست الكائن، وكائنان مستقلان، ومنشئ يحدد بداية كل كائن. مشاهدة فقط، مفيش خطوات درس ولا تتبع تقدم. المدة 10 دقايق."
   }
 }
