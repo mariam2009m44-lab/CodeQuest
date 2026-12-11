@@ -1250,7 +1250,6 @@ export default {
         status: "running",
         cody: {
           configured: Boolean(env.GEMINI_API_KEY),
-          model: env.GEMINI_MODEL || "gemini-3.8-flash",
           quotaProtection: Boolean(env.CODE_EXECUTION_LIMITER)
         }
       }, 200, origin);
@@ -1294,8 +1293,7 @@ export default {
         quotaAvailable,
         ready: configured && quotaAvailable,
         readinessScope: "configuration-only",
-        providerVerified: false,
-        model: env.GEMINI_MODEL || "gemini-3.8-flash"
+        providerVerified: false
       }, 200, origin);
     }
 
@@ -1542,7 +1540,7 @@ export default {
               console.warn("Gemini primary model connection failed; trying fallback:", candidateModel);
               continue;
             }
-            throw networkError || new Error("GEMINI_UPSTREAM_UNAVAILABLE");
+            throw networkError || new Error("CODY_UNAVAILABLE");
           }
 
           const candidateData = await candidateResponse.json().catch(() => ({}));
@@ -1614,7 +1612,7 @@ export default {
           await refundCodyQuestionQuota(env, authenticatedUser.uid);
           return jsonResponse({
             success: false,
-            errorCode: "GEMINI_UPSTREAM_UNAVAILABLE",
+            errorCode: "CODY_UNAVAILABLE",
             message: lastProviderError?.status === 429
               ? "كودي وصل لحد الاستخدام دلوقتي. جرّب تاني بعد شوية."
               : "كودي مش متاح حاليًا. جرّب تاني بعد شوية."
@@ -1631,7 +1629,7 @@ export default {
           );
           return jsonResponse({
             success: false,
-            errorCode: isQuotaExhausted ? "GEMINI_QUOTA_EXHAUSTED" : "GEMINI_RATE_LIMITED",
+            errorCode: "CODY_BUSY",
             message: isQuotaExhausted
               ? "كودي وصل لحد الاستخدام دلوقتي. جرّب تاني بعد شوية."
               : "الطلبات كتير على كودي دلوقتي. جرّب تاني بعد شوية."
@@ -1669,8 +1667,7 @@ export default {
           answer: answer.slice(0, 12000),
           category: prediction.category,
           confidence: prediction.confidence,
-          needs_review: prediction.needs_review,
-          model: modelUsed
+          needs_review: prediction.needs_review
         }, 200, origin);
       } catch (error) {
         await refundCodyQuestionQuota(env, authenticatedUser.uid);
@@ -1690,7 +1687,7 @@ export default {
         if (errorName === "TimeoutError" || errorName === "AbortError") {
           return jsonResponse({
             success: false,
-            errorCode: "CODY_PROVIDER_TIMEOUT",
+            errorCode: "CODY_TIMEOUT",
             message: "اتأخر رد كودي. جرّب تاني بعد شوية."
           }, 504, origin);
         }
@@ -1698,7 +1695,7 @@ export default {
         if (errorName === "TypeError") {
           return jsonResponse({
             success: false,
-            errorCode: "CODY_PROVIDER_CONNECTION",
+            errorCode: "CODY_CONNECTION",
             message: "تعذّر على كودي الرد دلوقتي. جرّب تاني بعد شوية."
           }, 502, origin);
         }
