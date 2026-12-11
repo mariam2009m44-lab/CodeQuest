@@ -223,8 +223,14 @@
       document.getElementById('levelScreen').classList.remove('active');
       document.getElementById('gameScreen').classList.add('active');
       winScreen.style.display = 'none'; gameGrid.style.display = 'grid'; document.getElementById('matchNote').textContent = ''; startMemoryTimer();
-      let cols = window.innerWidth <= 360 ? 3 : (pairsCount === 15 && window.innerWidth > 520 ? 5 : 4);
-      gameGrid.style.gridTemplateColumns = `repeat(${cols}, 1fr)`;
+      // Level 15 packs 30 cards: on a phone three columns keep each card wide enough to draw the longest label at a
+      // readable size, and the page scrolls. Desktop keeps five columns, where a card is already about 230px wide.
+      // The stylesheet already asks for three columns at 500px and below; the inline value is only needed above that
+      // (five columns at level 15 on a desktop, four otherwise). Very narrow screens get two columns, because a
+      // three-column card there is too narrow to draw the longest label at a readable size.
+      let cols = 0;
+      if (window.innerWidth <= 360) cols = 2; else if (window.innerWidth > 500) cols = pairsCount === 15 ? 5 : 4;
+      gameGrid.style.gridTemplateColumns = cols ? `repeat(${cols}, 1fr)` : '';
       gameGrid.style.gridAutoFlow = 'dense';
       const selected = allPairs.slice(0, pairsCount);
       // Each pair must contain one term card and one definition card.
