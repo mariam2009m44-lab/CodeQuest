@@ -1,6 +1,6 @@
 const test=require('node:test'),assert=require('node:assert'),fs=require('fs/promises'),path=require('path'),{chromium}=require('playwright');
 const root=path.resolve(__dirname,'..','..');
-const PAGES=['leaderboard.html','progress.html','python-lesson.html','python-exam.html','lecture.html'];
+const PAGES=['leaderboard.html','progress.html','python-lesson.html','python-exam.html','lecture.html','settings.html'];
 async function withPage(signedIn,fn){
   const b=await chromium.launch();
   try{
