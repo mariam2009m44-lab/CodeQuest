@@ -134,7 +134,10 @@ test("articles: the hub is wired to the platform, and the public navigation poin
   const hub = read("articles/index.html");
   assert.ok(hub.includes("../placement.html"), "the hub links the placement test");
   assert.ok(hub.includes("../projects-showcase.html"), "the hub links the projects showcase");
-  for (const lang of ["Py", "JS", "C++", "Java"]) assert.ok(hub.includes(">" + lang + "<"), "the hub lists the " + lang + " track");
+  for (const mark of ["python", "javascript", "cplusplus", "openjdk", "projects"]) {
+    assert.ok(hub.includes("../assets/brands/" + mark + ".svg"), "the hub shows the " + mark + " mark");
+    assert.ok(fs.existsSync(path.join(root, "assets/brands/" + mark + ".svg")), "assets/brands/" + mark + ".svg is missing");
+  }
   const index = read("index.html");
   assert.ok(/<a href="articles\/index\.html">المقالات<\/a>/.test(index), "the home navigation carries the articles entry");
   assert.ok(/<a href="projects-showcase\.html">/.test(index), "the home navigation carries the showcase entry");
@@ -254,5 +257,81 @@ test("articles: the artwork is a real photograph served from this domain, with a
   for (const row of rows) {
     assert.match(row, /\|\s*\d+\s*\|/, "the credit names the source photo id");
     assert.match(row, /https:\/\/www\.pexels\.com\/photo\/\d+\//, "the credit links the source page");
+  }
+});
+
+test("articles: labels on gradients and tinted surfaces clear WCAG AA in both themes", async () => {
+  // Measured, not eyeballed: the text colour is compared with every gradient stop it sits on.
+  const b = await chromium.launch();
+  const types = { ".html": "text/html; charset=utf-8", ".css": "text/css", ".js": "text/javascript",
+    ".woff2": "font/woff2", ".svg": "image/svg+xml", ".png": "image/png", ".webp": "image/webp",
+    ".avif": "image/avif", ".json": "application/json" };
+  try {
+    for (const theme of ["dark", "light"]) {
+      for (const width of [390, 1440]) {
+        for (const page of ["articles/learn-from-phone.html", "articles/index.html"]) {
+          const p = await b.newPage({ viewport: { width, height: 900 } });
+          await p.addInitScript((t) => { try { localStorage.setItem("cq_theme", t); } catch (e) {} }, theme);
+          await p.route("**/*", async (route) => {
+            const u = new URL(route.request().url());
+            if (u.origin !== "http://fixture") return route.abort();
+            try {
+              return route.fulfill({ contentType: types[path.extname(u.pathname)] || "application/octet-stream",
+                body: fs.readFileSync(root + u.pathname) });
+            } catch (e) { return route.fulfill({ status: 404 }); }
+          });
+          await p.goto("http://fixture/" + page, { waitUntil: "load" });
+          await p.waitForTimeout(200);
+          const bad = await p.evaluate(() => {
+            const parse = (v) => {
+              const m = String(v).match(/rgba?\(([^)]+)\)/);
+              if (!m) return null;
+              const n = m[1].split(/[,\s/]+/).filter(Boolean).map(Number);
+              return { r: n[0], g: n[1], b: n[2], a: n.length > 3 ? n[3] : 1 };
+            };
+            const lum = (c) => {
+              const f = (x) => { x /= 255; return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); };
+              return 0.2126 * f(c.r) + 0.7152 * f(c.g) + 0.0722 * f(c.b);
+            };
+            const ratio = (x, y) => { const a = Math.max(x, y), z = Math.min(x, y); return (a + 0.05) / (z + 0.05); };
+            const rootBg = parse(getComputedStyle(document.body).backgroundColor) || { r: 8, g: 11, b: 24, a: 1 };
+            const backgrounds = (el) => {
+              let node = el;
+              while (node && node !== document.documentElement) {
+                const cs = getComputedStyle(node);
+                if (/gradient/.test(cs.backgroundImage)) {
+                  const stops = (cs.backgroundImage.match(/rgba?\([^)]+\)/g) || []).map(parse).filter(Boolean);
+                  const base = parse(cs.backgroundColor);
+                  const solid = base && base.a > 0 ? base : rootBg;
+                  if (stops.length) return stops.map((s) => (s.a >= 1 ? s : solid));
+                }
+                const c = parse(cs.backgroundColor);
+                if (c && c.a > 0.01) return [c];
+                node = node.parentElement;
+              }
+              return [rootBg];
+            };
+            const out = [];
+            document.querySelectorAll(".cq-art-btn, .cq-art-login, .cq-article-next__eyebrow, .cq-article-body a, .cq-toc a.is-current")
+              .forEach((el) => {
+                const cs = getComputedStyle(el);
+                if (!cs.color || cs.display === "none") return;
+                const color = parse(cs.color);
+                const bgs = backgrounds(el);
+                const tl = lum(color);
+                const worst = Math.min(...bgs.map((bg) => ratio(tl, lum(bg))));
+                const size = parseFloat(cs.fontSize);
+                const need = size >= 24 || (size >= 18.66 && Number(cs.fontWeight) >= 700) ? 3 : 4.5;
+                if (worst < need) out.push({ cls: String(el.className), text: (el.textContent || "").trim().slice(0, 24), worst: Number(worst.toFixed(2)), need });
+              });
+            return out;
+          });
+          assert.deepEqual(bad, [], page + " at " + width + "px in " + theme + " mode has unreadable labels");
+          await p.close();
+        }
+      }
+    }
+  } finally {
+    await b.close();
   }
 });
