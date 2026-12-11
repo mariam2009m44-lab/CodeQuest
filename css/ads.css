@@ -1,0 +1,33 @@
+/* Ad slots. One rule set for every public page that can carry an ad.
+ *
+ * While the switch in js/ads-config.js is off the slot is empty and takes no
+ * space: no gap, no border, nothing to see. Once the switch is on, the slot
+ * gets a fixed box sized for the ad unit, so the ad loading into it does not
+ * move the page under the reader.
+ */
+.cq-ad-slot {
+  margin: 26px 0;
+  min-height: 0;
+  border-radius: 14px;
+  background: transparent;
+}
+.cq-ad-slot:empty { display: none; }
+.cq-ad-slot[data-state="on"] {
+  display: block;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  min-height: 280px;
+  overflow: hidden;
+  contain: layout paint;
+}
+.cq-ad-slot[data-state="on"] .adsbygoogle {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 280px;
+}
+@media (max-width: 480px) {
+  .cq-ad-slot[data-state="on"],
+  .cq-ad-slot[data-state="on"] .adsbygoogle { min-height: 250px; }
+}

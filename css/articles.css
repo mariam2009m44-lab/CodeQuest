@@ -802,19 +802,7 @@ html[data-theme="light"] .cq-art-btn--primary { color: #10132b; }
 .cq-article-body td { padding: 11px 12px; border: 1px solid var(--art-line); text-align: start; vertical-align: top; line-height: 1.9; }
 .cq-article-body th { background: color-mix(in srgb, var(--art-accent) 10%, transparent); font-size: 12.5px; font-weight: 800; }
 
-/* Ad slot: empty until an ad unit is added, and invisible while empty. */
-.cq-ad-slot {
-  margin: 26px 0;
-  min-height: 0;
-  border-radius: 14px;
-  background: transparent;
-}
-.cq-ad-slot:empty { display: none; }
-.cq-ad-slot:not(:empty) {
-  padding: 12px;
-  border: 1px dashed var(--art-line);
-  background: color-mix(in srgb, var(--art-panel) 60%, transparent);
-}
+/* Ad slots are styled in css/ads.css, which every public page loads. */
 
 /* ---------- Article aside ---------- */
 .cq-article-aside { position: sticky; top: 92px; display: grid; gap: 14px; }
