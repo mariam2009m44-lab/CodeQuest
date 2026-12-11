@@ -1,6 +1,6 @@
 const test=require('node:test'),assert=require('node:assert'),fs=require('fs'),path=require('path');
 const root=path.join(__dirname,'..','..');
-const PUBLIC=['index.html','competitions.html','placement.html','academy-hub.html','academy-registration.html','parent.html','privacy.html','terms.html','cookies.html','contact.html','resources.html'];
+const PUBLIC=['index.html','competitions.html','placement.html','academy-hub.html','academy-registration.html','parent.html','privacy.html','terms.html','cookies.html','contact.html','resources.html','projects-showcase.html'];
 test('seo: only public pages are indexable and listed in the sitemap',()=>{
   const sm=fs.readFileSync(path.join(root,'sitemap.xml'),'utf8');
   for(const f of fs.readdirSync(root).filter(x=>x.endsWith('.html')&&!/^google[0-9a-f]{16}\.html$/.test(x))){

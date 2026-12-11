@@ -18,6 +18,9 @@ const PUBLIC_SHELL = [
   "instructor-portal.html",
   "404.html",
   "learning-studio/verify.html",
+  "projects-showcase.html",
+  "articles/index.html",
+  "articles/what-is-programming.html",
 ];
 const read = (f) => fs.readFileSync(path.join(root, f), "utf8");
 
