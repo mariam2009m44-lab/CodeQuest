@@ -24,6 +24,7 @@
 <link rel="stylesheet" href="css/theme.css">
 <link rel="stylesheet" href="css/legal.css">
 <script src="js/wa-fix.js" defer></script>
+<script src="js/legal.js" defer></script>
 </head>
 <body class="legal-page">
 <a class="cq-skip-link" href="#main-content">تخطّي إلى المحتوى الرئيسي</a>
@@ -38,7 +39,6 @@
     <a href="academy-hub.html">مجتمع الأكاديمية</a>
     <a href="instructor-portal.html">للمدرّبين</a>
     <a href="resources.html" aria-current="page">ارفع مشروعك</a>
-    <a href="articles/index.html">المقالات</a>
     <a href="privacy.html">الخصوصية</a>
     <a href="terms.html">الشروط</a>
     <a href="cookies.html">الكوكيز</a>
@@ -47,30 +47,84 @@
 </header>
 
 <main class="legal-main" id="main-content">
-  <span class="legal-eyebrow">CODEQUEST · PROJECTS ONLINE</span>
-  <h1>ارفع مشروعك أونلاين</h1>
-  <p class="legal-lead">المشروع الذي يُبنى داخل الدروس يصبح مشروعًا حقيقيًا حين يستطيع غيرك فتحه. تشرح هذه الصفحة الطريق من ملفات على جهازك إلى رابط يعمل على الحاسوب والهاتف، وتبدأ بالخيارات المجانية لأنها تكفي مشروعًا دراسيًا، ثم تبيّن الحالتين اللتين تصبح فيهما الاستضافة المدفوعة منطقية.</p>
-  <p class="legal-meta">آخر تحديث: 11 ديسمبر 2026 · الصفحة موجّهة للطلاب وأولياء الأمور.</p>
+  <div class="legal-progress" aria-hidden="true"><span class="legal-progress__bar"></span></div>
 
-  <nav class="legal-toc" aria-label="محتويات الصفحة">
-    <h2>محتويات الصفحة</h2>
-    <ol>
-      <li><a href="#before">ما يجب أن يكون جاهزًا قبل النشر</a></li>
-      <li><a href="#free">ثلاث خدمات مجانية تمنح مشروعك رابطًا</a></li>
-      <li><a href="#paid">متى تحتاج إلى دومين خاص أو استضافة مدفوعة</a></li>
-      <li><a href="#steps">من مجلد على جهازك إلى رابط يعمل</a></li>
-      <li><a href="#check">الاختبار على الهاتف: ما الذي تتحقق منه</a></li>
-      <li><a href="#notes">ما ينبغي أن تعرفه قبل النشر وبعده</a></li>
-    </ol>
-  </nav>
+  <div class="legal-hero">
+    <span class="legal-eyebrow">CODEQUEST · PROJECTS ONLINE</span>
+    <h1>ارفع مشروعك أونلاين</h1>
+    <aside class="legal-summary" aria-label="خلاصة الصفحة">
+      <p class="legal-summary__label">باختصار</p>
+      <p class="legal-summary__text">الطريق من مشروع على جهازك إلى رابط يفتحه أي زائر: الخيارات المجانية تكفي مشروعًا دراسيًا، والخطوات خمس، والاختبار على الهاتف جزء منها. ولا يوجد في هذه الصفحة أي رابط تابع الآن.</p>
+    </aside>
+    <p class="legal-lead">المشروع الذي يُبنى داخل الدروس يصبح مشروعًا حقيقيًا حين يستطيع غيرك فتحه. تشرح هذه الصفحة الطريق من ملفات على جهازك إلى رابط يعمل على الحاسوب والهاتف، وتبدأ بالخيارات المجانية لأنها تكفي مشروعًا دراسيًا، ثم تبيّن الحالتين اللتين تصبح فيهما الاستضافة المدفوعة منطقية.</p>
+    <p class="legal-meta">آخر تحديث: 11 ديسمبر 2026 · الصفحة موجّهة للطلاب وأولياء الأمور · قراءة في نحو 4 دقائق</p>
+  </div>
 
-  <section class="legal-section" id="before">
+  <aside class="legal-ticker" aria-label="أهم النقاط في هذه الصفحة">
+    <div class="legal-ticker__track">
+      <ul class="legal-ticker__group">
+          <li>الخيارات المجانية تكفي مشروعًا دراسيًا</li>
+          <li>لا يوجد رابط تابع في هذه الصفحة الآن</li>
+          <li>الخطوات خمس، وتختلف في موضع الرفع فقط</li>
+          <li>اختبر الرابط على هاتف حقيقي</li>
+          <li>لا تنشر بيانات شخصية داخل المشروع</li>
+          <li>الدومين الخاص اختياري</li>
+      </ul>
+      <ul class="legal-ticker__group" aria-hidden="true">
+          <li>الخيارات المجانية تكفي مشروعًا دراسيًا</li>
+          <li>لا يوجد رابط تابع في هذه الصفحة الآن</li>
+          <li>الخطوات خمس، وتختلف في موضع الرفع فقط</li>
+          <li>اختبر الرابط على هاتف حقيقي</li>
+          <li>لا تنشر بيانات شخصية داخل المشروع</li>
+          <li>الدومين الخاص اختياري</li>
+      </ul>
+    </div>
+  </aside>
+
+  <details class="legal-toc-mobile">
+    <summary>
+      <span class="legal-toc-mobile__label">الفهرس</span>
+      <span class="legal-toc-mobile__current" data-toc-current>ما يجب أن يكون جاهزًا قبل النشر</span>
+    </summary>
+    <nav aria-label="محتويات الصفحة">
+      <ol>
+        <li><a href="#before">ما يجب أن يكون جاهزًا قبل النشر</a></li>
+        <li><a href="#free">ثلاث خدمات مجانية تمنح مشروعك رابطًا</a></li>
+        <li><a href="#paid">متى تحتاج إلى دومين خاص أو استضافة مدفوعة</a></li>
+        <li><a href="#steps">من مجلد على جهازك إلى رابط يعمل</a></li>
+        <li><a href="#check">الاختبار على الهاتف: ما الذي تتحقق منه</a></li>
+        <li><a href="#notes">ما ينبغي أن تعرفه قبل النشر وبعده</a></li>
+      </ol>
+    </nav>
+  </details>
+
+  <div class="legal-body">
+    <aside class="legal-aside">
+      <nav class="legal-toc" aria-label="محتويات الصفحة">
+        <div class="legal-toc__head">
+          <p class="legal-toc__title">محتويات الصفحة</p>
+          <span class="legal-toc__count" data-toc-count aria-hidden="true">القسم 1 من 6</span>
+        </div>
+        <div class="legal-toc__track" aria-hidden="true"><span></span></div>
+        <ol>
+        <li><a href="#before">ما يجب أن يكون جاهزًا قبل النشر</a></li>
+        <li><a href="#free">ثلاث خدمات مجانية تمنح مشروعك رابطًا</a></li>
+        <li><a href="#paid">متى تحتاج إلى دومين خاص أو استضافة مدفوعة</a></li>
+        <li><a href="#steps">من مجلد على جهازك إلى رابط يعمل</a></li>
+        <li><a href="#check">الاختبار على الهاتف: ما الذي تتحقق منه</a></li>
+        <li><a href="#notes">ما ينبغي أن تعرفه قبل النشر وبعده</a></li>
+        </ol>
+        <p class="legal-toc__status" aria-hidden="true"><span data-toc-current>ما يجب أن يكون جاهزًا قبل النشر</span></p>
+      </nav>
+    </aside>
+    <div class="legal-content">
+<section class="legal-section" id="before">
     <h2>1. ما يجب أن يكون جاهزًا قبل النشر</h2>
     <p>المشروع الذي تبنيه في الدروس موقع ثابت: ملف <bdi dir="ltr">HTML</bdi> واحد، أو مجلد صغير يضم <bdi dir="ltr">HTML</bdi> و<bdi dir="ltr">CSS</bdi> و<bdi dir="ltr">JavaScript</bdi>. هذا النوع لا يحتاج قاعدة بيانات ولا خادمًا خاصًا، ولهذا تكفيه استضافة مجانية بلا أي إعداد معقّد.</p>
     <p>راجع المشروع مرة واحدة قبل الرفع: أن يكون الملف الرئيسي باسم <bdi dir="ltr">index.html</bdi>، وأن تكون مسارات الصور والروابط كلها داخل المجلد نفسه، وألّا يحمل المشروع بيانات شخصية حقيقية من عنوان أو رقم هاتف أو بريد إلكتروني.</p>
   </section>
 
-  <section class="legal-section" id="free">
+<section class="legal-section" id="free">
     <h2>2. ثلاث خدمات مجانية تمنح مشروعك رابطًا</h2>
     <p>الخدمات التالية تنشر موقعًا ثابتًا مجانًا وتُعيد رابطًا يفتحه أي زائر. تتفق في النتيجة وتختلف في الأداة، ولكل واحدة منها الحالة التي تناسبها:</p>
     <ul>
@@ -81,7 +135,7 @@
     <p>الخطة المجانية في هذه الخدمات تكفي مشروعًا دراسيًا واحدًا أو عدة مشاريع صغيرة. اقرأ شروط الخدمة قبل التسجيل، فالحدود قابلة للتغيّر.</p>
   </section>
 
-  <section class="legal-section" id="paid">
+<section class="legal-section" id="paid">
     <h2>3. متى تحتاج إلى دومين خاص أو استضافة مدفوعة</h2>
     <p>الحاجة إلى الدفع تظهر في حالتين محددتين: أن تريد عنوانًا خاصًا بك مثل <bdi dir="ltr">اسمك.com</bdi> بدلًا من رابط الخدمة المجانية، أو أن يحتاج المشروع إلى خادم وقاعدة بيانات لا توفّرها الخطة المجانية. مشروع دراسي عادي لا يقع في أي منهما، والخيارات في القسم السابق تكفيه.</p>
     <!-- affiliate-slot: the owner's hosting affiliate link goes here, together with the disclosure line right next to it, once a program is joined. Do not add a link before that. -->
@@ -89,7 +143,7 @@
     <p class="legal-note">اختيار الاستضافة المدفوعة قرار يعود إليك أو إلى ولي أمرك، وليس شرطًا لاستخدام المنصة أو لإكمال أي درس.</p>
   </section>
 
-  <section class="legal-section" id="steps">
+<section class="legal-section" id="steps">
     <h2>4. من مجلد على جهازك إلى رابط يعمل</h2>
     <p>هذه الخطوات هي الطريق نفسه في الخدمات الثلاث، وتختلف في موضع الرفع وحده:</p>
     <ol>
@@ -101,7 +155,7 @@
     </ol>
   </section>
 
-  <section class="legal-section" id="check">
+<section class="legal-section" id="check">
     <h2>5. الاختبار على الهاتف: ما الذي تتحقق منه</h2>
     <p>أكثر ما يُفتح به رابط مشروعك هاتف، ولذلك يستحق الاختبار عليه وقتًا أطول من الحاسوب:</p>
     <ul>
@@ -112,7 +166,7 @@
     </ul>
   </section>
 
-  <section class="legal-section" id="notes">
+<section class="legal-section" id="notes">
     <h2>6. ما ينبغي أن تعرفه قبل النشر وبعده</h2>
     <p>أربع نقاط تحمي المشروع وصاحبه:</p>
     <ul>
@@ -127,6 +181,13 @@
       <li><a href="contact.html">تواصل معنا</a></li>
     </ul>
   </section>
+    </div>
+  </div>
+
+  <button class="legal-top" type="button" hidden>
+    <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M8 13V3M3.5 7.5 8 3l4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    أعلى الصفحة
+  </button>
 </main>
 
 <footer class="legal-footer">
@@ -138,9 +199,10 @@
     <p>أكاديمية برمجة تفاعلية بالعربي.</p>
     <nav class="legal-footer__links" aria-label="روابط الفوتر">
       <a href="index.html">الرئيسية</a>
-      <a href="resources.html">ارفع مشروعك</a>
       <a href="privacy.html">سياسة الخصوصية</a>
       <a href="terms.html">شروط الاستخدام</a>
+      <a href="resources.html">ارفع مشروعك</a>
+      <a href="articles/index.html">المقالات</a>
       <a href="cookies.html">ملفات تعريف الارتباط</a>
       <a href="contact.html">تواصل معنا</a>
       <a href="learning-studio/verify.html">التحقق من شهادة</a>
