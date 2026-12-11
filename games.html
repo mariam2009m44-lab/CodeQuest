@@ -99,6 +99,7 @@
     .c-build { --card-color: #76e9c0; --card-glow: rgba(118, 233, 192, 0.25); --icon-color1: #11998e; --icon-color2: #38ef7d; }
     .c-bug { --card-color: #ff91a9; --card-glow: rgba(255, 145, 169, 0.25); --icon-color1: #ff512f; --icon-color2: #dd2476; }
     .c-speed { --card-color: #ffd48a; --card-glow: rgba(255, 212, 138, 0.25); --icon-color1: #f7971e; --icon-color2: #ffd200; }
+    .c-piano { --card-color: #8ee6ff; --card-glow: rgba(142, 230, 255, 0.25); --icon-color1: #22d3ee; --icon-color2: #7c3aed; }
     .c-image { --card-color: #b8a2ff; --card-glow: rgba(184, 162, 255, 0.25); --icon-color1: #7457e8; --icon-color2: #bd75ed; }
     @media (max-width: 768px) {
       .top-bar { flex-direction: column; gap: 15px; }
@@ -143,6 +144,7 @@
     .c-build .icon-wrapper { background:linear-gradient(135deg,#087f78,#16a878); }
     .c-bug .icon-wrapper { background:linear-gradient(135deg,#c24162,#7c2d75); }
     .c-speed .icon-wrapper { background:linear-gradient(135deg,#b45309,#eab308); }
+    .c-piano .icon-wrapper { background:linear-gradient(135deg,#0e7490,#6d28d9); }
     .c-image .icon-wrapper { background:linear-gradient(135deg,#5145cd,#a855f7); }
     html[data-theme="light"] body { background:radial-gradient(ellipse at 12% 8%,#e7eafe,transparent 34%),linear-gradient(160deg,#f6f8ff,#edf3fb); }
     html[data-theme="light"] .game-card { background:linear-gradient(155deg,#fff,#f7f9ff);box-shadow:0 12px 30px rgba(31,51,84,.08); }
@@ -249,7 +251,7 @@
   </div>
   <div class="header">
     <span class="eyebrow">العب · فكّر · تعلّم</span><h1>مغامرتك تبدأ بفكرة</h1>
-    <p>سبع ألعاب، وكل تحدٍ خطوة جديدة في رحلتك مع البرمجة.</p>
+    <p>سبع ألعاب وبيانو، وكل تحدٍ خطوة جديدة في رحلتك مع البرمجة.</p>
   </div>
   <section class="games-grid">
     <article class="game-card c-image">
@@ -293,6 +295,12 @@
       <span class="game-tag">وقت وتركيز</span><span class="game-levels">3 مستويات · 30 إلى 50 ثانية</span><h3>تحدي السرعة</h3>
       <p>أسئلة سريعة واختبر سرعة التفكير ودقة الإجابة.</p>
       <span class="btn-play">ابدأ التحدي <i class="ri-arrow-left-line"></i></span>
+    </a>
+    <a href="piano.html" class="game-card c-piano">
+      <div class="icon-wrapper"><img class="game-art" src="assets/games/dimensional/piano.webp" alt="رسم توضيحي لبيانو مضيء في الفضاء" loading="lazy" decoding="async"></div>
+      <span class="game-tag">موسيقى وأزرار</span><span class="game-levels">أغاني ملك عام · أي ملف MIDI</span><h3>بيانو كودي</h3>
+      <p>اختار أغنية، والصفحة تنوّر المفتاح الجاي بالترتيب وتستنى لحد ما تدوس عليه.</p>
+      <span class="btn-play">افتح البيانو <i class="ri-arrow-left-line"></i></span>
     </a>
   </section>
   
