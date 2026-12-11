@@ -717,3 +717,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
 .hub-item .hub-actions{flex-wrap:wrap}
 .hub-item .hub-actions button,.hub-item .hub-actions a{min-height:40px}
 @media(max-width:600px){.hub-session-tools{grid-template-columns:1fr;gap:8px}.hub-session-filter select{min-height:46px}}
+@media(max-width:380px){
+  .academy-header{flex-wrap:wrap!important;justify-content:center!important;padding-block:6px!important}
+  .academy-header nav{width:100%!important;flex-wrap:wrap!important;justify-content:center!important}
+}

@@ -71,6 +71,9 @@ test('chat-app layout: desktop two panes, mobile one pane at a time; trainer sta
   await m.p.screenshot({path:require('os').tmpdir()+'/hub-mobile-list.png'});
   await m.p.click('#groupList .wa-row >> nth=0');await m.p.waitForTimeout(500);assert.equal(await m.p.isVisible('#groupList'),false);assert.equal(await m.p.isVisible('#chat'),true);
   assert.equal(await m.p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),true);
+  await m.p.setViewportSize({width:320,height:720});await m.p.waitForTimeout(400);
+  assert.equal(await m.p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),true,'320px: the hub header must not overflow');
+  assert.equal(await m.p.evaluate(()=>[...document.querySelectorAll('.academy-header nav a')].every(a=>{const r=a.getBoundingClientRect();return r.left>=-1&&r.right<=innerWidth+1})),true,'320px: every header link stays inside the screen');
   await m.p.screenshot({path:require('os').tmpdir()+'/hub-mobile-chat.png'});
   await m.p.click('#chatClose');await m.p.waitForTimeout(300);assert.equal(await m.p.isVisible('#groupList'),true);
  }finally{await m.b.close()}});
