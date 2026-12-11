@@ -855,7 +855,7 @@
   <div class="toast-region" id="toastRegion" aria-live="polite" aria-atomic="true"></div>
 
   <script type="module">
-    import { requireUser } from "./js/auth.js";
+    import * as authApi from "./js/auth.js";
     import { db } from "./js/firebase-config.js";
     import {
       collection,
@@ -1311,12 +1311,33 @@
     searchInput.addEventListener("input", renderProjects);
     languageFilter.addEventListener("change", renderProjects);
 
+    function renderGuestState() {
+      renderState(
+        "ri-lock-line",
+        "سجّل الدخول عشان تشوف مشروعاتك",
+        "مشروعاتك مربوطة بحسابك. سجّل الدخول الأول وارجع تكمّل من حيث ما وقفت.",
+        "تسجيل الدخول",
+        () => { window.location.href = "login.html?next=projects.html"; }
+      );
+    }
+
+    // Kept local and feature-checked so the page still loads where only requireUser exists.
+    function signedInUser() {
+      try {
+        return typeof authApi.getCurrentUser === "function" ? authApi.getCurrentUser() : null;
+      } catch {
+        return null;
+      }
+    }
+
     async function initializePage() {
       try {
-        currentUser = await requireUser();
-        if (!currentUser) return;
+        currentUser = await authApi.requireUser();
+        if (!currentUser) return renderGuestState();
         await loadProjects();
       } catch (error) {
+        // A visitor without an account is not a page failure: show the sign-in state.
+        if (!signedInUser()) return renderGuestState();
         console.error("Failed to initialize projects page:", error);
         renderState(
           "ri-error-warning-line",
