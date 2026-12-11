@@ -1336,7 +1336,7 @@ export default {
       }
 
       if (!env.GEMINI_API_KEY) {
-        return jsonResponse({ success: false, message: "مساعد كودي غير مُعدّ بعد. أضف مفتاح Gemini في أسرار Cloudflare." }, 503, origin);
+        return jsonResponse({ success: false, message: "كودي مش متاح حاليًا. جرّب تاني بعد شوية." }, 503, origin);
       }
 
       let body;
@@ -1377,7 +1377,7 @@ export default {
           return jsonResponse({ success: false, message: "تعذر التحقق من حد استخدام كودي. حاول لاحقًا." }, 503, origin);
         }
       } else {
-        return jsonResponse({ success: false, message: "حماية استخدام كودي غير مفعّلة حاليًا." }, 503, origin);
+        return jsonResponse({ success: false, message: "كودي مش متاح حاليًا. جرّب تاني بعد شوية." }, 503, origin);
       }
 
       try {
@@ -1464,7 +1464,7 @@ export default {
 
         const model = (env.GEMINI_MODEL || "gemini-3.8-flash").trim();
         if (!/^[a-zA-Z0-9._-]{1,100}$/.test(model)) {
-          return jsonResponse({ success: false, message: "إعداد نموذج Gemini غير صالح." }, 503, origin);
+          return jsonResponse({ success: false, message: "كودي مش متاح حاليًا. جرّب تاني بعد شوية." }, 503, origin);
         }
 
         const generationRequest = {
@@ -1616,8 +1616,8 @@ export default {
             success: false,
             errorCode: "GEMINI_UPSTREAM_UNAVAILABLE",
             message: lastProviderError?.status === 429
-              ? "وصل نموذج كودي الأساسي والاحتياطي إلى حد الاستخدام الحالي. جرّب مرة أخرى بعد تجدد الحصة."
-              : "خدمة Gemini غير متاحة حاليًا. حاول مرة أخرى بعد قليل."
+              ? "كودي وصل لحد الاستخدام دلوقتي. جرّب تاني بعد شوية."
+              : "كودي مش متاح حاليًا. جرّب تاني بعد شوية."
           }, lastProviderError?.status === 429 ? 429 : 503, origin);
         }
 
@@ -1633,15 +1633,15 @@ export default {
             success: false,
             errorCode: isQuotaExhausted ? "GEMINI_QUOTA_EXHAUSTED" : "GEMINI_RATE_LIMITED",
             message: isQuotaExhausted
-              ? "استهلك نموذج كودي المتاح حاليًا من Gemini. جرّب بعد تجدد الحصة."
-              : "طلبات Gemini كثيرة حاليًا. انتظر قليلًا ثم أعد المحاولة."
+              ? "كودي وصل لحد الاستخدام دلوقتي. جرّب تاني بعد شوية."
+              : "الطلبات كتير على كودي دلوقتي. جرّب تاني بعد شوية."
           }, 429, origin);
         }
 
         if (upstream.status === 401 || upstream.status === 403) {
           await refundCodyQuestionQuota(env, authenticatedUser.uid);
           console.error("Gemini authentication/permission error:", upstream.status);
-          return jsonResponse({ success: false, message: "تعذر التحقق من إعداد Gemini. راجع المفتاح وصلاحية النموذج في Cloudflare." }, 503, origin);
+          return jsonResponse({ success: false, message: "كودي مش متاح حاليًا. جرّب تاني بعد شوية." }, 503, origin);
         }
 
         if (!upstream.ok) {
@@ -1691,7 +1691,7 @@ export default {
           return jsonResponse({
             success: false,
             errorCode: "CODY_PROVIDER_TIMEOUT",
-            message: "اتأخر رد خدمة الذكاء الاصطناعي. جرّب مرة أخرى بعد قليل."
+            message: "اتأخر رد كودي. جرّب تاني بعد شوية."
           }, 504, origin);
         }
 
@@ -1699,14 +1699,14 @@ export default {
           return jsonResponse({
             success: false,
             errorCode: "CODY_PROVIDER_CONNECTION",
-            message: "تعذر اتصال خادم كودي بخدمة الذكاء الاصطناعي. تحقق من إعدادات الاتصال وحاول لاحقًا."
+            message: "تعذّر على كودي الرد دلوقتي. جرّب تاني بعد شوية."
           }, 502, origin);
         }
 
         return jsonResponse({
           success: false,
           errorCode: "CODY_INTERNAL_ERROR",
-          message: "حصل خطأ داخلي أثناء تجهيز إجابة كودي. تم تسجيل تفاصيل تقنية للمراجعة."
+          message: "تعذّر على كودي تجهيز إجابة دلوقتي. جرّب تاني بعد شوية."
         }, 503, origin);
       }
     }
