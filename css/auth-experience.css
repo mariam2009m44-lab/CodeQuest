@@ -214,3 +214,29 @@ html[data-theme="light"] .auth-page {
 .auth-theme-toggle:active { transform: scale(.94); }
 html[data-theme="dark"] .auth-theme-toggle { color: #f7d77a; background: rgba(255,255,255,.07); }
 html[data-theme="light"] .auth-theme-toggle { color: #6554d9; }
+
+/* Guardian consent on signup: one clear statement, ticked before the account is created. */
+.auth-card .guardian-consent {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: rgba(109, 74, 255, .07);
+  color: var(--text);
+  font-size: 13px;
+  line-height: 1.85;
+  cursor: pointer;
+}
+.auth-card .guardian-consent input {
+  flex: 0 0 auto;
+  width: 18px;
+  height: 18px;
+  margin-top: 4px;
+  accent-color: var(--primary);
+}
+.auth-card .guardian-consent input[aria-invalid="true"] {
+  outline: 2px solid #ef4444;
+  outline-offset: 2px;
+}

@@ -60,7 +60,7 @@
 .wa-chat .hub-msg.mine{background:#4b36b5;border-top-right-radius:4px}.wa-chat .hub-msg.other{background:#1a2260;border-top-left-radius:4px}
 .wa-text a{color:#9fd0ff;font-weight:800}
 .wa-compose{display:flex;gap:8px;align-items:center;margin:0 12px;padding:6px 8px;border:1px solid #363e80;border-radius:999px;background:#0c1233}
-.wa-compose #chatInput{flex:1;min-height:42px;border:0;background:transparent;color:#fff;padding:0 10px;outline:none;font:500 14px Cairo,sans-serif}
+.wa-compose #chatInput{flex:1;min-height:42px;border:0;background:transparent;color:#fff;padding:0 10px;outline:none;font: 400 14px Cairo,sans-serif}
 .wa-send{flex:none;width:44px;height:44px;border:0;border-radius:50%;background:linear-gradient(135deg,#6d4aff,#3b82f6);color:#fff;font-size:17px;cursor:pointer;transform:scaleX(-1)}.wa-send:disabled{opacity:.5}
 .wa-ann{display:flex;align-items:center;gap:5px;padding:0 8px;color:#c4b8ff;font-size:12px;white-space:nowrap}
 .wa-chat .hub-feedback{margin:6px 16px 0}.wa-chat .hub-manage{margin:10px 16px 0;padding:12px;border:1px solid #2e3570;border-radius:14px;background:#0e1438}
@@ -315,7 +315,7 @@ html[data-theme] .hub-new{background:#5b55cf!important;color:#fff!important}
 .hub-sec-head{margin:6px 0 14px}.hub-sec-head h2{font-size:21px;font-weight:900;color:#252b3a}
 .hub-sec-head p{font-size:13px;line-height:1.8;color:#7b8493}
 .hub-search{display:grid;gap:7px;max-width:520px;margin:14px 0 16px;color:#596273;font-size:12px;font-weight:800}
-.hub-search input{width:100%;min-height:46px;padding:0 15px;border:1px solid #dfe4ed;border-radius:13px;background:#fff;color:#293244;font:500 13px Cairo,sans-serif;outline:none;transition:border-color .15s,box-shadow .15s}
+.hub-search input{width:100%;min-height:46px;padding:0 15px;border:1px solid #dfe4ed;border-radius:13px;background:#fff;color:#293244;font: 400 13px Cairo,sans-serif;outline:none;transition:border-color .15s,box-shadow .15s}
 .hub-search input:focus{border-color:#8d84e4;box-shadow:0 0 0 4px rgba(102,91,208,.10)}
 .hub-cards{grid-template-columns:repeat(auto-fill,minmax(min(100%,235px),1fr));gap:14px;margin:14px 0 22px}
 .hub-card2{align-items:flex-start;text-align:right;gap:9px;min-height:190px;padding:18px;border-color:#e7eaf1;border-radius:18px;box-shadow:0 3px 12px rgba(30,41,59,.025);transition:transform .18s,border-color .18s,box-shadow .18s}

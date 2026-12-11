@@ -193,7 +193,7 @@
 .cq-path-node.is-current .cq-path-node-icon{border-color:#36bfe5;color:#061c2a;background:#36bfe5;box-shadow:0 0 18px #36bfe566}
 .cq-path-node-copy{min-width:0;flex:1}
 .cq-path-node-copy strong{display:block;overflow-wrap:anywhere;font-size:.74rem}
-.cq-path-node-copy small{display:block;margin-top:2px;color:#91a4c3;font-size:.63rem;font-weight:600}
+.cq-path-node-copy small{display:block;margin-top:2px;color:#91a4c3;font-size:.63rem;font-weight: 700}
 .cq-path-cody{position:absolute;inset-inline-end:-3px;top:50%;width:50px;height:54px;transform:translateY(-50%);pointer-events:none}
 .cq-path-cody .cody-character{transform:scale(.39);transform-origin:top right;animation:cqCodyBob 2.4s ease-in-out infinite}
 .cq-path-node.is-current{padding-inline-end:47px}
@@ -256,7 +256,7 @@ body[data-course="java"] .lesson-item.locked{opacity:.8;color:#8fa3c4}
 .cody-tutor-meta strong{font-weight:900}
 .cody-tutor-step-count{color:#9eb1d0;font-size:.7rem}
 .cody-tutor-message{min-height:74px;padding:15px 17px;border:1px solid rgba(255,255,255,.09);border-radius:17px 17px 5px 17px;background:rgba(255,255,255,.055);color:#edf4ff;font-size:clamp(.91rem,1.7vw,1rem);line-height:2;white-space:pre-wrap}
-.cody-tutor-code{max-width:100%;margin:11px 0 0;padding:13px;overflow:auto;border:1px solid rgba(54,191,229,.2);border-radius:13px;background:#060d1b;color:#bcefff;text-align:left;white-space:pre;font:500 .84rem/1.8 "Fira Code",Consolas,monospace}
+.cody-tutor-code{max-width:100%;margin:11px 0 0;padding:13px;overflow:auto;border:1px solid rgba(54,191,229,.2);border-radius:13px;background:#060d1b;color:#bcefff;text-align:left;white-space:pre;font: 400 .84rem/1.8 "Fira Code",Consolas,monospace}
 .cody-tutor-actions{display:flex;justify-content:space-between;gap:10px;margin-top:13px}
 .cody-tutor-actions button{min-height:43px;padding:9px 17px;border:1px solid rgba(255,255,255,.13);border-radius:12px;background:rgba(255,255,255,.06);color:#dce9ff;font:800 .83rem Cairo,sans-serif;cursor:pointer}
 .cody-tutor-actions .cody-tutor-next{flex:1;border-color:transparent;background:linear-gradient(100deg,#36bfe5,#43c99a);color:#071522}

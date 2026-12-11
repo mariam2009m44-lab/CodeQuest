@@ -179,6 +179,15 @@ if (!form) {
       }
       return false;
     }
+    // Under-18 accounts need a guardian's consent: the box must be ticked before the account is created.
+    const consent = isSignup ? form.querySelector('input[name="guardianConsent"]') : null;
+    if (consent && !consent.checked) {
+      consent.setAttribute("aria-invalid", "true");
+      displayMessage("لازم تأكيد إقرار ولي الأمر قبل إنشاء الحساب.", true);
+      try { consent.focus(); } catch { /* focus is best effort */ }
+      return false;
+    }
+    if (consent) consent.removeAttribute("aria-invalid");
     return true;
   };
 

@@ -29,7 +29,7 @@
 .cq-live-academy__code{padding:14px 10px;border-radius:10px;background:#080e1b;color:#dbeafe;font:11px/2 Arial,sans-serif;direction:ltr;text-align:left;white-space:nowrap}
 .cq-live-academy__code span{display:inline-block;width:22px;color:#64748b}
 .cq-live-academy__code em{color:#c4b5fd;font-style:normal}
-.cq-live-academy__code b{color:#86efac;font-weight:500}
+.cq-live-academy__code b{color:#86efac;font-weight: 400}
 .cq-live-academy__code i{color:#67e8f9;font-style:normal}
 .cq-live-academy__side{display:flex;align-items:center;flex-direction:column;justify-content:center;padding:12px 8px;border:1px solid rgba(148,163,184,.13);border-radius:15px;background:linear-gradient(160deg,rgba(99,102,241,.16),rgba(20,184,166,.08));text-align:center}
 .cq-live-academy__cody{display:grid;place-items:center;width:55px;height:55px;border:1px solid rgba(196,181,253,.3);border-radius:18px;background:rgba(167,139,250,.13);font-size:29px}

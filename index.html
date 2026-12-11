@@ -23,7 +23,9 @@
   <meta name="description" content="أكاديمية برمجة تفاعلية بالعربية: مسارات في Python وJavaScript وC++ وJava، دروس خطوة بخطوة، مشاريع تطبيقية، واختبارات تقيس تقدّمك من أول درس.">
   <title>CodeQuest — أكاديمية البرمجة التفاعلية</title>
 
-  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;800;900&display=swap" rel="stylesheet">
 
   <link rel="stylesheet" href="css/theme.css">
 
@@ -132,7 +134,11 @@
           <span style="color:#a8f4ce">)</span>
         </div>
 
-        <img class="cody-hero-image" src="file_00000000c10482108a7b0bb3f19140b6.png" alt="كودي، رفيقك الذكي لتعلّم البرمجة" width="1536" height="1024" fetchpriority="high">
+        <picture>
+          <source type="image/avif" sizes="(max-width: 640px) 92vw, 490px" srcset="assets/brand/cody-hero-768.avif 768w, assets/brand/cody-hero-1024.avif 1024w, assets/brand/cody-hero-1536.avif 1536w">
+          <source type="image/webp" sizes="(max-width: 640px) 92vw, 490px" srcset="assets/brand/cody-hero-768.webp 768w, assets/brand/cody-hero-1024.webp 1024w, assets/brand/cody-hero-1536.webp 1536w">
+          <img class="cody-hero-image" src="file_00000000c10482108a7b0bb3f19140b6.png" alt="كودي، رفيقك الذكي لتعلّم البرمجة" width="1536" height="1024" fetchpriority="high" decoding="async">
+        </picture>
         <div class="floating-game">🎮</div>
       </div>
     </section>
@@ -221,7 +227,11 @@
         </div>
         <div class="cq-cody-intro__visual" aria-label="تصميم توضيحي لشخصية Cody">
           <span class="cq-cody-intro__tag cq-cody-intro__tag--one">ASK · LEARN · BUILD</span>
-          <img class="cq-cody-intro__mascot" src="file_00000000c10482108a7b0bb3f19140b6.png" alt="" loading="lazy" width="1536" height="1024">
+          <picture>
+            <source type="image/avif" sizes="(max-width: 640px) 240px, 245px" srcset="assets/brand/cody-hero-384.avif 384w, assets/brand/cody-hero-768.avif 768w">
+            <source type="image/webp" sizes="(max-width: 640px) 240px, 245px" srcset="assets/brand/cody-hero-384.webp 384w, assets/brand/cody-hero-768.webp 768w">
+            <img class="cq-cody-intro__mascot" src="file_00000000c10482108a7b0bb3f19140b6.png" alt="" loading="lazy" width="1536" height="1024" decoding="async">
+          </picture>
           <strong>Cody AI</strong>
           <small>مساعدك في رحلة التعلّم</small>
           <span class="cq-cody-intro__tag cq-cody-intro__tag--two">LEARNING COMPANION</span>

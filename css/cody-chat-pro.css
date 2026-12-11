@@ -51,7 +51,7 @@
 .cody-chat-form{flex:0 0 auto;display:flex;align-items:flex-end;gap:8px;margin:0;padding:10px 11px;background:var(--surface-raised,#10182b);border-top:1px solid var(--border)}
 .cody-composer-field{flex:1;min-width:0;padding:7px 10px 5px;border:1px solid color-mix(in srgb,var(--cody-accent) 30%,var(--border));border-radius:14px;background:var(--surface-glass)}
 .cody-composer-field:focus-within{border-color:var(--cody-accent);box-shadow:0 0 0 3px rgba(139,120,255,.1)}
-.cody-chat-form textarea{display:block;width:100%;min-height:30px;max-height:110px;resize:none;overflow-y:auto;box-sizing:border-box;border:0!important;outline:0!important;box-shadow:none!important;padding:2px 0;color:var(--text);background:transparent!important;font:500 16px/1.65 "Cairo",system-ui,sans-serif}
+.cody-chat-form textarea{display:block;width:100%;min-height:30px;max-height:110px;resize:none;overflow-y:auto;box-sizing:border-box;border:0!important;outline:0!important;box-shadow:none!important;padding:2px 0;color:var(--text);background:transparent!important;font: 400 16px/1.65 "Cairo",system-ui,sans-serif}
 .cody-chat-form textarea::placeholder{color:var(--muted);opacity:.9}
 .cody-composer-hint{display:block;padding-top:2px;color:var(--muted);font-size:.59rem;opacity:.75}
 .cody-chat-form button{display:grid;place-items:center;flex:0 0 44px;width:44px;height:44px;border:0;border-radius:13px;color:#07131e;background:linear-gradient(135deg,#78e5ee,#9b8bff);font-size:1.1rem;cursor:pointer}
@@ -281,7 +281,7 @@ html[data-theme="light"] .cody-chat-suggestion{background:#fff;border-color:#e2e
 .cody-chat-image-preview{display:flex;align-items:center;gap:10px;padding:0 13px;background:var(--surface-raised,#10182b)}
 .cody-chat-image-preview:empty{display:none}
 .cody-chat-image-preview img{width:62px;height:62px;object-fit:cover;border-radius:10px;border:1px solid var(--border);margin:8px 0}
-.cody-chat-image-preview button{border:0;background:transparent;color:var(--muted);font:600 .7rem "Cairo",sans-serif;cursor:pointer}
+.cody-chat-image-preview button{border:0;background:transparent;color:var(--muted);font: 700 .7rem "Cairo",sans-serif;cursor:pointer}
 .cody-message-image{display:block;max-width:min(100%,300px);max-height:260px;object-fit:contain;margin-top:9px;border:1px solid var(--border);border-radius:12px;background:#fff}
 html[data-theme="light"] .cody-chat-image-preview{background:#f8faff}
 @media(max-width:600px){
