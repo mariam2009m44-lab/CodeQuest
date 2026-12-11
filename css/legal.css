@@ -227,10 +227,12 @@ html[dir="ltr"] .legal-progress__bar { transform-origin: left center; }
   border-radius: 14px;
   background: var(--surface, rgba(255, 255, 255, 0.03));
 }
-.legal-toc__title {
+.legal-toc__title,
+.legal-toc h2 {
   margin: 0 0 10px;
-  font-size: 13px;
+  font-size: 13.5px;
   font-weight: 900;
+  line-height: 1.5;
 }
 .legal-toc ol {
   margin: 0;
@@ -247,7 +249,8 @@ html[dir="ltr"] .legal-progress__bar { transform-origin: left center; }
 .legal-toc a:hover,
 .legal-toc a:focus-visible { color: var(--text, #f4f6ff); }
 
-@media (min-width: 720px) and (max-width: 999px) {
+/* البطاقة المستقلة (مثل resources.html): عمودان على الشاشات المتوسطة والكبيرة */
+@media (min-width: 720px) {
   .legal-toc ol {
     display: grid;
     grid-template-columns: 1fr 1fr;
