@@ -24,6 +24,7 @@
 <link rel="stylesheet" href="css/theme.css">
 <link rel="stylesheet" href="css/legal.css">
 <script src="js/wa-fix.js" defer></script>
+<script src="js/legal.js" defer></script>
 </head>
 <body class="legal-page">
 <a class="cq-skip-link" href="#main-content">تخطّي إلى المحتوى الرئيسي</a>
@@ -45,58 +46,116 @@
 </header>
 
 <main class="legal-main" id="main-content">
-  <span class="legal-eyebrow">CODEQUEST · PRIVACY</span>
-  <h1>سياسة الخصوصية</h1>
-  <p class="legal-lead">نشرح في هذه الصفحة، بالعربية الواضحة، ما تجمعه منصة CodeQuest من بيانات، ولماذا، وأين تُحفظ، وما يمكنك فعله بشأنها. المنصة أكاديمية مجانية لتعلّم البرمجة بالعربية، ولا تحتوي على إعلانات، ولا نبيع أي بيانات.</p>
-  <p class="legal-meta">آخر تحديث: 11 ديسمبر 2026 · تنطبق هذه الصفحة على منصة CodeQuest على <bdi dir="ltr">codequest-mu-six.vercel.app</bdi> وصفحاتها.</p>
+  <div class="legal-progress" aria-hidden="true"><span class="legal-progress__bar"></span></div>
 
-  <nav class="legal-toc" aria-label="محتويات الصفحة">
-    <h2>محتويات الصفحة</h2>
-    <ol>
-      <li><a href="#what">ما البيانات التي نجمعها</a></li>
-      <li><a href="#why">لماذا نجمعها</a></li>
-      <li><a href="#where">أين تُحفظ ومن يراها</a></li>
-      <li><a href="#device">البيانات المحفوظة على جهازك</a></li>
-      <li><a href="#kids">الأطفال وأولياء الأمور</a></li>
-      <li><a href="#retention">مدة الاحتفاظ بالبيانات</a></li>
-      <li><a href="#rights">حقوقك</a></li>
-      <li><a href="#security">الأمان</a></li>
-      <li><a href="#changes">تحديثات السياسة</a></li>
-      <li><a href="#contact">التواصل معنا</a></li>
-    </ol>
-  </nav>
+  <div class="legal-hero">
+    <span class="legal-eyebrow">CODEQUEST · PRIVACY</span>
+    <h1>سياسة الخصوصية</h1>
+    <aside class="legal-summary" aria-label="خلاصة الصفحة">
+      <p class="legal-summary__label">باختصار</p>
+      <p class="legal-summary__text">نحفظ بيانات حسابك وتقدّمك فقط لكي تعمل المنصة وتصدر شهادتك، ولا نبيع أي بيانات ولا نعرض إعلانات ولا نطلب بيانات دفع. ويمكنك أن تسأل عن بياناتك أو تطلب حذفها في أي وقت.</p>
+    </aside>
+    <p class="legal-lead">نشرح في هذه الصفحة، بالعربية الواضحة، ما تجمعه منصة CodeQuest من بيانات، ولماذا، وأين تُحفظ، وما يمكنك فعله بشأنها. المنصة أكاديمية مجانية لتعلّم البرمجة بالعربية، ولا تحتوي على إعلانات، ولا نبيع أي بيانات.</p>
+    <p class="legal-meta">آخر تحديث: 11 ديسمبر 2026 · تنطبق هذه الصفحة على منصة CodeQuest على <bdi dir="ltr">codequest-mu-six.vercel.app</bdi> وصفحاتها · قراءة في نحو 5 دقائق</p>
+  </div>
 
-  <section class="legal-section" id="what">
+  <aside class="legal-ticker" aria-label="أهم النقاط في هذه الصفحة">
+    <div class="legal-ticker__track">
+      <ul class="legal-ticker__group">
+          <li>لا نبيع بياناتك ولا نؤجّرها</li>
+          <li>لا توجد إعلانات على المنصة</li>
+          <li>لا نطلب بيانات دفع</li>
+          <li>يمكنك حذف حسابك في أي وقت</li>
+          <li>كلمة المرور لا يراها أحد</li>
+          <li>بياناتك في Firebase وCloudflare فقط</li>
+      </ul>
+      <ul class="legal-ticker__group" aria-hidden="true">
+          <li>لا نبيع بياناتك ولا نؤجّرها</li>
+          <li>لا توجد إعلانات على المنصة</li>
+          <li>لا نطلب بيانات دفع</li>
+          <li>يمكنك حذف حسابك في أي وقت</li>
+          <li>كلمة المرور لا يراها أحد</li>
+          <li>بياناتك في Firebase وCloudflare فقط</li>
+      </ul>
+    </div>
+  </aside>
+
+  <details class="legal-toc-mobile">
+    <summary>
+      <span class="legal-toc-mobile__label">الفهرس</span>
+      <span class="legal-toc-mobile__current" data-toc-current>ما البيانات التي نجمعها</span>
+    </summary>
+    <nav aria-label="محتويات الصفحة">
+      <ol>
+        <li><a href="#what">ما البيانات التي نجمعها</a></li>
+        <li><a href="#why">لماذا نجمعها</a></li>
+        <li><a href="#where">أين تُحفظ ومن يراها</a></li>
+        <li><a href="#device">البيانات المحفوظة على جهازك</a></li>
+        <li><a href="#kids">الأطفال وأولياء الأمور</a></li>
+        <li><a href="#retention">مدة الاحتفاظ بالبيانات</a></li>
+        <li><a href="#rights">حقوقك</a></li>
+        <li><a href="#security">الأمان</a></li>
+        <li><a href="#changes">تحديثات السياسة</a></li>
+        <li><a href="#contact">التواصل معنا</a></li>
+      </ol>
+    </nav>
+  </details>
+
+  <div class="legal-body">
+    <aside class="legal-aside">
+      <nav class="legal-toc" aria-label="محتويات الصفحة">
+        <div class="legal-toc__head">
+          <p class="legal-toc__title">محتويات الصفحة</p>
+          <span class="legal-toc__count" data-toc-count aria-hidden="true">القسم 1 من 10</span>
+        </div>
+        <div class="legal-toc__track" aria-hidden="true"><span></span></div>
+        <ol>
+        <li><a href="#what">ما البيانات التي نجمعها</a></li>
+        <li><a href="#why">لماذا نجمعها</a></li>
+        <li><a href="#where">أين تُحفظ ومن يراها</a></li>
+        <li><a href="#device">البيانات المحفوظة على جهازك</a></li>
+        <li><a href="#kids">الأطفال وأولياء الأمور</a></li>
+        <li><a href="#retention">مدة الاحتفاظ بالبيانات</a></li>
+        <li><a href="#rights">حقوقك</a></li>
+        <li><a href="#security">الأمان</a></li>
+        <li><a href="#changes">تحديثات السياسة</a></li>
+        <li><a href="#contact">التواصل معنا</a></li>
+        </ol>
+        <p class="legal-toc__status" aria-hidden="true"><span data-toc-current>ما البيانات التي نجمعها</span></p>
+      </nav>
+    </aside>
+    <div class="legal-content">
+<section class="legal-section" id="what">
     <h2>1. ما البيانات التي نجمعها</h2>
     <p>نجمع ما تحتاجه المنصة لتعمل معك: حسابك، وتقدّمك في الدروس، وبيانات الأكاديمية، والشهادة. لا نجمع شيئًا زائدًا عن ذلك، ولا توجد لدينا بيانات دفع لأن المنصة مجانية بالكامل.</p>
-    <table class="legal-table">
-      <thead>
-        <tr><th>النوع</th><th>ما هو</th></tr>
+    <table class="legal-table" role="table">
+      <thead role="rowgroup">
+        <tr role="row"><th role="columnheader">النوع</th><th role="columnheader">ما هو</th></tr>
       </thead>
-      <tbody>
-        <tr>
-          <th>بيانات الحساب</th>
-          <td>البريد الإلكتروني، وكلمة المرور، والاسم الظاهر على حسابك. تُحفظ كلمة المرور لدى خدمة تسجيل الدخول (Firebase)، ولا نطّلع عليها.</td>
+      <tbody role="rowgroup">
+        <tr role="row">
+          <th role="rowheader">بيانات الحساب</th>
+          <td data-label="ما هو" role="cell">البريد الإلكتروني، وكلمة المرور، والاسم الظاهر على حسابك. تُحفظ كلمة المرور لدى خدمة تسجيل الدخول (Firebase)، ولا نطّلع عليها.</td>
         </tr>
-        <tr>
-          <th>بيانات التعلّم</th>
-          <td>الدروس التي أكملتها، وإجابات الاختبارات ونتائجها، والكود الذي تحفظه في المشاريع، والنقاط والنجوم، والشهادات الصادرة باسمك.</td>
+        <tr role="row">
+          <th role="rowheader">بيانات التعلّم</th>
+          <td data-label="ما هو" role="cell">الدروس التي أكملتها، وإجابات الاختبارات ونتائجها، والكود الذي تحفظه في المشاريع، والنقاط والنجوم، والشهادات الصادرة باسمك.</td>
         </tr>
-        <tr>
-          <th>بيانات الأكاديمية</th>
-          <td>إذا قدّمت طلب انضمام كطالب أو كمدرّب: الاسم، والفئة العمرية، والصف الدراسي، ومستواك في البرمجة، وأهدافك، والروابط التي تكتبها، ونبذة عنك. وإذا انضممت إلى مجموعة، فالرسائل التي تكتبها فيها.</td>
+        <tr role="row">
+          <th role="rowheader">بيانات الأكاديمية</th>
+          <td data-label="ما هو" role="cell">إذا قدّمت طلب انضمام كطالب أو كمدرّب: الاسم، والفئة العمرية، والصف الدراسي، ومستواك في البرمجة، وأهدافك، والروابط التي تكتبها، ونبذة عنك. وإذا انضممت إلى مجموعة، فالرسائل التي تكتبها فيها.</td>
         </tr>
-        <tr>
-          <th>مساحة ولي الأمر</th>
-          <td>رمز الربط الذي ينشئه الطالب، والإحصاءات القصيرة التي تظهر لولي الأمر (عدد الاختبارات الناجحة). لا يرى ولي الأمر البريد الإلكتروني ولا بيانات الدخول.</td>
+        <tr role="row">
+          <th role="rowheader">مساحة ولي الأمر</th>
+          <td data-label="ما هو" role="cell">رمز الربط الذي ينشئه الطالب، والإحصاءات القصيرة التي تظهر لولي الأمر (عدد الاختبارات الناجحة). لا يرى ولي الأمر البريد الإلكتروني ولا بيانات الدخول.</td>
         </tr>
-        <tr>
-          <th>رسائل كودي</th>
-          <td>الرسائل التي تكتبها لكودي عند استخدامك المساعد، لكي يتمكن من الرد عليك.</td>
+        <tr role="row">
+          <th role="rowheader">رسائل كودي</th>
+          <td data-label="ما هو" role="cell">الرسائل التي تكتبها لكودي عند استخدامك المساعد، لكي يتمكن من الرد عليك.</td>
         </tr>
-        <tr>
-          <th>عدّادات استخدام</th>
-          <td>أرقام مجمّعة مثل عدد الزيارات وعدد مرات فتح لعبة أو صفحة، دون ربطها باسمك أو بريدك.</td>
+        <tr role="row">
+          <th role="rowheader">عدّادات استخدام</th>
+          <td data-label="ما هو" role="cell">أرقام مجمّعة مثل عدد الزيارات وعدد مرات فتح لعبة أو صفحة، دون ربطها باسمك أو بريدك.</td>
         </tr>
       </tbody>
     </table>
@@ -192,6 +251,13 @@
       <li><a href="contact.html">تواصل معنا</a></li>
     </ul>
   </section>
+    </div>
+  </div>
+
+  <button class="legal-top" type="button" hidden>
+    <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M8 13V3M3.5 7.5 8 3l4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    أعلى الصفحة
+  </button>
 </main>
 
 <footer class="legal-footer">

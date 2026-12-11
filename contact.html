@@ -24,6 +24,7 @@
 <link rel="stylesheet" href="css/theme.css">
 <link rel="stylesheet" href="css/legal.css">
 <script src="js/wa-fix.js" defer></script>
+<script src="js/legal.js" defer></script>
 </head>
 <body class="legal-page">
 <a class="cq-skip-link" href="#main-content">تخطّي إلى المحتوى الرئيسي</a>
@@ -45,11 +46,72 @@
 </header>
 
 <main class="legal-main" id="main-content">
-  <span class="legal-eyebrow">CODEQUEST · CONTACT</span>
-  <h1>تواصل معنا</h1>
-  <p class="legal-lead">إذا كان لديك سؤال عن حسابك أو تقدّمك، أو واجهت مشكلة في درس أو في الموقع، أو لديك طلب متعلق ببياناتك، فأرسله إلينا وسنرد عليك.</p>
+  <div class="legal-progress" aria-hidden="true"><span class="legal-progress__bar"></span></div>
 
-  <section class="legal-section" id="email">
+  <div class="legal-hero">
+    <span class="legal-eyebrow">CODEQUEST · CONTACT</span>
+    <h1>تواصل معنا</h1>
+    <aside class="legal-summary" aria-label="خلاصة الصفحة">
+      <p class="legal-summary__label">باختصار</p>
+      <p class="legal-summary__text">للمنصة بريد تواصل واحد فقط، ونرد عادة خلال ثلاثة أيام عمل. اذكر البريد المسجل في حسابك ووصف المشكلة، ورقم الشهادة إن كانت المشكلة في شهادة.</p>
+    </aside>
+    <p class="legal-lead">إذا كان لديك سؤال عن حسابك أو تقدّمك، أو واجهت مشكلة في درس أو في الموقع، أو لديك طلب متعلق ببياناتك، فأرسله إلينا وسنرد عليك.</p>
+    
+  </div>
+
+  <aside class="legal-ticker" aria-label="أهم النقاط في هذه الصفحة">
+    <div class="legal-ticker__track">
+      <ul class="legal-ticker__group">
+          <li>بريد رسمي واحد للتواصل</li>
+          <li>نرد عادة خلال 3 أيام عمل</li>
+          <li>اذكر بريد حسابك في الرسالة</li>
+          <li>رقم الشهادة يسرّع المساعدة</li>
+          <li>طلبات الحذف تُراجع قبل التنفيذ</li>
+      </ul>
+      <ul class="legal-ticker__group" aria-hidden="true">
+          <li>بريد رسمي واحد للتواصل</li>
+          <li>نرد عادة خلال 3 أيام عمل</li>
+          <li>اذكر بريد حسابك في الرسالة</li>
+          <li>رقم الشهادة يسرّع المساعدة</li>
+          <li>طلبات الحذف تُراجع قبل التنفيذ</li>
+      </ul>
+    </div>
+  </aside>
+
+  <details class="legal-toc-mobile">
+    <summary>
+      <span class="legal-toc-mobile__label">الفهرس</span>
+      <span class="legal-toc-mobile__current" data-toc-current>بريد التواصل</span>
+    </summary>
+    <nav aria-label="محتويات الصفحة">
+      <ol>
+        <li><a href="#email">بريد التواصل</a></li>
+        <li><a href="#what-to-send">ما تكتبه في الرسالة</a></li>
+        <li><a href="#requests">طلبات البيانات والحذف</a></li>
+        <li><a href="#other">قبل أن ترسل، قد تجد الإجابة هنا</a></li>
+      </ol>
+    </nav>
+  </details>
+
+  <div class="legal-body">
+    <aside class="legal-aside">
+      <nav class="legal-toc" aria-label="محتويات الصفحة">
+        <div class="legal-toc__head">
+          <p class="legal-toc__title">محتويات الصفحة</p>
+          <span class="legal-toc__count" data-toc-count aria-hidden="true">القسم 1 من 4</span>
+        </div>
+        <div class="legal-toc__track" aria-hidden="true"><span></span></div>
+        <ol>
+        <li><a href="#email">بريد التواصل</a></li>
+        <li><a href="#what-to-send">ما تكتبه في الرسالة</a></li>
+        <li><a href="#requests">طلبات البيانات والحذف</a></li>
+        <li><a href="#other">قبل أن ترسل، قد تجد الإجابة هنا</a></li>
+        </ol>
+        <p class="legal-toc__status" aria-hidden="true"><span data-toc-current>بريد التواصل</span></p>
+      </nav>
+    </aside>
+    <div class="legal-content">
+<section class="legal-section" id="email">
     <h2>بريد التواصل</h2>
     <p>البريد الإلكتروني: <a href="mailto:mariam2009m44@gmail.com" dir="ltr" class="legal-email">mariam2009m44@gmail.com</a></p>
     <p class="legal-note"><strong>ملاحظة:</strong> هذا هو البريد الرسمي الوحيد للتواصل مع منصة CodeQuest. أي رسالة تصلك من بريد آخر لا تكون من المنصة.</p>
@@ -86,6 +148,13 @@
       <li><a href="terms.html">شروط الاستخدام</a></li>
     </ul>
   </section>
+    </div>
+  </div>
+
+  <button class="legal-top" type="button" hidden>
+    <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M8 13V3M3.5 7.5 8 3l4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    أعلى الصفحة
+  </button>
 </main>
 
 <footer class="legal-footer">

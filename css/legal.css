@@ -1,20 +1,66 @@
 /* =========================================
    CodeQuest · صفحات السياسات والتواصل
-   (privacy / terms / contact)
-   + شريط روابط قانونية صغير يُستخدم في فوتر
-     الصفحات العامة التانية.
-   يعتمد على متغيّرات css/theme.css في الوضعين.
+   (privacy / terms / cookies / contact)
+
+   يعتمد على متغيّرات css/theme.css في الوضعين
+   (الفاتح والداكن). لا يضيف أي خط أو مكتبة خارجية.
+
+   يحتوي أيضًا على:
+   - الشكل الأساسي لصفحة قانونية بعمود واحد
+     (تستخدمه resources.html وأي صفحة تشبهها).
+   - التخطيط الجديد: خلاصة أعلى الصفحة، فهرس
+     جانبي ثابت على الحاسوب، وفهرس مطوي على الهاتف.
+   - شريط تقدّم القراءة وزر العودة للأعلى.
+   - حركة هادئة تُحترم فيها إعدادات الحركة.
 ========================================= */
 
-.legal-page { min-height: 100vh; display: flex; flex-direction: column; }
+/* =========================================
+   1) الأساس
+========================================= */
+
+.legal-page {
+  overflow-x: clip;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg, #080b18);
+}
 .legal-page .legal-main { flex: 1 0 auto; }
 
 .legal-header,
 .legal-footer,
 .legal-main,
-.cq-legal-footer { font-family: Cairo, "Segoe UI", sans-serif; }
+.cq-legal-footer {
+  font-family: Cairo, "Segoe UI", sans-serif;
+}
 
-/* ---------- Header ---------- */
+.legal-main {
+  position: relative;
+  isolation: isolate;
+  width: min(1080px, calc(100% - 32px));
+  margin: auto;
+  padding: 34px 0 72px;
+}
+
+/* هالة خفيفة أعلى الصفحة، امتداد لهوية الفضاء في المنصة */
+.legal-main::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset-inline: 0;
+  top: -140px;
+  height: 420px;
+  pointer-events: none;
+  background: radial-gradient(64% 80% at 50% 0%, rgba(167, 139, 250, 0.18), transparent 74%);
+}
+html[data-theme="light"] .legal-main::before {
+  background: radial-gradient(64% 80% at 50% 0%, rgba(118, 82, 213, 0.12), transparent 74%);
+}
+
+/* =========================================
+   2) الترويسة
+========================================= */
+
 .legal-header {
   display: flex;
   align-items: center;
@@ -42,36 +88,75 @@
   text-decoration: none;
   font-size: 12.5px;
   font-weight: 700;
+  padding: 4px 2px;
+  border-radius: 6px;
 }
 .legal-nav a:hover,
 .legal-nav a:focus-visible { color: var(--text, #f4f6ff); }
 .legal-nav a[aria-current="page"] { color: var(--primary, #a78bfa); }
 
-/* ---------- Main column ---------- */
-.legal-main {
-  width: min(920px, calc(100% - 32px));
-  margin: auto;
-  padding: 38px 0 64px;
-}
+/* =========================================
+   3) أعلى الصفحة: العنوان والخلاصة
+========================================= */
+
+.legal-hero { max-width: 760px; }
+
 .legal-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
   color: var(--primary, #a78bfa);
-  font: 800 10px/1 Arial, sans-serif;
+  font: 800 10.5px/1 Arial, sans-serif;
   letter-spacing: 2px;
 }
-.legal-main h1 {
-  margin: 14px 0 10px;
-  font-size: clamp(28px, 5vw, 42px);
-  line-height: 1.35;
+.legal-eyebrow::after {
+  content: "";
+  width: 34px;
+  height: 1px;
+  background: currentColor;
+  opacity: 0.5;
 }
-.legal-lead {
+
+.legal-hero h1 {
+  margin: 14px 0 0;
+  font-size: clamp(29px, 5vw, 43px);
+  line-height: 1.32;
+  letter-spacing: -0.2px;
+}
+
+/* خلاصة بسيطة بالكلام العادي، أول ما تقع عليه العين */
+.legal-summary {
+  margin: 20px 0 0;
+  padding: 16px 18px;
+  border: 1px solid var(--border, #2a3350);
+  border-inline-start: 3px solid var(--primary, #a78bfa);
+  border-radius: 14px;
+  background: var(--surface, rgba(255, 255, 255, 0.03));
+}
+.legal-summary__label {
+  margin: 0 0 7px;
+  color: var(--primary, #a78bfa);
+  font-size: 11.5px;
+  font-weight: 900;
+  letter-spacing: 0.6px;
+}
+.legal-summary__text {
   margin: 0;
+  color: var(--text, #f4f6ff);
+  font-size: 15.5px;
+  line-height: 1.95;
+}
+
+.legal-lead {
+  margin: 18px 0 0;
   color: var(--muted, #a7b1c7);
   font-size: 15px;
   line-height: 2;
 }
+
 .legal-meta {
   margin: 16px 0 0;
-  padding: 12px 14px;
+  padding: 11px 14px;
   border: 1px solid var(--border, #2a3350);
   border-radius: 12px;
   background: var(--surface, rgba(255, 255, 255, 0.03));
@@ -80,28 +165,79 @@
   line-height: 1.9;
 }
 
-/* ---------- Table of contents ---------- */
+/* =========================================
+   4) شريط تقدّم القراءة
+========================================= */
+
+.legal-progress {
+  position: fixed;
+  z-index: 40;
+  top: 0;
+  inset-inline: 0;
+  height: 3px;
+  background: transparent;
+  pointer-events: none;
+}
+.legal-progress__bar {
+  display: block;
+  height: 100%;
+  width: 100%;
+  transform: scaleX(0);
+  transform-origin: right center;
+  background: linear-gradient(90deg, var(--primary, #a78bfa), var(--dark-cyan, #22d3ee));
+  opacity: 0.85;
+}
+html[dir="ltr"] .legal-progress__bar { transform-origin: left center; }
+
+/* =========================================
+   5) التخطيط: فهرس + محتوى
+========================================= */
+
+.legal-body { margin-top: 26px; }
+
+.legal-content { min-width: 0; }
+
+@media (min-width: 1000px) {
+  .legal-body {
+    display: grid;
+    grid-template-columns: 244px minmax(0, 1fr);
+    gap: 44px;
+    align-items: start;
+    max-width: 1000px;
+    margin-inline: auto;
+  }
+  .legal-hero {
+    box-sizing: border-box;
+    max-width: 1000px;
+    margin-inline: auto;
+    padding-inline-start: 288px;
+  }
+  .legal-main .legal-section { scroll-margin-top: 24px; }
+}
+
+/* =========================================
+   6) الفهرس
+   - على الحاسوب: عمود ثابت بجانب النص.
+   - كبطاقة مستقلة: لصفحة بعمود واحد مثل resources.html
+========================================= */
+
 .legal-toc {
-  margin: 22px 0 0;
   padding: 16px 18px;
   border: 1px solid var(--border, #2a3350);
   border-radius: 14px;
   background: var(--surface, rgba(255, 255, 255, 0.03));
 }
-.legal-toc h2 { margin: 0 0 10px; font-size: 14px; }
+.legal-toc__title {
+  margin: 0 0 10px;
+  font-size: 13px;
+  font-weight: 900;
+}
 .legal-toc ol {
   margin: 0;
   padding-inline-start: 20px;
   color: var(--muted, #a7b1c7);
   font-size: 13px;
   line-height: 2.1;
-}
-@media (min-width: 720px) {
-  .legal-toc ol {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 0 26px;
-  }
 }
 .legal-toc a {
   color: inherit;
@@ -111,42 +247,423 @@
 .legal-toc a:hover,
 .legal-toc a:focus-visible { color: var(--text, #f4f6ff); }
 
-/* ---------- Sections ---------- */
-.legal-section { margin-top: 34px; scroll-margin-top: 24px; }
-.legal-section h2 { margin: 0 0 12px; font-size: 20px; line-height: 1.6; }
-.legal-section h3 { margin: 20px 0 8px; font-size: 15px; }
+@media (min-width: 720px) and (max-width: 999px) {
+  .legal-toc ol {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0 26px;
+  }
+}
+
+/* النسخة الجانبية على الحاسوب */
+@media (min-width: 1000px) {
+  .legal-aside {
+    position: sticky;
+    top: 20px;
+    align-self: start;
+    max-height: calc(100vh - 40px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+  }
+  .legal-aside .legal-toc {
+    padding: 14px 14px 12px;
+    background: transparent;
+    border-color: var(--border-soft, var(--border, #2a3350));
+  }
+  .legal-aside .legal-toc__head { margin-bottom: 7px; }
+  .legal-aside .legal-toc__title { margin: 0; font-size: 12.5px; }
+  .legal-aside .legal-toc__count {
+    display: block;
+    margin-top: 3px;
+    color: var(--muted, #a7b1c7);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0;
+  }
+  .legal-aside .legal-toc__track {
+    height: 2px;
+    margin: 0 2px 10px;
+    border-radius: 2px;
+    background: var(--border-soft, rgba(255, 255, 255, 0.1));
+    overflow: hidden;
+  }
+  .legal-aside .legal-toc__track span {
+    display: block;
+    height: 100%;
+    width: 100%;
+    transform: scaleX(0.04);
+    transform-origin: right center;
+    background: var(--primary, #a78bfa);
+    transition: transform 240ms ease-out;
+  }
+  html[dir="ltr"] .legal-aside .legal-toc__track span { transform-origin: left center; }
+
+  .legal-aside .legal-toc ol {
+    display: block;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    counter-reset: legal-toc;
+    font-size: 12.5px;
+    line-height: 1.6;
+  }
+  .legal-aside .legal-toc li { margin: 0; }
+  .legal-aside .legal-toc li a {
+    display: flex;
+    align-items: baseline;
+    gap: 9px;
+    padding: 7px 10px;
+    border: 0;
+    border-inline-start: 2px solid transparent;
+    border-radius: 8px;
+    color: var(--muted, #a7b1c7);
+    text-decoration: none;
+    transition: color 180ms ease, background-color 180ms ease, border-color 180ms ease;
+  }
+  .legal-aside .legal-toc li a::before {
+    counter-increment: legal-toc;
+    content: counter(legal-toc);
+    min-width: 12px;
+    color: var(--muted, #a7b1c7);
+    font: 800 10px/1 Arial, sans-serif;
+    opacity: 0.7;
+    transition: color 180ms ease, opacity 180ms ease;
+  }
+  .legal-aside .legal-toc li a:hover,
+  .legal-aside .legal-toc li a:focus-visible {
+    color: var(--text, #f4f6ff);
+    background: var(--surface-raised, rgba(255, 255, 255, 0.04));
+  }
+  .legal-aside .legal-toc li a[aria-current="location"] {
+    color: var(--text, #f4f6ff);
+    background: var(--surface-raised, rgba(255, 255, 255, 0.05));
+    border-inline-start-color: var(--primary, #a78bfa);
+  }
+  .legal-aside .legal-toc li a[aria-current="location"]::before {
+    color: var(--primary, #a78bfa);
+    opacity: 1;
+  }
+  .legal-aside .legal-toc__status { display: none; }
+}
+
+/* =========================================
+   6ب) شريط النقاط المتحرك
+   شريط هادئ يعرض أهم نقاط الصفحة في جمل قصيرة.
+   - يتحرك بـ CSS فقط، فيعمل بدون JavaScript.
+   - يتوقف عند المرور بالماوس أو التركيز عليه.
+   - يتوقف تمامًا ويظهر كسطر ثابت مع تقليل الحركة.
+========================================= */
+
+.legal-ticker {
+  position: relative;
+  margin: 24px 0 0;
+  padding: 11px 0;
+  border-top: 1px solid var(--border-soft, var(--border, #2a3350));
+  border-bottom: 1px solid var(--border-soft, var(--border, #2a3350));
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 5%, #000 95%, transparent);
+  mask-image: linear-gradient(to right, transparent, #000 5%, #000 95%, transparent);
+}
+.legal-ticker__track {
+  display: flex;
+  width: max-content;
+  will-change: transform;
+  animation: legal-ticker-scroll 52s linear infinite;
+}
+.legal-ticker__group {
+  display: flex;
+  flex: none;
+  align-items: center;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.legal-ticker__group li {
+  display: inline-flex;
+  align-items: center;
+  white-space: nowrap;
+  color: var(--muted, #a7b1c7);
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 1.7;
+}
+.legal-ticker__group li::after {
+  content: "◆";
+  margin: 0 16px;
+  color: var(--primary, #a78bfa);
+  font-size: 6px;
+  opacity: 0.75;
+}
+/* الاتجاه من اليمين إلى اليسار: المحتوى يبدأ من اليمين ويتحرك يمينًا،
+   فيدخل ما بعده من اليسار بلا فجوة، والنسخة الثانية مطابقة للأولى. */
+@keyframes legal-ticker-scroll {
+  from { transform: translateX(0); }
+  to { transform: translateX(50%); }
+}
+.legal-ticker:hover .legal-ticker__track,
+.legal-ticker:focus-within .legal-ticker__track {
+  animation-play-state: paused;
+}
+
+@media (min-width: 1000px) {
+  .legal-ticker {
+    box-sizing: border-box;
+    max-width: 1000px;
+    margin-inline: auto;
+  }
+}
+
+@media (max-width: 600px) {
+  .legal-ticker { margin-top: 18px; padding: 9px 0; }
+  .legal-ticker__group li { font-size: 11.5px; }
+  .legal-ticker__group li::after { margin: 0 12px; }
+}
+
+/* إعداد الحركة في المنصة = إيقاف: سطر ثابت بدل الشريط المتحرك */
+html[data-motion="off"] .legal-ticker__track {
+  animation: none;
+  width: auto;
+  flex-wrap: wrap;
+}
+html[data-motion="off"] .legal-ticker__group[aria-hidden="true"] { display: none; }
+html[data-motion="off"] .legal-ticker__group { flex-wrap: wrap; row-gap: 2px; }
+html[data-motion="off"] .legal-ticker {
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+
+/* طلب النظام تقليل الحركة: سطر ثابت واضح */
+@media (prefers-reduced-motion: reduce) {
+  .legal-ticker__track {
+    animation: none !important;
+    width: auto;
+    flex-wrap: wrap;
+  }
+  .legal-ticker__group[aria-hidden="true"] { display: none; }
+  .legal-ticker__group { flex-wrap: wrap; row-gap: 2px; }
+  .legal-ticker {
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+}
+
+/* في الطباعة لا معنى للشريط المتحرك */
+@media print {
+  .legal-ticker { display: none; }
+}
+
+/* =========================================
+   7) الفهرس المطوي على الهاتف
+========================================= */
+
+.legal-toc-mobile { display: none; }
+
+@media (max-width: 999px) {
+  .legal-toc-mobile {
+    display: block;
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    margin: 22px 0 0;
+    border: 1px solid var(--border, #2a3350);
+    border-radius: 12px;
+    background: var(--panel, rgba(17, 24, 43, 0.94));
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+    overflow: hidden;
+  }
+  .legal-toc-mobile > summary {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 14px;
+    cursor: pointer;
+    list-style: none;
+    font-size: 12.5px;
+    font-weight: 800;
+    color: var(--text, #f4f6ff);
+  }
+  .legal-toc-mobile > summary::-webkit-details-marker { display: none; }
+  .legal-toc-mobile > summary::after {
+    content: "";
+    margin-inline-start: auto;
+    width: 8px;
+    height: 8px;
+    border-right: 2px solid var(--muted, #a7b1c7);
+    border-bottom: 2px solid var(--muted, #a7b1c7);
+    transform: rotate(45deg) translateY(-2px);
+    transition: transform 200ms ease;
+  }
+  .legal-toc-mobile[open] > summary::after { transform: rotate(225deg) translateY(-2px); }
+  .legal-toc-mobile__label { color: var(--primary, #a78bfa); white-space: nowrap; }
+  .legal-toc-mobile__current {
+    color: var(--muted, #a7b1c7);
+    font-weight: 700;
+    font-size: 11px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .legal-toc-mobile nav {
+    max-height: min(58vh, 420px);
+    overflow-y: auto;
+    border-top: 1px solid var(--border-soft, var(--border, #2a3350));
+    padding: 6px 0 8px;
+  }
+  .legal-toc-mobile ol {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    counter-reset: legal-toc-m;
+    font-size: 13px;
+  }
+  .legal-toc-mobile li a {
+    display: flex;
+    gap: 9px;
+    padding: 9px 14px;
+    color: var(--muted, #a7b1c7);
+    text-decoration: none;
+    border-inline-start: 2px solid transparent;
+  }
+  .legal-toc-mobile li a::before {
+    counter-increment: legal-toc-m;
+    content: counter(legal-toc-m);
+    color: var(--muted, #a7b1c7);
+    font: 800 10px/1.9 Arial, sans-serif;
+    opacity: 0.7;
+  }
+  .legal-toc-mobile li a[aria-current="location"] {
+    color: var(--text, #f4f6ff);
+    background: var(--surface-raised, rgba(255, 255, 255, 0.05));
+    border-inline-start-color: var(--primary, #a78bfa);
+  }
+  .legal-toc-mobile li a[aria-current="location"]::before {
+    color: var(--primary, #a78bfa);
+    opacity: 1;
+  }
+  .legal-aside { display: none; }
+}
+
+/* =========================================
+   8) الأقسام والنص الطويل
+========================================= */
+
+.legal-section {
+  margin-top: 38px;
+  padding-top: 26px;
+  border-top: 1px solid var(--border-soft, var(--border, #2a3350));
+  scroll-margin-top: 76px;
+}
+.legal-section:first-child { border-top: 0; padding-top: 0; }
+.legal-content > .legal-section:first-child { margin-top: 0; }
+
+.legal-section h2 {
+  margin: 0 0 14px;
+  font-size: 20.5px;
+  line-height: 1.55;
+  letter-spacing: -0.1px;
+}
+.legal-section h3 { margin: 22px 0 8px; font-size: 15.5px; }
+
 .legal-section p,
-.legal-section li { font-size: 14.5px; line-height: 2.05; }
-.legal-section p { margin: 0 0 12px; color: var(--text, #f4f6ff); }
-.legal-section ul,
-.legal-section ol {
-  margin: 0 0 12px;
-  padding-inline-start: 22px;
+.legal-section li {
+  font-size: 15.5px;
+  line-height: 2.05;
   color: var(--text, #f4f6ff);
 }
-.legal-section li { margin-bottom: 7px; }
+.legal-section p { margin: 0 0 14px; text-wrap: pretty; }
+.legal-section p:last-child { margin-bottom: 0; }
+
+.legal-section ul,
+.legal-section ol {
+  margin: 0 0 14px;
+  padding-inline-start: 20px;
+}
+.legal-section li { margin-bottom: 10px; }
+.legal-section li::marker { color: var(--primary, #a78bfa); }
 .legal-section strong { font-weight: 800; }
-.legal-section a { color: var(--primary, #a78bfa); font-weight: 700; }
+.legal-section a {
+  color: var(--primary, #a78bfa);
+  font-weight: 700;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
+/* =========================================
+   9) الجداول
+========================================= */
 
 .legal-table {
   width: 100%;
-  margin: 6px 0 14px;
+  margin: 8px 0 18px;
   border-collapse: collapse;
   font-size: 13.5px;
 }
 .legal-table th,
 .legal-table td {
-  padding: 11px 12px;
+  padding: 12px 13px;
   border: 1px solid var(--border, #2a3350);
   text-align: start;
   vertical-align: top;
   line-height: 1.9;
 }
-.legal-table th {
-  background: var(--surface, rgba(255, 255, 255, 0.04));
-  font-size: 12.5px;
-  font-weight: 800;
+.legal-table thead th {
+  background: var(--surface-raised, rgba(255, 255, 255, 0.06));
+  font-size: 12px;
+  font-weight: 900;
+  color: var(--muted, #a7b1c7);
 }
+.legal-table tbody th {
+  background: var(--surface, rgba(255, 255, 255, 0.04));
+  font-size: 13px;
+  font-weight: 800;
+  width: 32%;
+}
+.legal-table tbody tr:hover td,
+.legal-table tbody tr:hover th { background: var(--surface-raised, rgba(255, 255, 255, 0.05)); }
+
+@media (max-width: 640px) {
+  .legal-table,
+  .legal-table tbody,
+  .legal-table tr,
+  .legal-table th,
+  .legal-table td { display: block; width: auto; }
+  .legal-table thead { display: none; }
+  .legal-table { font-size: 14px; }
+  .legal-table tbody tr {
+    margin: 0 0 12px;
+    padding: 12px 14px;
+    border: 1px solid var(--border, #2a3350);
+    border-radius: 12px;
+    background: var(--surface, rgba(255, 255, 255, 0.03));
+  }
+  .legal-table tbody th,
+  .legal-table tbody td {
+    border: 0;
+    padding: 0;
+    background: transparent;
+  }
+  .legal-table tbody th {
+    margin-bottom: 4px;
+    color: var(--primary, #a78bfa);
+    font-size: 12.5px;
+  }
+  .legal-table tbody td + td { margin-top: 10px; }
+  .legal-table tbody td[data-label]::before {
+    content: attr(data-label);
+    display: block;
+    margin-bottom: 2px;
+    color: var(--muted, #a7b1c7);
+    font-size: 11px;
+    font-weight: 800;
+  }
+}
+
+/* =========================================
+   10) ملاحظات وروابط
+========================================= */
 
 .legal-note {
   margin: 16px 0;
@@ -174,22 +691,70 @@
   margin: 22px 0 0;
   padding: 0;
   list-style: none;
-  display: grid;
-  gap: 10px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
 }
 .legal-links li { margin: 0; }
 .legal-links a {
-  color: var(--primary, #a78bfa);
+  display: inline-flex;
+  align-items: center;
+  padding: 9px 14px;
+  border: 1px solid var(--border, #2a3350);
+  border-radius: 999px;
+  background: var(--surface, rgba(255, 255, 255, 0.03));
+  color: var(--text, #f4f6ff);
   text-decoration: none;
   font-weight: 700;
-  font-size: 14px;
+  font-size: 13px;
+  transition: color 160ms ease, border-color 160ms ease;
 }
 .legal-links a:hover,
-.legal-links a:focus-visible { text-decoration: underline; }
+.legal-links a:focus-visible {
+  color: var(--primary, #a78bfa);
+  border-color: var(--primary, #a78bfa);
+}
 
-/* ---------- Full footer (the three legal pages) ---------- */
+/* =========================================
+   11) زر العودة للأعلى
+========================================= */
+
+.legal-top {
+  position: fixed;
+  z-index: 35;
+  inset-inline-end: 18px;
+  bottom: 18px;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 42px;
+  padding: 0 14px;
+  border: 1px solid var(--border, #2a3350);
+  border-radius: 999px;
+  background: var(--panel, rgba(17, 24, 43, 0.94));
+  color: var(--text, #f4f6ff);
+  font: 800 11.5px/1 Cairo, "Segoe UI", sans-serif;
+  cursor: pointer;
+  box-shadow: var(--theme-shadow, 0 10px 24px rgba(0, 0, 0, 0.22));
+  opacity: 0;
+  transform: translateY(8px);
+  transition: opacity 200ms ease, transform 200ms ease, color 160ms ease, border-color 160ms ease;
+}
+.legal-top[hidden] { display: none; }
+.legal-top.is-shown { opacity: 1; transform: none; }
+.legal-top:hover,
+.legal-top:focus-visible {
+  color: var(--primary, #a78bfa);
+  border-color: var(--primary, #a78bfa);
+}
+.legal-top svg { width: 13px; height: 13px; flex: none; }
+
+/* =========================================
+   12) الفوتر
+========================================= */
+
 .legal-footer {
-  margin-top: 40px;
+  margin-top: 44px;
   padding: 26px 0 34px;
   border-top: 1px solid var(--border, #26304c);
 }
@@ -227,7 +792,7 @@
 .legal-footer__links a:focus-visible { color: var(--text, #f4f6ff); }
 .legal-footer__copy { color: var(--muted, #a7b1c7); font-size: 10.5px; }
 
-/* ---------- Compact legal bar for other public pages ---------- */
+/* شريط الروابط القانونية الصغير في فوتر الصفحات العامة التانية */
 .cq-legal-footer {
   width: 100%;
   display: flex;
@@ -252,17 +817,7 @@
 }
 .cq-legal-footer__copy { color: var(--text-muted, var(--muted, #9aa6bd)); opacity: 0.85; }
 
-@media (max-width: 600px) {
-  .legal-header { padding: 12px 0; gap: 12px; }
-  .legal-nav { gap: 12px; }
-  .legal-nav a { font-size: 11.5px; }
-  .legal-main { padding-top: 26px; }
-  .legal-table th,
-  .legal-table td { padding: 9px 10px; }
-  .legal-footer__links { margin-inline: 0; }
-}
-
-/* Skip link (index.html gets this from homepage-clean.css; the legal pages don't load it) */
+/* رابط التخطي */
 .cq-skip-link {
   position: absolute;
   z-index: 1000;
@@ -276,11 +831,135 @@
 }
 .cq-skip-link:focus { transform: none; }
 
-/* Contact address */
+/* حلقة تركيز واضحة بالكيبورد */
+.legal-main a:focus-visible,
+.legal-main button:focus-visible,
+.legal-main summary:focus-visible {
+  outline: 2px solid var(--dark-cyan, #22d3ee);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+
+/* بريد التواصل */
 .legal-email {
   color: var(--primary, #a78bfa);
   font-weight: 800;
   text-decoration: underline;
   text-underline-offset: 3px;
   word-break: break-all;
+}
+
+/* =========================================
+   13) الحركة الهادئة
+   تعمل فقط إذا كان JavaScript شغّالًا،
+   وإذا كان إعداد الحركة في المنصة "on"،
+   ولم يكن المستخدم طالبًا تقليل الحركة.
+========================================= */
+
+@media (prefers-reduced-motion: no-preference) {
+  html[data-motion="on"] {
+    scroll-behavior: smooth;
+  }
+  html[data-motion="on"] .legal-section.is-pending {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  /* الحركة على حالة الظهور فقط: إضافة is-pending لا تُحرّك شيئًا. */
+  html[data-motion="on"] .legal-section.is-in {
+    transition: opacity 460ms cubic-bezier(0.22, 0.61, 0.36, 1),
+                transform 460ms cubic-bezier(0.22, 0.61, 0.36, 1);
+  }
+  html[data-motion="on"] .legal-summary {
+    animation: legal-summary-in 480ms cubic-bezier(0.22, 0.61, 0.36, 1) both;
+  }
+  @keyframes legal-summary-in {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: none; }
+  }
+}
+
+/* إعداد الحركة في المنصة = إيقاف */
+html[data-motion="off"] {
+  scroll-behavior: auto;
+}
+html[data-motion="off"] .legal-section.is-pending {
+  opacity: 1;
+  transform: none;
+}
+html[data-motion="off"] .legal-section.is-in,
+html[data-motion="off"] .legal-summary,
+html[data-motion="off"] .legal-top,
+html[data-motion="off"] .legal-toc-mobile > summary::after,
+html[data-motion="off"] .legal-aside .legal-toc li a,
+html[data-motion="off"] .legal-aside .legal-toc__track span {
+  transition: none;
+  animation: none;
+}
+
+/* طلب النظام تقليل الحركة */
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .legal-section,
+  .legal-section.is-pending,
+  .legal-summary,
+  .legal-top,
+  .legal-toc-mobile > summary::after,
+  .legal-aside .legal-toc li a,
+  .legal-aside .legal-toc__track span {
+    transition: none !important;
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}
+
+/* =========================================
+   14) الطباعة
+========================================= */
+
+@media print {
+  .legal-progress,
+  .legal-top,
+  .legal-toc-mobile,
+  .legal-aside,
+  .legal-header,
+  .legal-footer { display: none !important; }
+  .legal-main { width: 100%; padding: 0; }
+  .legal-main::before { display: none; }
+  .legal-body { display: block; }
+  .legal-section { opacity: 1 !important; transform: none !important; break-inside: avoid-page; }
+  .legal-table { font-size: 11pt; }
+}
+
+/* =========================================
+   15) شاشات صغيرة
+========================================= */
+
+@media (max-width: 600px) {
+  .legal-header { padding: 12px 0; gap: 10px; }
+  .legal-nav { gap: 12px; }
+  .legal-nav a { font-size: 11.5px; }
+  .legal-main { width: min(1080px, calc(100% - 28px)); padding-top: 24px; padding-bottom: 56px; }
+  .legal-hero h1 { margin-top: 12px; }
+  .legal-summary { padding: 14px 15px; margin-top: 16px; }
+  .legal-summary__text { font-size: 15px; line-height: 1.95; }
+  .legal-lead { font-size: 14.5px; }
+  .legal-section { margin-top: 30px; padding-top: 22px; }
+  .legal-section h2 { font-size: 19px; }
+  .legal-section p,
+  .legal-section li { font-size: 15px; line-height: 2.02; }
+  .legal-section ul,
+  .legal-section ol { padding-inline-start: 18px; }
+  .legal-footer__links { margin-inline: 0; }
+  .legal-top {
+    inset-inline-end: 12px;
+    bottom: 12px;
+    width: 42px;
+    min-height: 42px;
+    padding: 0;
+    justify-content: center;
+    gap: 0;
+    font-size: 0;
+  }
+  .legal-top svg { width: 15px; height: 15px; }
 }

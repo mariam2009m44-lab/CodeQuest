@@ -24,6 +24,7 @@
 <link rel="stylesheet" href="css/theme.css">
 <link rel="stylesheet" href="css/legal.css">
 <script src="js/wa-fix.js" defer></script>
+<script src="js/legal.js" defer></script>
 </head>
 <body class="legal-page">
 <a class="cq-skip-link" href="#main-content">تخطّي إلى المحتوى الرئيسي</a>
@@ -45,26 +46,80 @@
 </header>
 
 <main class="legal-main" id="main-content">
-  <span class="legal-eyebrow">CODEQUEST · COOKIES</span>
-  <h1>ملفات تعريف الارتباط</h1>
-  <p class="legal-lead">نشرح في هذه الصفحة ما يخزّنه موقع CodeQuest في متصفحك، ولماذا، وكيف تتحكم فيه. الخلاصة الأولى: الموقع لا يستخدم ملفات تعريف ارتباط (كوكيز)، ويعتمد على تخزين محلي داخل متصفحك.</p>
-  <p class="legal-meta">آخر تحديث: 11 ديسمبر 2026 · تنطبق هذه الصفحة على منصة CodeQuest على <bdi dir="ltr">codequest-mu-six.vercel.app</bdi> وصفحاتها.</p>
+  <div class="legal-progress" aria-hidden="true"><span class="legal-progress__bar"></span></div>
 
-  <nav class="legal-toc" aria-label="محتويات الصفحة">
-    <h2>محتويات الصفحة</h2>
-    <ol>
-      <li><a href="#cookies">هل يستخدم الموقع ملفات تعريف ارتباط؟</a></li>
-      <li><a href="#what">ما الذي يُخزَّن في متصفحك</a></li>
-      <li><a href="#why">لماذا نحتاجه</a></li>
-      <li><a href="#how-long">كم يبقى</a></li>
-      <li><a href="#control">كيف تتحكم فيه</a></li>
-      <li><a href="#ads">الإعلانات والروابط التابعة</a></li>
-      <li><a href="#changes">تحديثات هذه الصفحة</a></li>
-      <li><a href="#contact">التواصل معنا</a></li>
-    </ol>
-  </nav>
+  <div class="legal-hero">
+    <span class="legal-eyebrow">CODEQUEST · COOKIES</span>
+    <h1>ملفات تعريف الارتباط</h1>
+    <aside class="legal-summary" aria-label="خلاصة الصفحة">
+      <p class="legal-summary__label">باختصار</p>
+      <p class="legal-summary__text">الموقع لا يستخدم ملفات تعريف ارتباط ولا نافذة موافقة، وكل ما يحفظه يبقى داخل متصفحك أنت: جلسة الدخول وتفضيلاتك وتقدّمك على الجهاز. ويمكنك مسحه من إعدادات المتصفح.</p>
+    </aside>
+    <p class="legal-lead">نشرح في هذه الصفحة ما يخزّنه موقع CodeQuest في متصفحك، ولماذا، وكيف تتحكم فيه. الخلاصة الأولى: الموقع لا يستخدم ملفات تعريف ارتباط (كوكيز)، ويعتمد على تخزين محلي داخل متصفحك.</p>
+    <p class="legal-meta">آخر تحديث: 11 ديسمبر 2026 · تنطبق هذه الصفحة على منصة CodeQuest على <bdi dir="ltr">codequest-mu-six.vercel.app</bdi> وصفحاتها · قراءة في نحو 3 دقائق</p>
+  </div>
 
-  <section class="legal-section" id="cookies">
+  <aside class="legal-ticker" aria-label="أهم النقاط في هذه الصفحة">
+    <div class="legal-ticker__track">
+      <ul class="legal-ticker__group">
+          <li>لا يستخدم الموقع أي ملفات تعريف ارتباط</li>
+          <li>لا نافذة موافقة لأنها غير مطلوبة</li>
+          <li>التخزين المحلي يبقى على جهازك</li>
+          <li>جلسة الدخول تنتهي بتسجيل الخروج</li>
+          <li>لا أدوات تتبّع إعلانية</li>
+      </ul>
+      <ul class="legal-ticker__group" aria-hidden="true">
+          <li>لا يستخدم الموقع أي ملفات تعريف ارتباط</li>
+          <li>لا نافذة موافقة لأنها غير مطلوبة</li>
+          <li>التخزين المحلي يبقى على جهازك</li>
+          <li>جلسة الدخول تنتهي بتسجيل الخروج</li>
+          <li>لا أدوات تتبّع إعلانية</li>
+      </ul>
+    </div>
+  </aside>
+
+  <details class="legal-toc-mobile">
+    <summary>
+      <span class="legal-toc-mobile__label">الفهرس</span>
+      <span class="legal-toc-mobile__current" data-toc-current>هل يستخدم الموقع ملفات تعريف ارتباط؟</span>
+    </summary>
+    <nav aria-label="محتويات الصفحة">
+      <ol>
+        <li><a href="#cookies">هل يستخدم الموقع ملفات تعريف ارتباط؟</a></li>
+        <li><a href="#what">ما الذي يُخزَّن في متصفحك</a></li>
+        <li><a href="#why">لماذا نحتاجه</a></li>
+        <li><a href="#how-long">كم يبقى</a></li>
+        <li><a href="#control">كيف تتحكم فيه</a></li>
+        <li><a href="#ads">الإعلانات والروابط التابعة</a></li>
+        <li><a href="#changes">تحديثات هذه الصفحة</a></li>
+        <li><a href="#contact">التواصل معنا</a></li>
+      </ol>
+    </nav>
+  </details>
+
+  <div class="legal-body">
+    <aside class="legal-aside">
+      <nav class="legal-toc" aria-label="محتويات الصفحة">
+        <div class="legal-toc__head">
+          <p class="legal-toc__title">محتويات الصفحة</p>
+          <span class="legal-toc__count" data-toc-count aria-hidden="true">القسم 1 من 8</span>
+        </div>
+        <div class="legal-toc__track" aria-hidden="true"><span></span></div>
+        <ol>
+        <li><a href="#cookies">هل يستخدم الموقع ملفات تعريف ارتباط؟</a></li>
+        <li><a href="#what">ما الذي يُخزَّن في متصفحك</a></li>
+        <li><a href="#why">لماذا نحتاجه</a></li>
+        <li><a href="#how-long">كم يبقى</a></li>
+        <li><a href="#control">كيف تتحكم فيه</a></li>
+        <li><a href="#ads">الإعلانات والروابط التابعة</a></li>
+        <li><a href="#changes">تحديثات هذه الصفحة</a></li>
+        <li><a href="#contact">التواصل معنا</a></li>
+        </ol>
+        <p class="legal-toc__status" aria-hidden="true"><span data-toc-current>هل يستخدم الموقع ملفات تعريف ارتباط؟</span></p>
+      </nav>
+    </aside>
+    <div class="legal-content">
+<section class="legal-section" id="cookies">
     <h2>1. هل يستخدم الموقع ملفات تعريف ارتباط؟</h2>
     <p>لا. لا يضع موقع CodeQuest أي ملفات تعريف ارتباط في متصفحك، ولا يطلب منك الموافقة على ملفات تعريف ارتباط عند الدخول. تحققنا من ذلك على النسخة المنشورة من الموقع، فلم يظهر أي ملف تعريف ارتباط على نطاق الموقع.</p>
     <p>بدلًا من ذلك، يستخدم الموقع تخزينًا محليًا داخل متصفحك: تخزين المتصفح المعتاد (localStorage)، وتخزين مؤقت للجلسة (sessionStorage)، وقاعدة بيانات داخل المتصفح (IndexedDB)، وذاكرة مؤقتة للتطبيق (Cache Storage). هذا التخزين يبقى على جهازك، ولا يُستخدم لأي إعلانات.</p>
@@ -74,40 +129,40 @@
   <section class="legal-section" id="what">
     <h2>2. ما الذي يُخزَّن في متصفحك</h2>
     <p>هذه هي الأنواع الموجودة فعليًا، مع أمثلة على أسماء المفاتيح التي قد تراها في متصفحك:</p>
-    <table class="legal-table">
-      <thead>
-        <tr><th>النوع</th><th>ما يُخزَّن</th><th>أمثلة على الأسماء</th></tr>
+    <table class="legal-table" role="table">
+      <thead role="rowgroup">
+        <tr role="row"><th role="columnheader">النوع</th><th role="columnheader">ما يُخزَّن</th><th role="columnheader">أمثلة على الأسماء</th></tr>
       </thead>
-      <tbody>
-        <tr>
-          <th>جلسة الدخول</th>
-          <td>ما يبقيك مسجلًا للدخول بعد إغلاق الصفحة. تحفظه خدمة تسجيل الدخول (Firebase) في متصفحك.</td>
-          <td><bdi dir="ltr">firebase:authUser…</bdi> وقاعدة <bdi dir="ltr">firebaseLocalStorageDb</bdi> في IndexedDB</td>
+      <tbody role="rowgroup">
+        <tr role="row">
+          <th role="rowheader">جلسة الدخول</th>
+          <td data-label="ما يُخزَّن" role="cell">ما يبقيك مسجلًا للدخول بعد إغلاق الصفحة. تحفظه خدمة تسجيل الدخول (Firebase) في متصفحك.</td>
+          <td data-label="أمثلة على الأسماء" role="cell"><bdi dir="ltr">firebase:authUser…</bdi> وقاعدة <bdi dir="ltr">firebaseLocalStorageDb</bdi> في IndexedDB</td>
         </tr>
-        <tr>
-          <th>تفضيلات العرض</th>
-          <td>المظهر الفاتح أو الداكن، وحركة الواجهة، واللغة المختارة، ومستوى الصوت والموسيقى، وموعد التذكير اليومي.</td>
-          <td><bdi dir="ltr">cq_theme</bdi>، <bdi dir="ltr">cq_motion</bdi>، <bdi dir="ltr">cq_language</bdi>، <bdi dir="ltr">cq_sound_volume</bdi>، <bdi dir="ltr">cq_music_volume</bdi>، <bdi dir="ltr">cq_reminder_time</bdi></td>
+        <tr role="row">
+          <th role="rowheader">تفضيلات العرض</th>
+          <td data-label="ما يُخزَّن" role="cell">المظهر الفاتح أو الداكن، وحركة الواجهة، واللغة المختارة، ومستوى الصوت والموسيقى، وموعد التذكير اليومي.</td>
+          <td data-label="أمثلة على الأسماء" role="cell"><bdi dir="ltr">cq_theme</bdi>، <bdi dir="ltr">cq_motion</bdi>، <bdi dir="ltr">cq_language</bdi>، <bdi dir="ltr">cq_sound_volume</bdi>، <bdi dir="ltr">cq_music_volume</bdi>، <bdi dir="ltr">cq_reminder_time</bdi></td>
         </tr>
-        <tr>
-          <th>تقدّمك على الجهاز</th>
-          <td>الدروس التي أكملتها، ونتائج الاختبارات، والنقاط والنجوم، وآخر مسودة عملت عليها.</td>
-          <td>مفاتيح تبدأ بـ <bdi dir="ltr">codequest_</bdi> ويتبعها معرّف حسابك واسم المسار، مثل <bdi dir="ltr">codequest_lesson_progress_…</bdi></td>
+        <tr role="row">
+          <th role="rowheader">تقدّمك على الجهاز</th>
+          <td data-label="ما يُخزَّن" role="cell">الدروس التي أكملتها، ونتائج الاختبارات، والنقاط والنجوم، وآخر مسودة عملت عليها.</td>
+          <td data-label="أمثلة على الأسماء" role="cell">مفاتيح تبدأ بـ <bdi dir="ltr">codequest_</bdi> ويتبعها معرّف حسابك واسم المسار، مثل <bdi dir="ltr">codequest_lesson_progress_…</bdi></td>
         </tr>
-        <tr>
-          <th>مساعدات مؤقتة</th>
-          <td>حالات صغيرة تساعد الصفحة على المتابعة، مثل آخر يوم زيارة، أو اختبار معلّق لم يُغلق بعد.</td>
-          <td><bdi dir="ltr">cq_visit_day</bdi>، <bdi dir="ltr">cq_lt_pending</bdi>، <bdi dir="ltr">cq_resume_last</bdi></td>
+        <tr role="row">
+          <th role="rowheader">مساعدات مؤقتة</th>
+          <td data-label="ما يُخزَّن" role="cell">حالات صغيرة تساعد الصفحة على المتابعة، مثل آخر يوم زيارة، أو اختبار معلّق لم يُغلق بعد.</td>
+          <td data-label="أمثلة على الأسماء" role="cell"><bdi dir="ltr">cq_visit_day</bdi>، <bdi dir="ltr">cq_lt_pending</bdi>، <bdi dir="ltr">cq_resume_last</bdi></td>
         </tr>
-        <tr>
-          <th>جلسة العمل الحالية</th>
-          <td>حالة مؤقتة للصفحة المفتوحة، وتنتهي بإغلاق التبويب.</td>
-          <td><bdi dir="ltr">cq-activity-session</bdi> في sessionStorage</td>
+        <tr role="row">
+          <th role="rowheader">جلسة العمل الحالية</th>
+          <td data-label="ما يُخزَّن" role="cell">حالة مؤقتة للصفحة المفتوحة، وتنتهي بإغلاق التبويب.</td>
+          <td data-label="أمثلة على الأسماء" role="cell"><bdi dir="ltr">cq-activity-session</bdi> في sessionStorage</td>
         </tr>
-        <tr>
-          <th>ذاكرة التطبيق المؤقتة</th>
-          <td>نسخة من صفحات الموقع نفسه وملفاته، ليعمل عند ضعف الشبكة أو انقطاعها.</td>
-          <td><bdi dir="ltr">cody-academy-v11</bdi> في Cache Storage</td>
+        <tr role="row">
+          <th role="rowheader">ذاكرة التطبيق المؤقتة</th>
+          <td data-label="ما يُخزَّن" role="cell">نسخة من صفحات الموقع نفسه وملفاته، ليعمل عند ضعف الشبكة أو انقطاعها.</td>
+          <td data-label="أمثلة على الأسماء" role="cell"><bdi dir="ltr">cody-academy-v11</bdi> في Cache Storage</td>
         </tr>
       </tbody>
     </table>
@@ -164,6 +219,13 @@
       <li><a href="contact.html">تواصل معنا</a></li>
     </ul>
   </section>
+    </div>
+  </div>
+
+  <button class="legal-top" type="button" hidden>
+    <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M8 13V3M3.5 7.5 8 3l4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    أعلى الصفحة
+  </button>
 </main>
 
 <footer class="legal-footer">

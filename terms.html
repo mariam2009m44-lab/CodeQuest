@@ -24,6 +24,7 @@
 <link rel="stylesheet" href="css/theme.css">
 <link rel="stylesheet" href="css/legal.css">
 <script src="js/wa-fix.js" defer></script>
+<script src="js/legal.js" defer></script>
 </head>
 <body class="legal-page">
 <a class="cq-skip-link" href="#main-content">تخطّي إلى المحتوى الرئيسي</a>
@@ -45,29 +46,88 @@
 </header>
 
 <main class="legal-main" id="main-content">
-  <span class="legal-eyebrow">CODEQUEST · TERMS</span>
-  <h1>شروط الاستخدام</h1>
-  <p class="legal-lead">في هذه الصفحة القواعد البسيطة التي تنظّم استخدام منصة CodeQuest: من يستطيع استخدامها، وما مسؤولية كل طرف، وما نحب أن نجده في التعامل مع المحتوى والأكاديمية.</p>
-  <p class="legal-meta">آخر تحديث: 11 ديسمبر 2026 · باستخدامك المنصة أو إنشاء حساب عليها، فإنك توافق على هذه الشروط وعلى <a href="privacy.html">سياسة الخصوصية</a>.</p>
+  <div class="legal-progress" aria-hidden="true"><span class="legal-progress__bar"></span></div>
 
-  <nav class="legal-toc" aria-label="محتويات الصفحة">
-    <h2>محتويات الصفحة</h2>
-    <ol>
-      <li><a href="#who">من يستطيع استخدام المنصة</a></li>
-      <li><a href="#account">الحساب ومسؤوليته</a></li>
-      <li><a href="#behavior">التعامل داخل المنصة</a></li>
-      <li><a href="#content">المحتوى وملكيته</a></li>
-      <li><a href="#services">الخدمات الخارجية وكودي</a></li>
-      <li><a href="#certificates">الشهادات</a></li>
-      <li><a href="#availability">الخدمة والمسؤولية</a></li>
-      <li><a href="#suspend">إذا توقف حسابك</a></li>
-      <li><a href="#changes">إذا تغيّرت الشروط</a></li>
-      <li><a href="#law">القانون الحاكم</a></li>
-      <li><a href="#contact">التواصل معنا</a></li>
-    </ol>
-  </nav>
+  <div class="legal-hero">
+    <span class="legal-eyebrow">CODEQUEST · TERMS</span>
+    <h1>شروط الاستخدام</h1>
+    <aside class="legal-summary" aria-label="خلاصة الصفحة">
+      <p class="legal-summary__label">باختصار</p>
+      <p class="legal-summary__text">المنصة مجانية للتعلّم، وحسابك شخصي ومسؤولية كلمة مروره عليك، والكود الذي تكتبه يبقى ملكك. وإذا كان عمرك أقل من 18 سنة فأنت تحتاج إلى موافقة ولي أمرك.</p>
+    </aside>
+    <p class="legal-lead">في هذه الصفحة القواعد البسيطة التي تنظّم استخدام منصة CodeQuest: من يستطيع استخدامها، وما مسؤولية كل طرف، وما نحب أن نجده في التعامل مع المحتوى والأكاديمية.</p>
+    <p class="legal-meta">آخر تحديث: 11 ديسمبر 2026 · باستخدامك المنصة أو إنشاء حساب عليها، فإنك توافق على هذه الشروط وعلى <a href="privacy.html">سياسة الخصوصية</a> · قراءة في نحو 4 دقائق</p>
+  </div>
 
-  <section class="legal-section" id="who">
+  <aside class="legal-ticker" aria-label="أهم النقاط في هذه الصفحة">
+    <div class="legal-ticker__track">
+      <ul class="legal-ticker__group">
+          <li>المنصة مجانية بالكامل</li>
+          <li>الكود الذي تكتبه ملكك</li>
+          <li>حساب واحد لكل شخص</li>
+          <li>تحت 18 سنة تحتاج موافقة ولي أمرك</li>
+          <li>الشهادة يمكن التحقق منها برقمها</li>
+          <li>القانون الحاكم: مصر</li>
+      </ul>
+      <ul class="legal-ticker__group" aria-hidden="true">
+          <li>المنصة مجانية بالكامل</li>
+          <li>الكود الذي تكتبه ملكك</li>
+          <li>حساب واحد لكل شخص</li>
+          <li>تحت 18 سنة تحتاج موافقة ولي أمرك</li>
+          <li>الشهادة يمكن التحقق منها برقمها</li>
+          <li>القانون الحاكم: مصر</li>
+      </ul>
+    </div>
+  </aside>
+
+  <details class="legal-toc-mobile">
+    <summary>
+      <span class="legal-toc-mobile__label">الفهرس</span>
+      <span class="legal-toc-mobile__current" data-toc-current>من يستطيع استخدام المنصة</span>
+    </summary>
+    <nav aria-label="محتويات الصفحة">
+      <ol>
+        <li><a href="#who">من يستطيع استخدام المنصة</a></li>
+        <li><a href="#account">الحساب ومسؤوليته</a></li>
+        <li><a href="#behavior">التعامل داخل المنصة</a></li>
+        <li><a href="#content">المحتوى وملكيته</a></li>
+        <li><a href="#services">الخدمات الخارجية وكودي</a></li>
+        <li><a href="#certificates">الشهادات</a></li>
+        <li><a href="#availability">الخدمة والمسؤولية</a></li>
+        <li><a href="#suspend">إذا توقف حسابك</a></li>
+        <li><a href="#changes">إذا تغيّرت الشروط</a></li>
+        <li><a href="#law">القانون الحاكم</a></li>
+        <li><a href="#contact">التواصل معنا</a></li>
+      </ol>
+    </nav>
+  </details>
+
+  <div class="legal-body">
+    <aside class="legal-aside">
+      <nav class="legal-toc" aria-label="محتويات الصفحة">
+        <div class="legal-toc__head">
+          <p class="legal-toc__title">محتويات الصفحة</p>
+          <span class="legal-toc__count" data-toc-count aria-hidden="true">القسم 1 من 11</span>
+        </div>
+        <div class="legal-toc__track" aria-hidden="true"><span></span></div>
+        <ol>
+        <li><a href="#who">من يستطيع استخدام المنصة</a></li>
+        <li><a href="#account">الحساب ومسؤوليته</a></li>
+        <li><a href="#behavior">التعامل داخل المنصة</a></li>
+        <li><a href="#content">المحتوى وملكيته</a></li>
+        <li><a href="#services">الخدمات الخارجية وكودي</a></li>
+        <li><a href="#certificates">الشهادات</a></li>
+        <li><a href="#availability">الخدمة والمسؤولية</a></li>
+        <li><a href="#suspend">إذا توقف حسابك</a></li>
+        <li><a href="#changes">إذا تغيّرت الشروط</a></li>
+        <li><a href="#law">القانون الحاكم</a></li>
+        <li><a href="#contact">التواصل معنا</a></li>
+        </ol>
+        <p class="legal-toc__status" aria-hidden="true"><span data-toc-current>من يستطيع استخدام المنصة</span></p>
+      </nav>
+    </aside>
+    <div class="legal-content">
+<section class="legal-section" id="who">
     <h2>1. من يستطيع استخدام المنصة</h2>
     <ul>
       <li>المنصة مجانية بالكامل، ومتاحة لطلاب البرمجة من 10 سنوات وأكثر.</li>
@@ -163,6 +223,13 @@
       <li><a href="contact.html">تواصل معنا</a></li>
     </ul>
   </section>
+    </div>
+  </div>
+
+  <button class="legal-top" type="button" hidden>
+    <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M8 13V3M3.5 7.5 8 3l4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    أعلى الصفحة
+  </button>
 </main>
 
 <footer class="legal-footer">
