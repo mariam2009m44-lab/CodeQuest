@@ -7,8 +7,9 @@
  var fontOk=false;
  function addFont(){
   if(fontOk)return;fontOk=true;
-  var st=document.createElement('style');st.textContent='.cq-wa{font-family:"Noto Sans Arabic","Noto Naskh Arabic","Geeza Pro",Tahoma,sans-serif;font-weight:inherit}';document.head.appendChild(st);
-  var l=document.createElement('link');l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?family=Noto+Sans+Arabic:wght@400;500;600;700;800&text=%D9%88&display=swap';document.head.appendChild(l);
+  // Self-hosted single glyph: no request leaves the site for it.
+  var base=((document.currentScript&&document.currentScript.src)||'').replace(/js\/wa-fix\.js.*$/,'');
+  var st=document.createElement('style');st.textContent='@font-face{font-family:"CQ Wa";font-style:normal;font-weight:400 800;font-display:swap;src:url('+base+'assets/fonts/noto-wa.woff2) format("woff2");unicode-range:U+648}.cq-wa{font-family:"CQ Wa","Noto Sans Arabic","Noto Naskh Arabic","Geeza Pro",Tahoma,sans-serif;font-weight:inherit}';document.head.appendChild(st);
  }
  function skip(el){for(;el&&el.nodeType===1;el=el.parentNode){if(SKIP[el.tagName.toUpperCase()]||el.isContentEditable||(el.classList&&(el.classList.contains('cq-wa')||el.classList.contains('CodeMirror'))))return true}return false}
  function fix(node){
