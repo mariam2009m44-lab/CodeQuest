@@ -10,8 +10,7 @@ const PUBLIC_PAGES = new Set([
   "demo.html",
   "privacy.html",
   "parents-guide.html",
-  "offline.html",
-  "languages.html"
+  "offline.html"
 ]);
 
 const currentPage =
