@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta name="robots" content="noindex,nofollow">
+<meta charset="UTF-8">
+<link rel="canonical" href="https://codequest-mu-six.vercel.app/piano.html">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#080b16">
+<meta name="description" content="بيانو كودي: اختار أغنية، والصفحة تنوّر المفتاح الجاي بالترتيب وتستنى لحد ما تدوس عليه. بطّئ السرعة، أعد أي مقطع، أو افتح ملف MIDI من عندك.">
+<title>بيانو كودي — اعزف بالأزرار | CodeQuest</title>
+<link rel="manifest" href="./manifest.json">
+<link rel="icon" type="image/svg+xml" href="./assets/brand/codequest-logo.svg">
+<link rel="icon" href="./favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
+<link rel="apple-touch-icon" href="./icons/icon-192.png">
+<link rel="stylesheet" href="css/fonts.css">
+<script src="js/theme.js"></script>
+<script src="./js/pwa.js" defer></script>
+<link rel="stylesheet" href="css/theme.css">
+<link rel="stylesheet" href="css/piano.css">
+<script src="js/wa-fix.js" defer></script>
+<link rel="stylesheet" href="css/legal.css">
+</head>
+<body class="legal-page">
+<a class="cq-skip-link" href="#main-content">تخطّي إلى المحتوى الرئيسي</a>
+
+<header class="legal-header">
+  <a class="legal-brand" href="index.html">
+    <img src="assets/brand/codequest-logo.svg" alt="" width="29" height="36" decoding="async">
+    CodeQuest
+  </a>
+  <nav class="legal-nav" aria-label="روابط عامة">
+    <a href="index.html">الرئيسية</a>
+    <a href="academy-hub.html">مجتمع الأكاديمية</a>
+    <a href="instructor-portal.html">للمدرّبين</a>
+    <a href="privacy.html">الخصوصية</a>
+    <a href="terms.html">الشروط</a>
+    <a href="cookies.html">الكوكيز</a>
+    <a href="contact.html">تواصل</a>
+  </nav>
+</header>
+
+<main class="legal-main" id="main-content">
+
+  <div class="pn-hero">
+    <span class="pn-eyebrow">CODEQUEST · PIANO</span>
+    <h1>بيانو كودي</h1>
+    <p class="pn-lead">اختار أغنية، والصفحة تنوّر المفتاح الجاي بالترتيب وتستنى لحد ما تدوس عليه. مش لازم تحفظ اللحن ولا تقرا نوتة.</p>
+  </div>
+
+  <section class="pn-panel" aria-labelledby="pnPickTitle">
+    <h2 id="pnPickTitle">اختار أغنية</h2>
+    <div class="pn-songs" id="songList" role="group" aria-label="قائمة الأغاني"></div>
+    <p class="pn-hint">تحت كل أغنية مكتوب مصدر نغماتها. والأغاني اللي مش في القائمة تتفتح من ملف MIDI في آخر الصفحة.</p>
+  </section>
+
+  <section class="pn-panel" aria-labelledby="pnPlayTitle">
+    <div class="pn-stage-head">
+      <div>
+        <h2 id="pnPlayTitle">المشغّل</h2>
+        <p class="pn-song-meta" id="songMeta">اختار أغنية الأول.</p>
+      </div>
+      <p class="pn-count" id="noteCount" aria-live="polite"></p>
+    </div>
+
+    <div class="pn-next" id="nextCard">
+      <span class="pn-next__label">المفتاح الجاي</span>
+      <span class="pn-next__name" id="nextName">—</span>
+      <span class="pn-next__ar" id="nextAr"></span>
+    </div>
+
+    <div class="pn-keys-wrap">
+      <div class="pn-keys" id="pianoKeys" role="group" aria-label="مفاتيح البيانو" dir="ltr"></div>
+    </div>
+
+    <div class="pn-controls">
+      <button class="pn-btn pn-btn--primary" id="btnStart" type="button">ابدأ</button>
+      <button class="pn-btn" id="btnListen" type="button">اسمع اللحن</button>
+      <button class="pn-btn" id="btnAgain" type="button">أعد المقطع</button>
+      <button class="pn-btn" id="btnRestart" type="button">من الأول</button>
+    </div>
+
+    <div class="pn-controls pn-controls--split">
+      <div class="pn-sections">
+        <button class="pn-btn pn-btn--small" id="btnPrevSection" type="button">المقطع السابق</button>
+        <span class="pn-section-label" id="sectionLabel">—</span>
+        <button class="pn-btn pn-btn--small" id="btnNextSection" type="button">المقطع التالي</button>
+      </div>
+      <div class="pn-speed" role="group" aria-label="السرعة">
+        <span class="pn-speed__label">السرعة</span>
+        <button class="pn-chip" type="button" data-speed="0.5" aria-pressed="false">٠٫٥×</button>
+        <button class="pn-chip" type="button" data-speed="0.75" aria-pressed="false">٠٫٧٥×</button>
+        <button class="pn-chip" type="button" data-speed="1" aria-pressed="true">١×</button>
+      </div>
+    </div>
+
+    <div class="pn-progress" aria-hidden="true"><span class="pn-progress__bar" id="progressBar"></span></div>
+    <p class="pn-status" id="status" role="status" aria-live="polite"></p>
+  </section>
+
+  <section class="pn-panel" aria-labelledby="pnMidiTitle">
+    <h2 id="pnMidiTitle">ملف MIDI من عندك</h2>
+    <p class="pn-hint">لو فيه ملف MIDI لأي أغنية، افتحه هنا والصفحة تقرا نغماته على جهازك. الملف ما بيترفعش لأي مكان، وبيفضل على جهازك بس.</p>
+    <div class="pn-midi">
+      <label class="pn-file">
+        <input type="file" id="midiFile" accept=".mid,.midi,audio/midi,audio/x-midi">
+        <span>اختار ملف .mid</span>
+      </label>
+      <label class="pn-track" id="trackRow" hidden>
+        <span>المسار</span>
+        <select id="trackSelect"></select>
+      </label>
+    </div>
+    <p class="pn-hint">ملف الأغنية الحديثة بيبقى محمي بحقوق صاحبه، فاستخدمه لنفسك في البيت مش لرفعه على النت.</p>
+    <p class="pn-status" id="midiStatus" role="status" aria-live="polite"></p>
+  </section>
+
+  <section class="pn-panel pn-panel--flat" aria-labelledby="pnKeyTitle">
+    <h2 id="pnKeyTitle">أسماء المفاتيح</h2>
+    <ul class="pn-legend">
+      <li><b>C4</b> دو الوسط</li>
+      <li><b>D4</b> ري</li>
+      <li><b>E4</b> مي</li>
+      <li><b>F4</b> فا</li>
+      <li><b>G4</b> صول</li>
+      <li><b>A4</b> لا</li>
+      <li><b>B4</b> سي</li>
+      <li>الرقم ٤ معناه الأوكتاف اللي في نص البيانو، والرقم ٥ اللي فوقه. والعلامة ♯ معناها نصف درجة أعلى.</li>
+    </ul>
+  </section>
+
+</main>
+
+<footer class="legal-footer cq-legal-footer">
+  <div class="legal-footer__inner">
+    <a class="legal-footer__identity" href="index.html">
+      <img src="assets/brand/codequest-logo.svg" alt="" width="22" height="28" decoding="async">
+      CodeQuest
+    </a>
+    <p>أكاديمية برمجة تفاعلية بالعربي.</p>
+    <nav class="legal-footer__links" aria-label="روابط الفوتر">
+      <a href="index.html">الرئيسية</a>
+      <a href="privacy.html">سياسة الخصوصية</a>
+      <a href="terms.html">شروط الاستخدام</a>
+      <a href="resources.html">ارفع مشروعك</a>
+      <a href="articles/index.html">المقالات</a>
+      <a href="cookies.html">ملفات تعريف الارتباط</a>
+      <a href="contact.html">تواصل معنا</a>
+      <a href="learning-studio/verify.html">التحقق من شهادة</a>
+    </nav>
+    <span class="legal-footer__copy">© 2026 CodeQuest</span>
+  </div>
+</footer>
+
+<script src="js/piano-songs.js"></script>
+<script src="js/piano.js"></script>
+</body>
+</html>
