@@ -2,13 +2,18 @@
    because in Cairo it looks like a Latin "g" next to Latin letters. Text content, answers and data are not changed: the letter is only wrapped in a span. */
 (function(){
  if(window.__cqWaFix)return;window.__cqWaFix=true;
+ // Resolve the script's own folder now, while document.currentScript is still set: this runs inside a deferred
+ // script, so addFont() later would see currentScript as null and a relative font URL would 404 on subfolder pages.
+ var SCRIPT_BASE=(function(){var s=document.currentScript&&document.currentScript.src;
+  if(!s){var a=document.getElementsByTagName('script');for(var i=a.length-1;i>=0;i--){if(/js\/wa-fix\.js/.test(a[i].src||'')){s=a[i].src;break}}}
+  return (s||'').replace(/js\/wa-fix\.js.*$/,'');})();
  var RE=/(^|[^\u0600-\u06FFA-Za-z0-9_])\u0648(?=[A-Za-z]|$)/;
  var SKIP={SCRIPT:1,STYLE:1,TEXTAREA:1,INPUT:1,SELECT:1,OPTION:1,NOSCRIPT:1,CODE:1,PRE:1,SVG:1,CANVAS:1};
  var fontOk=false;
  function addFont(){
   if(fontOk)return;fontOk=true;
   // Self-hosted single glyph: no request leaves the site for it.
-  var base=((document.currentScript&&document.currentScript.src)||'').replace(/js\/wa-fix\.js.*$/,'');
+  var base=SCRIPT_BASE;
   var st=document.createElement('style');st.textContent='@font-face{font-family:"CQ Wa";font-style:normal;font-weight:400 800;font-display:swap;src:url('+base+'assets/fonts/noto-wa.woff2) format("woff2");unicode-range:U+648}.cq-wa{font-family:"CQ Wa","Noto Sans Arabic","Noto Naskh Arabic","Geeza Pro",Tahoma,sans-serif;font-weight:inherit}';document.head.appendChild(st);
  }
  function skip(el){for(;el&&el.nodeType===1;el=el.parentNode){if(SKIP[el.tagName.toUpperCase()]||el.isContentEditable||(el.classList&&(el.classList.contains('cq-wa')||el.classList.contains('CodeMirror'))))return true}return false}
