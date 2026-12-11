@@ -4,8 +4,8 @@ const fs = require("fs");
 const path = require("path");
 
 const root = path.join(__dirname, "..", "..");
-const LEGAL = ["privacy.html", "terms.html", "contact.html"];
-// Public pages a visitor can reach without an account: the footer must carry the three legal links.
+const LEGAL = ["privacy.html", "terms.html", "cookies.html", "contact.html"];
+// Public pages a visitor can reach without an account: the footer must carry the legal links.
 const PUBLIC_SHELL = [
   "index.html",
   "competitions.html",
@@ -92,4 +92,23 @@ test("privacy page: states the retention and rights sections the platform actual
   // deleted automatically from the app itself.
   assert.ok(!/حذف فوري/.test(s), "privacy.html must not promise instant deletion");
   assert.ok(!/مشفرة/.test(s), "privacy.html must not claim encryption");
+});
+
+test("cookies page: describes the storage the site really uses, and says there are no cookies", () => {
+  const s = read("cookies.html");
+  const walk = (dir) => fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
+    if (["node_modules", ".git", "tests", "docs"].includes(e.name)) return [];
+    const full = path.join(dir, e.name);
+    if (e.isDirectory()) return walk(full);
+    return /\.(html|js|mjs)$/.test(e.name) ? [full] : [];
+  });
+  const cookieWriters = walk(root).filter((f) => /document\.cookie\s*=/.test(fs.readFileSync(f, "utf8")));
+  assert.deepEqual(cookieWriters, [], "no page may start setting cookies without this page being rewritten");
+  assert.ok(/لا يضع موقع CodeQuest أي ملفات تعريف ارتباط/.test(s), "cookies.html must state that the site sets no cookies");
+  for (const name of ["localStorage", "sessionStorage", "IndexedDB", "Cache Storage", "cody-academy-v11"]) {
+    assert.ok(s.includes(name), "cookies.html must name " + name);
+  }
+  assert.ok(/روابط تابعة/.test(s), "cookies.html needs the affiliate sentence");
+  const outbound = s.replace(/https:\/\/(fonts\.googleapis\.com|fonts\.gstatic\.com|codequest-mu-six\.vercel\.app)/g, "");
+  assert.ok(!/https?:\/\//.test(outbound), "cookies.html must not carry outbound affiliate links yet");
 });
