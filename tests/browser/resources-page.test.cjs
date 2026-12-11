@@ -6,7 +6,7 @@ test('resources page exists, is indexable and lists the free options first',()=>
   const s=read('resources.html');
   assert.ok(!/name="robots" content="[^"]*noindex/.test(s),'the page is indexable');
   assert.match(s,/<h1>ارفع مشروعك أونلاين<\/h1>/);
-  const free=s.indexOf('خيارات مجانية'), paid=s.indexOf('دومين خاص أو استضافة مدفوعة');
+  const free=s.indexOf('ثلاث خدمات مجانية'), paid=s.indexOf('دومين خاص أو استضافة مدفوعة');
   assert.ok(free>0&&paid>free,'the free section comes before the paid one');
   for(const name of ['GitHub Pages','Netlify','Vercel']) assert.ok(s.includes(name),name+' is described');
   assert.match(s,/لا يمنح درجات إضافية/,'no promises about grades or jobs');
