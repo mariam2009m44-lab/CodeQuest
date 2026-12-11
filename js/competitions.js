@@ -48,7 +48,10 @@ document.querySelectorAll(".chip").forEach(b => b.addEventListener("click", () =
   let user; try { user = await requireUser(); } catch (e) {
     const msg = el("p", "status", "سجّل الدخول لعرض المسابقات المناسبة لك. "), a = el("a", "", "تسجيل الدخول");
     a.href = "login.html?next=competitions.html"; msg.append(a);
-    // Technical reason line (no personal data) so a failed session check can be diagnosed from a screenshot.
+    // The technical reason line is for support screenshots only: add ?diag=1 to the URL to see it.
+    const diag = new URLSearchParams(location.search).get("diag") === "1";
+    if (!diag) { listEl.replaceChildren(msg); return; }
+    // No personal data here: host, storage state and the session error only.
     let store = "ok"; try { localStorage.setItem("cq_probe", "1"); localStorage.removeItem("cq_probe"); } catch { store = "blocked"; }
     let persist = "ok"; try { if ((await authPersistenceReady) === false) persist = "failed"; } catch { persist = "failed"; }
     const standalone = (window.matchMedia && matchMedia("(display-mode: standalone)").matches) || navigator.standalone === true;
