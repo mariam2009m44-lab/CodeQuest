@@ -445,17 +445,17 @@ async function openChat() {
   try {
     const health = await getServiceHealth();
     if (health.configured === false) {
-      const message = "كودي غير متاح حاليًا لأن مفتاح Gemini غير مضبوط على خادم المنصة. دي مشكلة إعدادات في الخادم، مش في سؤالك.";
+      const message = "كودي مش متاح حاليًا. جرّب تاني بعد شوية، ولو المشكلة استمرت كلّم فريق المنصة.";
       setStatus(message, "error");
       addServiceNotice(message);
     } else if (health.quotaAvailable === false) {
-      const message = "كودي متوقف مؤقتًا لأن حماية الاستخدام اليومي غير مفعّلة على الخادم.";
+      const message = "كودي مش متاح حاليًا. جرّب تاني بعد شوية.";
       setStatus(message, "error");
       addServiceNotice(message);
     } else if (health.ready === true) {
-      setStatus("إعدادات كودي موجودة. توافر الرد يتأكد عند إرسال السؤال.", "info");
+      setStatus("كودي متاح للأسئلة.", "info");
     } else {
-      const message = "خدمة كودي استجابت، لكن إعداداتها غير مكتملة حتى الآن.";
+      const message = "كودي مش متاح حاليًا. جرّب تاني بعد شوية.";
       setStatus(message, "info");
       addServiceNotice(message);
     }
@@ -796,7 +796,7 @@ async function handleCodySubmit(event) {
 
     setStatus("لم يصل رد. التفاصيل وزر إعادة المحاولة في المحادثة.", "error");
     // Show failures in the conversation itself, not only in the small status line.
-    // This makes missing Worker/Gemini configuration visible to the learner.
+    // The learner sees a plain explanation and a retry button, not raw service detail.
     addMessage("مش قادر أرد على السؤال دلوقتي: " + message, "model", null, {
       retryText: question
     });
