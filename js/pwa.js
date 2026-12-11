@@ -31,6 +31,7 @@
   function removeEntry() {
     var entry = document.getElementById("cqInstallEntry");
     if (entry) entry.remove();
+    releaseSpace();
   }
 
   // The entry never covers the page: it sits above any fixed bottom bar (measured, not guessed), can be dismissed for 14 days,
@@ -60,9 +61,26 @@
     if (!entry) return;
     entry.style.bottom = (Math.round(bottomBarHeight()) + 14) + "px";
   }
+  // Entry point only where it belongs: the home page and the academy hub.
+  var INSTALL_PAGES = ["/", "/index.html", "/academy-hub.html"];
+  function onInstallPage() {
+    var path = location.pathname.replace(/\/index\.html$/, "/");
+    return INSTALL_PAGES.indexOf(path) !== -1;
+  }
+  var savedBodyPadding = null;
+  function reserveSpace(entry) {
+    if (savedBodyPadding === null) savedBodyPadding = document.body.style.paddingBottom || "";
+    var h = entry.getBoundingClientRect().height || 44;
+    document.body.style.paddingBottom = Math.round(h + 26) + "px";
+  }
+  function releaseSpace() {
+    if (savedBodyPadding === null) return;
+    document.body.style.paddingBottom = savedBodyPadding;
+    savedBodyPadding = null;
+  }
   function showInstallEntry() {
     if (isStandalone || dismissed() || document.getElementById("cqInstallEntry")) return;
-    if (/\/(learning-studio|game-[a-z-]+|lecture|learning)(\/|\.html|$)/.test(location.pathname)) return;
+    if (!onInstallPage()) return;
     var box = document.createElement("div");
     box.id = "cqInstallEntry";
     box.style.cssText = "position:fixed;right:14px;bottom:14px;z-index:900;display:inline-flex;align-items:center;gap:6px;direction:rtl;max-width:calc(100vw - 28px)";
@@ -86,6 +104,7 @@
     x.addEventListener("click", function () { try { localStorage.setItem(DISMISS_KEY, String(Date.now())); } catch (e) {} removeEntry(); });
     box.appendChild(btn); box.appendChild(x);
     document.body.appendChild(box);
+    reserveSpace(box);
     placeEntry();
     setTimeout(placeEntry, 600); setTimeout(placeEntry, 2000);
     window.addEventListener("resize", placeEntry);

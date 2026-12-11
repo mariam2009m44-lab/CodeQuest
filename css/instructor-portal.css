@@ -3,8 +3,8 @@
 body{margin:0;background:var(--ip-paper);color:var(--ip-ink);font-family:"Cairo",system-ui,sans-serif}
 a{color:inherit}
 .ip-header{height:72px;padding:0 max(24px,calc((100% - 1160px)/2));display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--ip-line);background:rgba(255,255,255,.88)}
-.ip-brand{display:flex;align-items:center;gap:10px;text-decoration:none;font:750 16px Arial,sans-serif;direction:ltr}
-.ip-brand span{display:grid;place-items:center;width:30px;height:30px;border-radius:9px;background:#1d1d1f;color:#fff;font-size:10px}
+.ip-brand{display:flex;align-items:center;gap:9px;text-decoration:none;font:800 17px Cairo,"Segoe UI",sans-serif;color:#182235}
+.ip-brand img{display:block;width:26px;height:32px;object-fit:contain}
 .ip-header nav{display:flex;gap:24px}.ip-header nav a{color:var(--ip-muted);font-size:12px;text-decoration:none}.ip-header nav a:hover{color:var(--ip-blue)}
 .ip-main{width:min(1160px,calc(100% - 40px));margin:auto}
 .ip-hero{min-height:570px;padding:90px 0 75px;display:grid;grid-template-columns:1fr .9fr;align-items:center;gap:clamp(40px,7vw,90px)}
@@ -26,7 +26,7 @@ a{color:inherit}
 [hidden]{display:none!important}
 html[data-theme="dark"]{color-scheme:dark;--ip-ink:#f3f4ff;--ip-muted:#aeb8d0;--ip-line:#30395a;--ip-blue:#8f86ff;--ip-paper:#080b18}
 html[data-theme="dark"] .ip-header{background:rgba(8,11,24,.9);border-bottom-color:#262c4e}
-html[data-theme="dark"] .ip-brand span{background:#262a5e;color:#b9a6ff}
+
 html[data-theme="dark"] .ip-header nav a{color:#8b94b8}html[data-theme="dark"] .ip-header nav a:hover{color:#b9a6ff}
 html[data-theme="dark"] .ip-eyebrow{color:#7e87ad}
 html[data-theme="dark"] .ip-copy h1 span{color:#b9a6ff}

@@ -27,9 +27,6 @@
     margin: 0;
     min-height: 100vh;
     min-height: 100dvh;
-    display: grid;
-    place-items: center;
-    padding: 24px;
     background:
       radial-gradient(ellipse at 78% 8%, rgba(109, 92, 246, 0.22), transparent 46%),
       radial-gradient(ellipse at 12% 92%, rgba(54, 191, 229, 0.14), transparent 44%),
@@ -38,6 +35,12 @@
     font-family: Cairo, system-ui, sans-serif;
     line-height: 1.7;
     text-align: center;
+  }
+  .nf {
+    display: grid;
+    place-items: center;
+    min-height: 60vh;
+    padding: 40px 0 56px;
   }
   .wrap { width: 100%; max-width: 560px; }
   .brand {
@@ -108,10 +111,25 @@
 </style>
   <link rel="stylesheet" href="css/legal.css">
 </head>
-<body>
-  <main class="wrap">
-    <a class="brand" href="index.html"><span>&lt;/&gt;</span> CodeQuest</a>
-    <section class="card">
+<body class="legal-page">
+  <header class="legal-header">
+    <a class="legal-brand" href="index.html">
+      <img src="assets/brand/codequest-logo.svg" alt="" width="29" height="36" decoding="async">
+      CodeQuest
+    </a>
+    <nav class="legal-nav" aria-label="روابط عامة">
+      <a href="index.html">الرئيسية</a>
+      <a href="academy-hub.html">مجتمع الأكاديمية</a>
+      <a href="instructor-portal.html">للمدرّبين</a>
+      <a href="privacy.html">الخصوصية</a>
+      <a href="terms.html">الشروط</a>
+      <a href="cookies.html">الكوكيز</a>
+      <a href="contact.html">تواصل</a>
+    </nav>
+  </header>
+  <main class="legal-main" id="main-content">
+  <div class="nf">
+  <section class="card">
       <p class="code" aria-hidden="true">404</p>
       <h1>الصفحة غير موجودة</h1>
       <p>الرابط قديم أو فيه غلطة إملائية. من هنا تقدر ترجع تكمّل من المكان المناسب.</p>
@@ -122,7 +140,29 @@
       </div>
       <p class="hint">لو الرابط وصلك من جوه المنصة، جرّب تحديث الصفحة أو ارجع خطوة واحدة.</p>
     </section>
-  <footer class="cq-legal-footer">
+  </div>
+  </main>
+  <footer class="legal-footer">
+  <div class="legal-footer__inner">
+    <a class="legal-footer__identity" href="index.html">
+      <img src="assets/brand/codequest-logo.svg" alt="" width="22" height="28" decoding="async">
+      CodeQuest
+    </a>
+    <p>أكاديمية برمجة تفاعلية بالعربي.</p>
+    <nav class="legal-footer__links" aria-label="روابط الفوتر">
+      <a href="index.html">الرئيسية</a>
+      <a href="privacy.html">سياسة الخصوصية</a>
+      <a href="terms.html">شروط الاستخدام</a>
+      <a href="resources.html">ارفع مشروعك</a>
+      <a href="articles/index.html">المقالات</a>
+      <a href="cookies.html">ملفات تعريف الارتباط</a>
+      <a href="contact.html">تواصل معنا</a>
+      <a href="learning-studio/verify.html">التحقق من شهادة</a>
+    </nav>
+    <span class="legal-footer__copy">© 2026 CodeQuest</span>
+  </div>
+  </footer>
+<footer class="cq-legal-footer">
   <a href="articles/index.html">المقالات</a>
   <a href="privacy.html">سياسة الخصوصية</a>
   <a href="terms.html">شروط الاستخدام</a>
@@ -131,6 +171,5 @@
   <a href="contact.html">تواصل معنا</a>
   <span class="cq-legal-footer__copy">© 2026 CodeQuest</span>
 </footer>
-</main>
 </body>
 </html>
