@@ -68,7 +68,7 @@ export function parseIntro(source,language){
  }
   if(language==='python'&&is('print')){nodes.push(printCall(['print','('],true));continue}
   if(language==='javascript'&&is('console')){nodes.push(printCall(['console','.','log','('],true));continue}
-  if(language==='java'&&is('System')){expect('System');expect('.');expect('out');expect('.');const method=take().v;if(!['print','println'].includes(method))throw new UnsupportedSyntax('أمر العرض هو print أوprintln');nodes.push(printCall(['('],method==='println'));continue}
+  if(language==='java'&&is('System')){expect('System');expect('.');expect('out');expect('.');const method=take().v;if(!['print','println'].includes(method))throw new UnsupportedSyntax('أمر العرض هو print أو println');nodes.push(printCall(['('],method==='println'));continue}
   if(language==='cpp'&&is('*')){take();const name=id();expect('=');const value=expression();finish();nodes.push({type:'deref-assign',name,value});continue}
   if((['python','javascript'].includes(language)||(language==='java'&&tokens[i+2]?.v==='add'))&&tokens[i].kind==='id'&&tokens[i+1]?.v==='.'){
  const name=id();expect('.');const method=id();expect('(');const args=[];if(!is(')')){args.push(expression());while(is(',')){take();args.push(expression())}}expect(')');finish();nodes.push({type:'method',name,method,args});continue;
