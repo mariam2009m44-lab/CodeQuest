@@ -30,6 +30,8 @@
 <link rel="stylesheet" href="css/legal.css">
 <script src="js/wa-fix.js" defer></script>
 <script src="js/legal.js" defer></script>
+  <link rel="stylesheet" href="css/feedback.css">
+  <script src="js/feedback.js" defer></script>
 </head>
 <body class="legal-page">
 <a class="cq-skip-link" href="#main-content">تخطّي إلى المحتوى الرئيسي</a>
@@ -92,6 +94,7 @@
       <ol>
         <li><a href="#email">بريد التواصل</a></li>
         <li><a href="#what-to-send">ما تكتبه في الرسالة</a></li>
+        <li><a href="#feedback">قل لنا ما رأيك</a></li>
         <li><a href="#requests">طلبات البيانات والحذف</a></li>
         <li><a href="#other">قبل أن ترسل، قد تجد الإجابة هنا</a></li>
       </ol>
@@ -103,12 +106,13 @@
       <nav class="legal-toc" aria-label="محتويات الصفحة">
         <div class="legal-toc__head">
           <p class="legal-toc__title">محتويات الصفحة</p>
-          <span class="legal-toc__count" data-toc-count aria-hidden="true">القسم 1 من 4</span>
+          <span class="legal-toc__count" data-toc-count aria-hidden="true">القسم 1 من 5</span>
         </div>
         <div class="legal-toc__track" aria-hidden="true"><span></span></div>
         <ol>
         <li><a href="#email">بريد التواصل</a></li>
         <li><a href="#what-to-send">ما تكتبه في الرسالة</a></li>
+        <li><a href="#feedback">قل لنا ما رأيك</a></li>
         <li><a href="#requests">طلبات البيانات والحذف</a></li>
         <li><a href="#other">قبل أن ترسل، قد تجد الإجابة هنا</a></li>
         </ol>
@@ -134,6 +138,64 @@
       <li>إذا كانت المشكلة في شهادة: رقم الشهادة.</li>
       <li>صورة للشاشة إذا كانت المشكلة مرئية، وهذا يساعدنا على إيجاد السبب أسرع.</li>
     </ul>
+  </section>
+
+  <section class="legal-section" id="feedback">
+    <h2>قل لنا ما رأيك</h2>
+    <p>أي شيء يزعجك في الموقع أو في درس، أو فكرة تراها مفيدة، اكتبها هنا. نقرأ كل رسالة، ونردّ إذا تركت وسيلة تواصل.</p>
+    <form class="fb-form" id="feedbackForm" novalidate>
+      <fieldset class="fb-field">
+        <legend>نوع الرسالة</legend>
+        <div class="fb-kinds">
+          <label class="fb-chip"><input type="radio" name="kind" value="problem" checked><span>مشكلة</span></label>
+          <label class="fb-chip"><input type="radio" name="kind" value="suggestion"><span>اقتراح</span></label>
+        </div>
+      </fieldset>
+
+      <fieldset class="fb-field" id="fbScale">
+        <legend>تقييمك للمنصة من ١٠</legend>
+        <div class="fb-scale">
+            <label><input type="radio" name="rating" value="1" aria-label="١ من ١٠"><span>١</span></label>
+            <label><input type="radio" name="rating" value="2" aria-label="٢ من ١٠"><span>٢</span></label>
+            <label><input type="radio" name="rating" value="3" aria-label="٣ من ١٠"><span>٣</span></label>
+            <label><input type="radio" name="rating" value="4" aria-label="٤ من ١٠"><span>٤</span></label>
+            <label><input type="radio" name="rating" value="5" aria-label="٥ من ١٠"><span>٥</span></label>
+            <label><input type="radio" name="rating" value="6" aria-label="٦ من ١٠"><span>٦</span></label>
+            <label><input type="radio" name="rating" value="7" aria-label="٧ من ١٠"><span>٧</span></label>
+            <label><input type="radio" name="rating" value="8" aria-label="٨ من ١٠"><span>٨</span></label>
+            <label><input type="radio" name="rating" value="9" aria-label="٩ من ١٠"><span>٩</span></label>
+            <label><input type="radio" name="rating" value="10" aria-label="١٠ من ١٠"><span>١٠</span></label>
+        </div>
+      </fieldset>
+
+      <div class="fb-field">
+        <label for="fbMessage">اكتب رسالتك</label>
+        <textarea id="fbMessage" name="message" rows="5" maxlength="1200"></textarea>
+        <p class="fb-hint">كلما كان الوصف أوضح، كان الإصلاح أسرع.</p>
+      </div>
+
+      <div class="fb-row">
+        <div class="fb-field">
+          <label for="fbName">اسمك (اختياري)</label>
+          <input type="text" id="fbName" name="name" maxlength="60" autocomplete="name">
+        </div>
+        <div class="fb-field">
+          <label for="fbContact">وسيلة تواصل: بريد أو واتساب (اختياري)</label>
+          <input type="text" id="fbContact" name="contact" maxlength="120" autocomplete="email">
+        </div>
+      </div>
+
+      <p class="fb-note">لا تكتب كلمة مرور، ولا بيانات شخصية أكثر مما تحتاج.</p>
+
+      <div class="fb-trap" aria-hidden="true">
+        <label for="fbWebsite">لا تملأ هذا الحقل</label>
+        <input type="text" id="fbWebsite" name="website" tabindex="-1" autocomplete="off">
+      </div>
+
+      <button class="fb-submit" type="submit">إرسال الرسالة</button>
+      <p class="fb-status" id="fbStatus" role="status" aria-live="polite"></p>
+    </form>
+    <p class="legal-note">ما ترسله يُحفظ في قاعدة بيانات المنصة ويصل إلى إدارة المنصة. لا يُستخدم لغير قراءة الملاحظات والردّ.</p>
   </section>
 
   <section class="legal-section" id="requests">
