@@ -348,6 +348,15 @@ html[data-theme="light"] .cq-art-btn--primary { color: #fff; }
 .cq-art-featured:hover { border-color: color-mix(in srgb, var(--art-accent) 50%, transparent); transform: translateY(-2px); }
 .cq-art-featured__media { position: relative; min-height: 240px; overflow: hidden; }
 .cq-art-featured__media img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.cq-art-featured__media::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(180deg, rgba(8, 11, 24, 0.54) 0%, rgba(8, 11, 24, 0.0) 40%, rgba(8, 11, 24, 0.66) 100%);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+}
 .cq-art-featured__body { padding: clamp(20px, 3vw, 34px); display: flex; flex-direction: column; justify-content: center; }
 .cq-art-featured__tag {
   align-self: flex-start;
@@ -373,6 +382,19 @@ html[data-theme="light"] .cq-art-btn--primary { color: #fff; }
   color: var(--art-accent);
   font-size: 12px;
   font-weight: 800;
+}
+
+/* ---------- Photographs ----------
+   The article layer uses real photographs. They are served from this domain as AVIF with a WebP
+   fallback (assets/articles/), framed in the same rounded card and header shells as before, and
+   finished with a navy scrim so they sit inside the dark brand instead of looking like stock art. */
+.cq-photo { display: block; width: 100%; height: 100%; }
+.cq-photo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: saturate(0.86) contrast(1.04) brightness(0.92);
 }
 
 /* ---------- Cards grid ---------- */
@@ -408,6 +430,15 @@ html[data-theme="light"] .cq-art-btn--primary { color: #fff; }
   aspect-ratio: 3 / 2;
   overflow: hidden;
   background: #0b1020;
+}
+.cq-art-card__media::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(180deg, rgba(8, 11, 24, 0.58) 0%, rgba(8, 11, 24, 0.10) 44%, rgba(8, 11, 24, 0.72) 100%);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06);
 }
 .cq-art-card__media img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform 0.4s ease; }
 .cq-art-card:hover .cq-art-card__media img { transform: scale(1.04); }
@@ -587,7 +618,9 @@ html[data-theme="light"] .cq-art-btn--primary { color: #fff; }
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+  background:
+    linear-gradient(180deg, rgba(8, 11, 24, 0.46) 0%, rgba(8, 11, 24, 0.0) 34%, rgba(8, 11, 24, 0.60) 100%);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
   pointer-events: none;
 }
 .cq-article-hero__frame img { width: 100%; height: auto; display: block; }
@@ -682,7 +715,8 @@ html[data-theme="light"] .cq-art-btn--primary { color: #fff; }
 .cq-steps li {
   position: relative;
   margin: 0 0 12px;
-  padding: 14px 16px 14px 56px;
+  padding-block: 14px;
+  padding-inline: 56px 16px;
   border: 1px solid var(--art-line);
   border-radius: 14px;
   background: color-mix(in srgb, var(--art-panel) 70%, transparent);
@@ -1048,7 +1082,7 @@ html[data-theme="light"] .cq-art-btn--primary { color: #fff; }
   .cq-art-login { padding: 9px 13px; font-size: 11.5px; }
   .cq-article-body { font-size: 15.2px; line-height: 2.05; }
   .cq-article-body .cq-lede { font-size: 16.4px; }
-  .cq-steps li { padding: 13px 50px 13px 14px; font-size: 13.8px; }
+  .cq-steps li { padding-block: 13px; padding-inline: 50px 14px; font-size: 13.8px; }
   .cq-callout { padding: 14px 15px; font-size: 13.6px; }
   .cq-art-footer__inner { grid-template-columns: minmax(0, 1fr); gap: 18px; }
   .cq-art-float--three { display: none; }

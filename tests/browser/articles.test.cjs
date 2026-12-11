@@ -117,6 +117,10 @@ test("articles: every local link and asset resolves", () => {
     const refs = [
       ...[...s.matchAll(/href="([^"]+)"/g)].map((m) => m[1]),
       ...[...s.matchAll(/src="([^"]+)"/g)].map((m) => m[1]),
+      // every candidate in a srcset is a real file too
+      ...[...s.matchAll(/srcset="([^"]+)"/g)].flatMap((m) =>
+        m[1].split(",").map((part) => part.trim().split(/\s+/)[0]).filter(Boolean)
+      ),
     ];
     for (const ref of refs) {
       if (/^(https?:|mailto:|tel:|#|data:)/.test(ref)) continue;
@@ -209,5 +213,46 @@ test("articles: the pages render without sideways scroll and keep the empty ad s
     }
   } finally {
     await b.close();
+  }
+});
+
+test("articles: the artwork is a real photograph served from this domain, with a recorded source", () => {
+  const credits = read("assets/articles/CREDITS.md");
+  const used = new Set();
+  for (const page of ALL_PAGES) {
+    const s = read(page);
+    assert.ok(!/assets\/games\/learning\//.test(s), page + " must not fall back to the concept illustrations");
+    for (const m of s.matchAll(/<picture class="cq-photo">([\s\S]*?)<\/picture>/g)) {
+      const block = m[1];
+      assert.match(block, /type="image\/avif"[^>]*srcset="[^"]+480\.avif 480w/, page + " needs an AVIF source set");
+      assert.match(block, /type="image\/webp"[^>]*srcset="[^"]+1280\.webp 1280w/, page + " needs a WebP fallback set");
+      assert.match(block, /sizes="/, page + " needs a sizes attribute");
+      const src = block.match(/<img src="\.\.\/assets\/articles\/([a-z0-9-]+)-800\.webp"/);
+      assert.ok(src, page + " needs an img fallback inside the picture");
+      used.add(src[1]);
+    }
+  }
+  // Nothing is hotlinked: the pages never point at an image host.
+  for (const page of ALL_PAGES) {
+    const s = read(page);
+    assert.ok(!/images\.pexels\.com|unsplash\.com|images\.unsplash/.test(s), page + " must not hotlink a photo host");
+  }
+  assert.equal(used.size, 8, "eight different photographs are in use, got " + [...used].join(", "));
+  for (const slug of used) {
+    for (const w of [480, 800, 1280]) {
+      for (const ext of ["avif", "webp"]) {
+        const f = "assets/articles/" + slug + "-" + w + "." + ext;
+        assert.ok(fs.existsSync(path.join(root, f)), f + " is missing");
+        const kb = fs.statSync(path.join(root, f)).size / 1024;
+        assert.ok(kb < 110, f + " is " + Math.round(kb) + "KB, too heavy for a card image");
+      }
+    }
+    assert.ok(credits.includes("articles/" + slug + ".html"), "CREDITS.md must credit " + slug);
+  }
+  const rows = credits.split("\n").filter((line) => /^\| articles\//.test(line));
+  assert.equal(rows.length, 8, "CREDITS.md lists every photograph");
+  for (const row of rows) {
+    assert.match(row, /\|\s*\d+\s*\|/, "the credit names the source photo id");
+    assert.match(row, /https:\/\/www\.pexels\.com\/photo\/\d+\//, "the credit links the source page");
   }
 });
