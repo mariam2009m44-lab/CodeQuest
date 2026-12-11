@@ -10,6 +10,7 @@ import { handleExtra, EXTRA } from "./academy-do.js";
 import * as AUDIT from "./academy-audit-core.js";
 import { draftsFromCodeforces } from "./competitions-core.js";
 import { sendAdminNotice, readLastNotice } from "./academy-notify.js";
+import { validateFeedback, storeFeedback, countToday } from "./feedback-core.js";
 import { validateApplication, emptyDirectory, submitApplication, myStatus, listApplications, reviewApplication } from "./academy-core.js";
 import LESSON_ANSWERS from "./lesson-answers.json";
 import CURRICULUM_INDEX from "./curriculum-index.json";
@@ -1780,6 +1781,39 @@ export default {
     }
     if (url.pathname === "/api/games/points" && request.method === "POST") {
       return handleProgress(request, env, origin, "gamespoints");
+    }
+
+    // Public feedback from the contact page: no account, no cookie, no third party.
+    if (url.pathname === "/api/feedback" && request.method === "POST") {
+      if (request.headers.has("Origin") && !origin) {
+        return jsonResponse({ success: false, message: "origin" }, 403, null);
+      }
+      let body;
+      try {
+        body = await readBoundedJson(request, 8192);
+      } catch {
+        return jsonResponse({ success: false, message: "bad_request" }, 400, origin);
+      }
+      const checked = validateFeedback(body);
+      if (!checked.ok) {
+        return jsonResponse({ success: false, message: checked.reason }, 400, origin);
+      }
+      const result = await storeFeedback(env, checked.value, {
+        ip: request.headers.get("CF-Connecting-IP") || ""
+      });
+      if (!result.stored) {
+        const status = result.reason === "rate" ? 429 : 503;
+        return jsonResponse({ success: false, message: result.reason }, status, origin);
+      }
+      return jsonResponse({ success: true, id: result.id }, 200, origin);
+    }
+
+    if (url.pathname === "/api/feedback/health" && request.method === "GET") {
+      return jsonResponse({
+        success: true,
+        store: !!env.QUIZ_ANSWERS,
+        today: await countToday(env)
+      }, 200, origin);
     }
 
     const ACADEMY_EXTRA = [["student-profile", "student"], ["my-role", "myrole"], ["admin/summary", "summary"], ["admin/students", "students"], ["admin/student-progress", "sprogress"], ["admin/sessions", "asess"], ["admin/audit", "audit"], ["admin/guardians", "guardians"], ["admin/guardian-review", "greview"], ["admin/groups", "agroups"], ["sessions/create", "scr"], ["sessions/list", "sls"], ["sessions/cancel", "scn"], ["sessions/code-put", "cput"], ["sessions/code-get", "cget"], ["groups/create", "gcr"], ["groups/list", "gls"], ["groups/join", "gjoin"], ["groups/review", "grev"], ["groups/remove", "grem"], ["groups/mute", "gmute"], ["groups/archive", "garch"], ["groups/post", "gpost"], ["groups/read", "gread"], ["groups/delete-msg", "gdel"], ["groups/report", "grep"], ["sessions/attend", "satt"], ["sessions/attendance", "sattl"], ["assignments/create", "acr"], ["assignments/list", "als"], ["assignments/mark", "amk"], ["assignments/delete", "adl"], ["trainers/list", "tls"], ["groups/co", "gco"], ["groups/delete", "gdelg"], ["competitions/list", "cmpl"], ["admin/competitions", "cmpa"], ["admin/competitions/save", "cmps"], ["admin/competitions/review", "cmpr"], ["admin/competitions/source", "cmpsrc"], ["admin/competitions/source-delete", "cmpsrd"], ["metrics/ping", "mping"], ["admin/metrics", "mread"], ["admin/activity", "activity"], ["admin/purge", "purge"], ["admin/notice-test", "noticetest"]].map(([p, a]) => ["/api/academy/" + p, a]);

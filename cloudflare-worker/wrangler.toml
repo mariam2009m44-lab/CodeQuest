@@ -17,6 +17,9 @@ PARENT_LINKS_ENABLED = "on"
 ACADEMY_APPLICATIONS = "on"
 # Admin email notice ON after the owner added the two dashboard secrets and said "تمام ضفته" (WhatsApp, 2026-11-28 11:46 EET). Notice only, to her own address. Rollback = remove this line.
 ACADEMY_EMAIL_NOTICE = "on"
+# Feedback notice ON: one short mail to ADMIN_NOTICE_EMAIL per note from the contact form, capped at 50 a day.
+# The note itself is stored in KV whether or not this is on. Rollback = remove this line.
+FEEDBACK_EMAIL = "on"
 
 # Daily reminder push: runs every 15 minutes, sends only to devices whose chosen local time has arrived (see push-core.js).
 [triggers]
