@@ -79,9 +79,9 @@
  <div class="academy-card hub-card" id="codePanel" hidden>
   <div class="hub-head"><h2 id="codeTitle">كود الجلسة</h2><button class="hub-ghost" id="codeClose" type="button">إغلاق</button></div>
   <p class="hub-hint" id="codeHint"></p>
-  <textarea id="codeEditor" class="hub-code" dir="ltr" spellcheck="false" maxlength="6000" hidden></textarea>
+  <textarea id="codeEditor" class="hub-code" dir="ltr" spellcheck="false" maxlength="6000" aria-label="محرر الكود" hidden></textarea>
   <pre id="codeView" class="hub-code" dir="ltr"></pre>
-  <div class="hub-actions"><select id="codeLang" hidden><option value="python">Python</option><option value="javascript">JavaScript</option><option value="cpp">C++</option><option value="java">Java</option></select><button class="hub-btn" id="codePublish" type="button" hidden>نشر الكود للطلاب</button></div>
+  <div class="hub-actions"><select id="codeLang" aria-label="لغة البرمجة" hidden><option value="python">Python</option><option value="javascript">JavaScript</option><option value="cpp">C++</option><option value="java">Java</option></select><button class="hub-btn" id="codePublish" type="button" hidden>نشر الكود للطلاب</button></div>
   <p class="hub-feedback" id="codeFeedback" aria-live="polite"></p>
  </div>
 </section>
@@ -111,7 +111,7 @@
     <div id="wpChat" class="wa-pane">
      <div class="wa-pinned" id="pinned" hidden></div>
      <div id="chatMessages" class="wa-messages" aria-live="polite"></div>
-     <form id="chatForm" class="wa-compose"><label class="wa-ann" id="annLabel" hidden><input type="checkbox" id="annCheck"><span>إعلان</span></label><input id="chatInput" maxlength="500" autocomplete="off" placeholder="اكتب رسالة…" required><button class="wa-send" type="submit" aria-label="إرسال">➤</button></form>
+     <form id="chatForm" class="wa-compose"><label class="wa-ann" id="annLabel" hidden><input type="checkbox" id="annCheck"><span>إعلان</span></label><input id="chatInput" maxlength="500" autocomplete="off" placeholder="اكتب رسالة…" aria-label="اكتب رسالة" required><button class="wa-send" type="submit" aria-label="إرسال">➤</button></form>
      <p class="hub-feedback" id="chatFeedback" aria-live="polite"></p>
      <div class="hub-safety">الرسائل نصية فقط. لا تُرسل روابط أو أرقام هاتف أو حسابات. المدرب يشرف على المجموعة، ويمكنك الإبلاغ عن أي رسالة.</div>
     </div>
