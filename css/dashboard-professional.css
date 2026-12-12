@@ -54,7 +54,7 @@
 }
 .wallet-card {
   min-height: 112px;
-  border-radius: 22px;
+  border-radius: 20px;
   background: linear-gradient(145deg, var(--surface-raised), var(--surface));
 }
 .wallet-card:hover,
@@ -68,7 +68,7 @@
 .space-hero {
   isolation: isolate;
   border: 1px solid rgba(107,232,255,.18);
-  border-radius: 30px;
+  border-radius: 24px;
   box-shadow: 0 24px 70px rgba(0,0,0,.2), inset 0 1px 0 rgba(255,255,255,.06);
 }
 .hero-content { max-width: 650px; }
@@ -83,7 +83,7 @@
 .button-primary,
 .button-ghost {
   min-height: 48px;
-  border-radius: 15px;
+  border-radius: 16px;
   transition: transform .2s var(--cq-ease), box-shadow .2s ease, border-color .2s ease;
 }
 .button-primary:hover,
@@ -113,7 +113,7 @@
   min-height: 168px;
   padding: 20px;
   overflow: hidden;
-  border-radius: 22px;
+  border-radius: 20px;
   background: linear-gradient(150deg, var(--surface-raised), var(--surface));
 }
 .stat-card::after {
@@ -140,7 +140,7 @@
 .course-content p { line-height: 1.9; }
 .course-progress {
   height: 8px;
-  border-radius: 99px;
+  border-radius: 999px;
   background: rgba(148,163,184,.16);
 }
 .course-progress-fill { border-radius: inherit; }
@@ -153,14 +153,14 @@
 .dashboard-menu-panel {
   padding: 8px;
   border: 1px solid var(--border);
-  border-radius: 17px;
+  border-radius: 16px;
   background: var(--surface-raised);
   box-shadow: 0 18px 45px rgba(0,0,0,.25);
   backdrop-filter: blur(18px);
 }
 .dashboard-menu-panel a {
   min-height: 42px;
-  border-radius: 11px;
+  border-radius: 12px;
 }
 .dashboard-menu-panel a:hover { background: rgba(107,232,255,.09); }
 :where(a, button, [tabindex]):focus-visible {
@@ -189,8 +189,8 @@
   .space-main { padding-inline: 13px; }
   .topbar-title h1 { font-size: clamp(1.35rem, 5vw, 1.7rem); }
   .topbar-title > p { font-size: .82rem; }
-  .wallet-card { min-height: 100px; padding: 14px; border-radius: 18px; }
-  .stat-card { min-height: 145px; padding: 16px; border-radius: 18px; }
+  .wallet-card { min-height: 100px; padding: 14px; border-radius: 16px; }
+  .stat-card { min-height: 145px; padding: 16px; border-radius: 16px; }
   .course-card { border-radius: 20px; }
   .course-content { padding: 17px; }
   .section-heading { gap: 10px; }
