@@ -103,15 +103,25 @@ body.cq-game-page{
   .cq-game-page .lvl-btn{min-height:48px}
   .photo-credit-global{padding-inline:10px}
 }
+/* الوضع الفاتح — شاشات اللعب السبعة
+   game-space.css و game-3d.css بيرسموا أسطح اللعب بقواعد داكنة
+   !important، فخلفية فاتحة تحتيهم كانت بتطلع نص فاتح على خلفية فاتحة.
+   الخلفية هنا بتفضل داكنة في الوضعين، والسكين الداكن يشتغل زي ما هو. */
 html[data-theme="light"] body.cq-game-page{
-  color:#172033;
-  color-scheme:light;
-  background-color:#f5f7fc!important;
+  color:#e9e6ff;
+  color-scheme:dark;
+  background-color:#080b18!important;
   background-image:
-    radial-gradient(ellipse at 8% 0%,#e7eafe,transparent 36%),
-    radial-gradient(ellipse at 92% 10%,#e1f7fb,transparent 32%),
-    linear-gradient(155deg,#f7f9ff,#edf3fb 58%,#f5f7fc)!important;
+    radial-gradient(ellipse at 8% 0%,#151a3d,transparent 42%),
+    linear-gradient(160deg,#0a0e20,#080b18 58%,#0a0e20)!important;
 }
+html[data-theme="light"] body.cq-game-page .mobile-nav{
+  background:rgba(12,16,36,.94)!important;
+  border-color:#2a2f55!important;
+}
+html[data-theme="light"] body.cq-game-page .mobile-nav a,
+html[data-theme="light"] body.cq-game-page .mobile-nav i,
+html[data-theme="light"] body.cq-game-page .mobile-nav span{ color:#cfc9ff!important; }
 html[data-theme="light"] .photo-credit-global{color:#64748b}
 html[data-theme="light"] .photo-credit-global a{color:#334e73}
 @media(prefers-reduced-motion:reduce){
