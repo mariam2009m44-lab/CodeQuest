@@ -99,16 +99,19 @@ test("articles: the ad placement is a marked, empty container and nothing else w
     assert.equal(inner, "", page + " ad container must stay empty until ads are approved");
     assert.ok(/aria-hidden="true"/.test(container[0]), page + " the empty slot stays out of the accessibility tree");
   }
-  // No advertising, analytics or third-party script anywhere in the new layer.
+  // The AdSense site code is the only third-party script in the public layer.
+  const SITE_CODE = '<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-9878389214126283" crossorigin="anonymous"></script>';
   for (const page of ALL_PAGES) {
     const s = read(page);
-    assert.ok(!/adsbygoogle|googlesyndication|doubleclick|googletagmanager|google-analytics|gtag\(/i.test(s), page + " must load no ad or tracking script");
-    assert.ok(!/<script[^>]+src="https?:/i.test(s), page + " must not load a remote script");
+    assert.ok(s.includes(SITE_CODE), page + " carries the AdSense site code");
+    const rest = s.split(SITE_CODE).join("");
+    assert.ok(!/adsbygoogle|googlesyndication|doubleclick|googletagmanager|google-analytics|gtag\(/i.test(rest), page + " must load no other ad or tracking script");
+    assert.deepEqual([...rest.matchAll(/<script[^>]+src="(https?:[^"]+)"/gi)].map((m) => m[1]), [], page + " must not load another remote script");
     assert.ok(!/fonts\.googleapis\.com|fonts\.gstatic\.com/.test(s), page + " must not call a font host");
     assert.ok(!/document\.cookie\s*=/.test(s), page + " must not set cookies");
   }
-  // The legal pages still say there are no ads, and that stays true.
-  assert.match(read("cookies.html"), /لا يضع موقع CodeQuest أي ملفات تعريف ارتباط/);
+  // The legal pages describe the ads, and that stays true.
+  assert.match(read("cookies.html"), /لا تضع أي ملف تعريف ارتباط/);
 });
 
 test("articles: every local link and asset resolves", () => {

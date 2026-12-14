@@ -1,15 +1,15 @@
 /* CodeQuest ad configuration.
  *
- * This is the only place ads are switched on. Nothing else in the site reads or
- * sets these values. Read docs/ADS.md before you change anything here.
+ * The AdSense site code sits in the <head> of the eleven public content pages,
+ * so Auto ads can serve there once the account is approved. This file is the
+ * switch for the in-page slots only. Read docs/ADS.md before you change it.
  */
 window.CODEQUEST_ADS = {
-  // THE SWITCH. false = the site ships no ad markup and makes no request to
-  // Google. Leave it false until AdSense has approved the site, the ad unit IDs
-  // below are filled in, and the privacy and cookies pages describe ads.
+  // THE SWITCH for the in-page slots. false = no slot markup, no extra request.
+  // Set it to true only after the ad unit IDs below are filled in.
   enabled: false,
 
-  // AdSense publisher ID. The same value is in ads.txt at the site root.
+  // AdSense publisher ID. The same value is in ads.txt and in the site code.
   client: "ca-pub-9878389214126283",
 
   // Ad unit IDs, one per placement. AdSense issues these as numbers; paste each

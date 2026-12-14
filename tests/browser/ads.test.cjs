@@ -18,21 +18,33 @@ const PLACEMENTS = { "articles/index.html": "articles-hub", "resources.html": "r
   "projects-showcase.html": "projects-showcase" };
 for (const a of ARTICLES) PLACEMENTS[a] = "article-inline";
 
+const ADS_CLIENT = "ca-pub-9878389214126283";
+const ADS_LOADER = "https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=" + ADS_CLIENT;
+
 const types = { ".html": "text/html; charset=utf-8", ".css": "text/css", ".js": "text/javascript",
   ".woff2": "font/woff2", ".svg": "image/svg+xml", ".png": "image/png", ".webp": "image/webp",
   ".avif": "image/avif", ".json": "application/json" };
 
 const GOOGLE = /googlesyndication|doubleclick|googleadservices|googletagmanager|google-analytics|adservice\.google/i;
 
-test("ads: one switch, off by default, and the loader lives in exactly one file", () => {
+test("ads: the AdSense site code sits in the eleven public pages and nowhere else", () => {
+  assert.match(read("ads.txt"), /pub-9878389214126283/, "ads.txt carries the publisher id");
   const cfg = read("js/ads-config.js");
-  assert.match(cfg, /enabled:\s*false/, "the switch ships off");
+  assert.match(cfg, /enabled:\s*false/, "the in-page slot switch ships off");
   assert.match(cfg, /client:\s*"ca-pub-9878389214126283"/, "the publisher id is the account's");
-  assert.match(read("ads.txt"), /pub-9878389214126283/, "ads.txt carries the same publisher id");
   for (const name of Object.values(PLACEMENTS)) {
     assert.ok(cfg.includes('"' + name + '"'), "the config has an entry for the " + name + " placement");
   }
-  // The ad loader URL may appear in js/ads.js only, never in a page.
+  // Each public content page carries the site code once, in the plain AdSense form.
+  for (const page of PUBLIC_PAGES) {
+    const s = read(page);
+    const hits = s.match(/googlesyndication\.com\/pagead\/js\/adsbygoogle\.js\?client=ca-pub-9878389214126283/g) || [];
+    assert.equal(hits.length, 1, page + " carries the AdSense site code exactly once");
+    assert.ok(s.includes('src="' + ADS_LOADER + '"'), page + " loads the site code with the account id");
+    assert.ok(/<script async src="https:\/\/pagead2\.googlesyndication\.com\/pagead\/js\/adsbygoogle\.js\?client=ca-pub-9878389214126283" crossorigin="anonymous"><\/script>/.test(s),
+      page + " uses the async, anonymous-crossorigin form AdSense publishes");
+  }
+  // No other page in the site carries it.
   const files = [];
   const walk = (dir) => {
     for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -43,13 +55,9 @@ test("ads: one switch, off by default, and the loader lives in exactly one file"
     }
   };
   walk(root);
-  const carriers = files.filter((f) => /googlesyndication/.test(read(f)) && !/^tests\//.test(f));
-  assert.deepEqual(carriers.sort(), ["docs/ADS.md", "js/ads.js"],
-    "outside the tests, the AdSense loader URL lives in js/ads.js only");
-  for (const page of PUBLIC_PAGES) {
-    assert.ok(!/googlesyndication|adsbygoogle|doubleclick|googletagmanager/i.test(read(page)),
-      page + " must carry no ad code of its own");
-  }
+  const carriers = files.filter((f) => /adsbygoogle\.js\?client=/.test(read(f)) && !/^(tests|docs)\//.test(f));
+  assert.deepEqual(carriers.sort(), PUBLIC_PAGES.slice().sort(),
+    "the AdSense site code lives in the eleven public content pages only");
 });
 
 test("ads: the eleven public pages carry one slot each and the gated pages carry none", () => {
@@ -62,7 +70,8 @@ test("ads: the eleven public pages carry one slot each and the gated pages carry
     assert.ok(s.includes("js/ads-config.js"), page + " loads the switch");
     assert.ok(s.includes("js/ads.js"), page + " loads the slot renderer");
     assert.ok(s.includes("css/ads.css"), page + " loads the slot styles");
-    assert.ok(!/<script[^>]+src="https?:/i.test(s), page + " loads no remote script");
+    const remote = [...s.matchAll(/<script[^>]+src="(https?:[^"]+)"/gi)].map((m) => m[1]);
+    assert.deepEqual(remote, [ADS_LOADER], page + " loads the AdSense site code and no other remote script");
     // The container must be empty: no ad unit is written into the HTML.
     const container = s.match(/<div class="cq-ad-slot"[^>]*>([\s\S]*?)<\/div>/)[1].replace(/<!--[\s\S]*?-->/g, "").trim();
     assert.equal(container, "", page + " leaves the slot empty");
@@ -71,10 +80,11 @@ test("ads: the eleven public pages carry one slot each and the gated pages carry
     const s = read(gated);
     assert.ok(!s.includes("js/ads.js") && !s.includes("js/ads-config.js"),
       gated + " must not load the ad code at all");
+    assert.ok(!/adsbygoogle|googlesyndication/i.test(s), gated + " must carry no ad code of its own");
   }
 });
 
-test("ads: with the switch off the public pages make no request to Google and take no space", async () => {
+test("ads: with the slot switch off the public pages load the site code once and render no unit", async () => {
   const b = await chromium.launch();
   try {
     for (const width of [390, 1440]) {
@@ -110,12 +120,14 @@ test("ads: with the switch off the public pages make no request to Google and ta
             after: { height: document.documentElement.scrollHeight },
           };
         });
-        // The app shell already loads the Firebase SDK from gstatic.com; the ad
-        // switch must add nothing on top of that.
+        // The only request the ad install adds is the AdSense site code itself.
         const adRequests = external.filter((u) => GOOGLE.test(u));
-        assert.deepEqual(adRequests, [], page + " at " + width + "px made no ad request");
+        assert.equal(adRequests.length, 1, page + " requests the AdSense site code once, got " + JSON.stringify(adRequests));
+        assert.match(adRequests[0], /pagead\/js\/adsbygoogle\.js\?client=ca-pub-9878389214126283/,
+          page + " requests the loader with the account id, got " + adRequests[0]);
         for (const u of external) {
-          assert.match(u, /gstatic\.com\/firebasejs\//, page + " loads an unexpected external resource: " + u);
+          assert.match(u, /gstatic\.com\/firebasejs\/|googlesyndication\.com\/pagead\/js\/adsbygoogle\.js/,
+            page + " loads an unexpected external resource: " + u);
         }
         assert.equal(info.ads, 0, page + " renders no ad unit");
         assert.equal(info.display, "none", page + " hides the empty slot");
@@ -128,7 +140,7 @@ test("ads: with the switch off the public pages make no request to Google and ta
   } finally { await b.close(); }
 });
 
-test("ads: with the switch on the slot is filled and the loader is requested once", async () => {
+test("ads: with the slot switch on the slot is filled and the loader is not requested twice", async () => {
   const b = await chromium.launch();
   try {
     for (const page of ["articles/index.html", "articles/first-project.html", "resources.html"]) {
@@ -170,7 +182,7 @@ test("ads: with the switch on the slot is filled and the loader is requested onc
       assert.equal(info.client, "ca-pub-9878389214126283", page + " uses the account publisher id");
       assert.match(String(info.unit), /^\d{10}$/, page + " passes the configured unit id");
       const adRequests = external.filter((u) => GOOGLE.test(u));
-      assert.equal(adRequests.length, 1, page + " requests the loader exactly once, got " + JSON.stringify(adRequests));
+      assert.equal(adRequests.length, 1, page + " keeps one loader on the page, got " + JSON.stringify(adRequests));
       assert.match(adRequests[0], /googlesyndication\.com\/pagead\/js\/adsbygoogle\.js\?client=ca-pub-9878389214126283/,
         page + " requests the AdSense loader with the account id, got " + adRequests[0]);
       await p.close();

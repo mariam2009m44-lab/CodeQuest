@@ -108,11 +108,11 @@ test("cookies page: describes the storage the site really uses, and says there a
   });
   const cookieWriters = walk(root).filter((f) => /document\.cookie\s*=/.test(fs.readFileSync(f, "utf8")));
   assert.deepEqual(cookieWriters, [], "no page may start setting cookies without this page being rewritten");
-  assert.ok(/لا يضع موقع CodeQuest أي ملفات تعريف ارتباط/.test(s), "cookies.html must state that the site sets no cookies");
+  assert.ok(/لا تضع أي ملف تعريف ارتباط/.test(s), "cookies.html must scope the no-cookies statement to the lessons and account pages");
   for (const name of ["localStorage", "sessionStorage", "IndexedDB", "Cache Storage", "cody-academy-v11"]) {
     assert.ok(s.includes(name), "cookies.html must name " + name);
   }
   assert.ok(/روابط تابعة/.test(s), "cookies.html needs the affiliate sentence");
-  const outbound = s.replace(/https:\/\/(fonts\.googleapis\.com|fonts\.gstatic\.com|codequest-mu-six\.vercel\.app)/g, "");
+  const outbound = s.replace(/https:\/\/(fonts\.googleapis\.com|fonts\.gstatic\.com|codequest-mu-six\.vercel\.app|adssettings\.google\.com|policies\.google\.com)/g, "");
   assert.ok(!/https?:\/\//.test(outbound), "cookies.html must not carry outbound affiliate links yet");
 });

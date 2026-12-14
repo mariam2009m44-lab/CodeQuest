@@ -1,8 +1,10 @@
 /* CodeQuest ad slots.
  *
- * Reads window.CODEQUEST_ADS (js/ads-config.js). While the switch is off this
- * file does nothing at all: it adds no markup, loads no script and makes no
- * network request. The AdSense loader is created here and nowhere else.
+ * Reads window.CODEQUEST_ADS (js/ads-config.js). The AdSense site code itself
+ * sits in the <head> of the eleven public content pages, so this file only
+ * fills the in-page slots with the unit ids from the config and asks AdSense
+ * for them. While the switch is off it does nothing at all: no markup, no
+ * request.
  */
 (function () {
   "use strict";
@@ -11,7 +13,7 @@
   if (!cfg || cfg.enabled !== true || !cfg.client) return;
 
   var slots = document.querySelectorAll(".cq-ad-slot[data-cq-ad-slot]");
-  var filled = 0;
+  var units = [];
 
   Array.prototype.forEach.call(slots, function (slot) {
     var unit = cfg.units && cfg.units[slot.getAttribute("data-cq-ad-slot")];
@@ -26,24 +28,22 @@
     slot.appendChild(ins);
     slot.removeAttribute("aria-hidden");
     slot.setAttribute("data-state", "on");
-    filled++;
+    units.push(ins);
   });
 
-  if (!filled) return;
+  if (!units.length) return;
 
-  var loader = document.createElement("script");
-  loader.async = true;
-  loader.src =
-    "https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=" +
-    encodeURIComponent(cfg.client);
-  loader.crossOrigin = "anonymous";
-  loader.onload = function () {
-    Array.prototype.forEach.call(
-      document.querySelectorAll(".cq-ad-slot[data-state='on'] .adsbygoogle"),
-      function () {
-        (window.adsbygoogle = window.adsbygoogle || []).push({});
-      }
-    );
+  // The site code is loaded by the page head. If a page somehow lacks it, do
+  // nothing: the slots keep their reserved box and no request is made.
+  var loader = document.querySelector('script[src*="adsbygoogle.js"]');
+  if (!loader) return;
+
+  var push = function () {
+    Array.prototype.forEach.call(units, function () {
+      (window.adsbygoogle = window.adsbygoogle || []).push({});
+    });
   };
-  document.head.appendChild(loader);
+
+  if (Array.isArray(window.adsbygoogle)) push();
+  else loader.addEventListener("load", push);
 })();
