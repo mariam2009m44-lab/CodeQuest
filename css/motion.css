@@ -58,18 +58,21 @@ html.cq-motion .hero-content > *:nth-child(6) { animation-delay: .25s; }
 html.cq-motion .hero .character-area { animation: cq-hero-pop .62s var(--cq-ease) both; }
 
 /* ---------- 4. living Cody ---------- */
+/* Individual transform properties compose with a base transform, so a Cody that is
+   centred and scaled by its page (transform: translate(-50%,-50%) scale(.33)) keeps
+   its place instead of being thrown to full size by the animation. */
 @keyframes cq-cody-float {
-  0%   { transform: translate3d(0, 0, 0) rotate(0deg); }
-  35%  { transform: translate3d(0, -7px, 0) rotate(-.7deg); }
-  70%  { transform: translate3d(0, -2px, 0) rotate(.5deg); }
-  100% { transform: translate3d(0, 0, 0) rotate(0deg); }
+  0%   { translate: 0 0; rotate: 0deg; }
+  35%  { translate: 0 -7px; rotate: -.7deg; }
+  70%  { translate: 0 -2px; rotate: .5deg; }
+  100% { translate: 0 0; rotate: 0deg; }
 }
 @keyframes cq-cody-bounce {
-  0%   { transform: translate3d(0, 0, 0) scale(1); }
-  30%  { transform: translate3d(0, -14px, 0) scale(1.02, .98); }
-  55%  { transform: translate3d(0, 0, 0) scale(.99, 1.02); }
-  78%  { transform: translate3d(0, -5px, 0) scale(1.005, .995); }
-  100% { transform: translate3d(0, 0, 0) scale(1); }
+  0%   { translate: 0 0; scale: 1; }
+  30%  { translate: 0 -14px; scale: 1.02 .98; }
+  55%  { translate: 0 0; scale: .99 1.02; }
+  78%  { translate: 0 -5px; scale: 1.005 .995; }
+  100% { translate: 0 0; scale: 1; }
 }
 html.cq-motion .cq-cody-alive {
   animation: cq-cody-float 6.5s ease-in-out infinite;
