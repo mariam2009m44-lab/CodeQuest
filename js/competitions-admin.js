@@ -67,13 +67,17 @@ async function call(path, b) {
 form.addEventListener("submit", async e => { e.preventDefault(); const d = await call("admin/competitions/save", body()); if (d) { msg.textContent = "تم الحفظ. الإدخال لا يظهر للمتعلمين إلا بعد اعتماده."; resetForm(); load(); } });
 function edit(c) {
   editId = c.id; fTitle.value = c.title; fOrg.value = c.organizer; fUrl.value = c.sourceUrl; fSum.value = c.summary || ""; fLevel.value = c.level; fOpen.value = c.opensAt || ""; fClose.value = c.closesAt; fVer.value = c.verifiedAt || ""; fCost.value = c.cost || "unknown"; fEnd.value = c.endorsement || "unconfirmed"; fEndNote.value = c.endorsementNote || ""; fPrep.value = c.prepNote || ""; fAge.value = c.ageNote || ""; fEdition.value = c.edition || ""; fRules.value = c.rules || ""; fElig.value = c.eligibility || ""; fReg.value = c.registration || ""; fPrizes.value = c.prizes || "";
-  for (const k of Object.keys(TRACKS)) { tChecks[k].checked = c.tracks.includes(k); const r = c.requires.find(x => x.track === k); rInputs[k].value = r ? r.minDone : ""; }
+  const editTracks = Array.isArray(c.tracks) ? c.tracks : [], editReq = Array.isArray(c.requires) ? c.requires : [];
+  for (const k of Object.keys(TRACKS)) { tChecks[k].checked = editTracks.includes(k); const r = editReq.find(x => x.track === k); rInputs[k].value = r ? r.minDone : ""; }
   submit.textContent = "حفظ التعديل"; cancel.hidden = false; form.scrollIntoView({ block: "center" });
 }
 function row(c) {
   const r = el("article", "cmp-row cmp-" + c.status), top = el("div", "cmp-top");
-  top.append(el("strong", "", c.title), el("span", "cmp-badge", STATUS[c.status] + " · " + PHASE[c.phase]));
-  const meta = el("p", "cmp-meta", c.organizer + " · آخر موعد " + c.closesAt + " · آخر تحقق " + (c.verifiedAt || "غير مسجل") + " · " + c.tracks.map(t => TRACKS[t]).join("، ") + (c.origin === "detected" ? " · مقترحة تلقائيًا" : ""));
+  // One record with a missing field must not take the whole list down with it.
+  const tracks = Array.isArray(c.tracks) ? c.tracks : [];
+  const trackText = tracks.map(t => TRACKS[t] || t).join("، ") || "كل المسارات";
+  top.append(el("strong", "", c.title || "مسابقة"), el("span", "cmp-badge", (STATUS[c.status] || c.status || "مسودة") + " · " + (PHASE[c.phase] || c.phase || "")));
+  const meta = el("p", "cmp-meta", (c.organizer || "غير مسجل") + " · آخر موعد " + (c.closesAt || "غير مسجل") + " · آخر تحقق " + (c.verifiedAt || "غير مسجل") + " · " + trackText + (c.origin === "detected" ? " · مقترحة تلقائيًا" : ""));
   const a = el("a", "", "الصفحة الرسمية"); a.href = c.sourceUrl; a.target = "_blank"; a.rel = "noopener noreferrer";
   const acts = el("div", "cmp-actions");
   const btn = (t, f) => { const b = el("button", "cmp-btn cmp-ghost", t); b.type = "button"; b.addEventListener("click", f); acts.append(b); };

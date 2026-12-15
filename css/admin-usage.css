@@ -162,3 +162,12 @@ html[data-admin-console] .ov-empty::before{content:"· ";color:#b6c0d4}
 @media(max-width:700px){.ov-trend svg{height:48px}}
 /* A hidden record must actually disappear: the list's display:grid would otherwise keep it on screen. */
 html[data-admin-console] #adminUserDetail[hidden]{display:none!important}
+
+/* The academy-wide counters belong to the overview tab only. Without this the grid's display rule
+   beats the hidden attribute and the strip follows her into every tab. */
+html[data-admin-console] #adminStats[hidden]{display:none!important}
+/* One decoration, the same on every card: the offset circle behind the numbers read as a clipped
+   corner on some cards and not others, so it goes. */
+html[data-admin-console] .admin-stat:after{content:none!important}
+html[data-admin-console] .admin-stat{background:#fff;border:1px solid #e6e9f0;border-radius:16px;box-shadow:0 10px 24px rgba(24,32,64,.05)}
+html[data-admin-console] .admin-stat strong{color:#5a3fd0}

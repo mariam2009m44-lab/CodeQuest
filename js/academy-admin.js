@@ -176,6 +176,8 @@ function fillActStudents(){
   const first=node("option","","اختر حسابًا");first.value="";actStudent.append(first);
   for(const item of studentItems){const opt=node("option","",item.displayName||"حساب");opt.value=item.uid||"";actStudent.append(opt);}
   if(keep)actStudent.value=keep;
+  // Opening the tab with nothing chosen used to leave the panel blank; say what to do instead.
+  if(adminActivity&&!adminActivity.children.length)adminActivity.replaceChildren(node("p","admin-empty","اختر حسابًا من القائمة لعرض نشاطه."));
 }
 async function loadActivity(){
   if(!adminActivity)return;
