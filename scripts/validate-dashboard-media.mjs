@@ -138,7 +138,7 @@ if (!gameAudio.includes("MUSIC_BPM = 92") ||
     !gameAudio.includes("createDynamicsCompressor") ||
     !gameAudio.includes("linearRampToValueAtTime") ||
     !gameAudio.includes("createDelay") ||
-    !settings.includes('value="62"')) {
+    !settings.includes('value="55"')) {
   throw new Error("The original background soundtrack must use a layered, mixed, smoothly controlled audio engine.");
 }
 if (!worker.includes('statusId: Number.isInteger(judgeStatusId)') ||
