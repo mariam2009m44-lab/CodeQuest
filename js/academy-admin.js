@@ -434,13 +434,32 @@ function renderSessions(items){
  classes.replaceChildren();
  if(!list.length){classes.append(node("p","admin-empty",items.length?"مفيش فصل مطابق للبحث.":"لا توجد فصول مجدولة."));return;}
  const classLabel={live:"مباشر",scheduled:"مجدول",ended:"منتهٍ",canceled:"ملغي"};
- for(const x of list){const card=node("article","admin-class");const head=node("div","admin-application-head");head.append(node("h3","",x.title||"فصل بدون عنوان"),node("span","admin-status",classLabel[x.status]||x.status));card.append(head,node("p","admin-class-meta","المدرب: "+(x.ownerName||"الإدارة")+" · المدة: "+x.durationMin+" دقيقة · الحضور: "+x.attended+" · "+dateLabel(x.startsAt)),node("p","admin-class-meta","المسار: "+(x.track||"غير محدد")+(x.kind==="demo"?" · عرض تجريبي":"")+(x.groupId?" · مجموعة":"")));classes.append(card);}
+ for(const x of list){
+  const card=node("article","admin-class");
+  const head=node("div","admin-application-head");
+  head.append(node("h3","",x.title||"فصل بدون عنوان"),node("span","admin-status",classLabel[x.status]||"غير مسجل"));
+  // A missing field is left out, never printed as undefined or NaN.
+  const bits=["المدرب: "+(x.ownerName||"الإدارة")];
+  const dur=Number(x.durationMin);
+  if(Number.isFinite(dur)&&dur>0)bits.push("المدة: "+dur+" دقيقة");
+  const att=Number(x.attended);
+  if(Number.isFinite(att)&&att>=0)bits.push("الحضور: "+att);
+  bits.push(dateLabel(x.startsAt));
+  card.append(head,node("p","admin-class-meta",bits.join(" · ")),node("p","admin-class-meta","المسار: "+(x.track||"غير محدد")+(x.kind==="demo"?" · عرض تجريبي":"")+(x.groupId?" · مجموعة":"")));
+  classes.append(card);
+ }
 }
 function renderGroupsList(items){
  const list=applySectionFilter("groups",items,x=>[x.name,x.ownerName].join(" "),x=>x.createdAt);
  groups.replaceChildren();
  if(!list.length){groups.append(node("p","admin-empty",items.length?"مفيش مجموعة مطابقة للبحث.":"لا توجد مجموعات بعد."));return;}
- for(const x of list){const card=node("article","admin-application");card.append(node("h3","",x.name),node("p","","المدرب: "+(x.ownerName||"—")+" · الأعضاء: "+x.members+(x.archived?" · مؤرشفة":"")));groups.append(card);}
+ for(const x of list){
+  const card=node("article","admin-application");
+  const members=Number(x.members);
+  const line="المدرب: "+(x.ownerName||"غير مسجل")+(Number.isFinite(members)?" · الأعضاء: "+members:"")+(x.archived?" · مؤرشفة":"");
+  card.append(node("h3","",x.name||"مجموعة بدون اسم"),node("p","",line));
+  groups.append(card);
+ }
 }
 function renderReports(items){
  const reps=applySectionFilter("posts",items,r=>[r.group,r.nick,r.text].join(" "),r=>r.createdAt);
