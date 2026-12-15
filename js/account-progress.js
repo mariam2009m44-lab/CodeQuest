@@ -191,6 +191,18 @@ export function deviceRecords({ uid, storage = localStorage } = {}) {
   return out;
 }
 
+// Does one stored record describe this station? The record must belong to the same track:
+// C++ lesson 5 and Python chapter 1's unit exam are both "chapter 0, lesson 4".
+export function recordMatchesStation(record, { language, chapter, lesson, lessonId, legacyKey }) {
+  if (!record || record.completed !== true) return false;
+  if (record.language && record.language !== language) return false;
+  const recordChapter = Number(record.chapter);
+  const recordLesson = Number(record.lesson);
+  if (Number.isInteger(recordChapter) && Number.isInteger(recordLesson) && recordChapter === chapter && recordLesson === lesson) return true;
+  if (lessonId && String(record.lessonId || record.id || "") === lessonId) return true;
+  return String(record.id || "") === legacyKey;
+}
+
 // One record per station, account first so its record wins.
 export function mergeRecords(lists) {
   const seen = new Map();

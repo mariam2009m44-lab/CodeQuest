@@ -13,6 +13,7 @@ import {
   recordLessonOnAccount,
   migrateToAccount,
   loadAccountProgress,
+  recordMatchesStation,
   readQueue
 } from '../../js/account-progress.js';
 
@@ -98,6 +99,18 @@ test('the same account gives the same numbers on every screen', () => {
   assert.equal(map.total, dashboard.total);
   assert.equal(dashboard.completed, 1);
   assert.equal(dashboard.total, 60);
+});
+
+test('a station only matches a record from its own track', () => {
+  // C++ lesson 5 and Python chapter 1's unit exam are both chapter 0, lesson 4.
+  const cppRecord = { language: 'cpp', chapter: 0, lesson: 4, completed: true };
+  const pythonExam = { language: 'python', chapter: 0, lesson: 4, legacyKey: '1_4' };
+  assert.equal(recordMatchesStation(cppRecord, pythonExam), false);
+  assert.equal(recordMatchesStation({ ...cppRecord, language: 'python' }, pythonExam), true);
+  // A record written before records carried a language still counts.
+  assert.equal(recordMatchesStation({ chapter: 0, lesson: 4, completed: true }, pythonExam), true);
+  assert.equal(recordMatchesStation({ id: '1_4', completed: true }, pythonExam), true);
+  assert.equal(recordMatchesStation({ ...cppRecord, completed: false }, pythonExam), false);
 });
 
 test('records merge to one per station and the account record wins', () => {

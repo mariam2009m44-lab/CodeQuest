@@ -1,6 +1,6 @@
 import { requireUser, getLessonProgress } from "./auth.js";
 import { getWallet, paintWallet } from "./wallet.js";
-import { loadAccountProgress, migrateToAccount, mergeRecords, mirrorAccountLessons } from "./account-progress.js";
+import { loadAccountProgress, migrateToAccount, mergeRecords, mirrorAccountLessons, recordMatchesStation } from "./account-progress.js";
 
 // Lessons open in the interactive studio lesson from the same map. Chapter/lesson indexes match the studio units one to one.
 const studioUrl=(lang,c,l,lessonId)=>`/learning.html?from=map&lang=${encodeURIComponent(lang)}&unit=${c+1}&index=${l}&lesson=${encodeURIComponent(lessonId||'')}`;
@@ -52,7 +52,7 @@ function getLocalDone(){
   const python=JSON.parse(localStorage.getItem("codequest_"+uid+"_cody_python_completed_lessons")||"[]");
   const java=JSON.parse(localStorage.getItem("cody_java_progress_"+uid)||"{}");
   const javaRecords=Object.entries(java||{}).filter(([,v])=>v?.completed===true).map(([id])=>({id,completed:true}));
-  const list=[...(Array.isArray(generic)?generic:[]),...(Array.isArray(python)?python.map(key=>({id:String(key),completed:true})):[]),...javaRecords];
+  const list=[...(Array.isArray(generic)?generic.map(x=>({...x,language})):[]),...(Array.isArray(python)?python.map(key=>({id:String(key),completed:true,language:"python"})):[]),...javaRecords.map(x=>({...x,language:"java"}))];
   if(language==="java"&&Array.isArray(java?.completed))list.push(...java.completed.flatMap(chapter=>[{chapter:Number(chapter)-1,lesson:0,completed:true},{chapter:Number(chapter)-1,lesson:1,completed:true}]));
   // A passed lesson test is an existing, assessed, per-account record: it also marks its map node, so lessons finished before map recording was fixed do not need repeating.
   if(uid){const pre="codequest_studio_lessontest_"+uid+"_"+language+"_";
@@ -60,7 +60,7 @@ function getLocalDone(){
     let rec=null;try{rec=JSON.parse(localStorage.getItem(k)||"null")}catch{}
     if(rec?.passed!==true)continue;const id=k.slice(pre.length);
     const pack=studioUnits.find(x=>x.language===language&&x.lessons.some(l=>l.id===id));
-    if(pack)list.push({id:"lesson-test-"+id,chapter:pack.unit-1,lesson:pack.lessons.findIndex(l=>l.id===id),completed:true,source:"lesson-test-pass"});}}
+    if(pack)list.push({id:"lesson-test-"+id,chapter:pack.unit-1,lesson:pack.lessons.findIndex(l=>l.id===id),completed:true,language,source:"lesson-test-pass"});}}
   return list;
  }catch{return []}
 }
@@ -100,11 +100,10 @@ async function loadServerPasses(){
 }
 function unitExamPassed(ci){if(!uid)return false;if(serverPasses.uid===uid&&serverPasses.units.has(ci+1))return true;try{return JSON.parse(localStorage.getItem("codequest_studio_quiz_"+uid+"_"+language+"_"+(ci+1))||"null")?.passed===true}catch{return false}}
 function lessonRecordDone(item,ci,li,records,local){
- const id=String(item.id||""),pythonKey=(ci+1)+"_"+li;
- const match=x=>x?.completed===true&&(
-  (Number.isInteger(Number(x.chapter))&&Number.isInteger(Number(x.lesson))&&Number(x.chapter)===ci&&Number(x.lesson)===li)||
-  (id!==""&&String(x.lessonId||x.id||"")===id)||String(x.id||"")===pythonKey
- );
+ // Records now come from the whole account, so the match is track-aware: C++ lesson 5 is not
+ // Python chapter 1's exam even though both sit at chapter 0, lesson 4.
+ const station={language,chapter:ci,lesson:li,lessonId:String(item.id||""),legacyKey:(ci+1)+"_"+li};
+ const match=x=>recordMatchesStation(x,station);
  return records.some(match)||local.some(match);
 }
 // The unit exam node is done only when its unit's lessons are done too: a stored exam pass on this device (for example from opening the exam page directly) never marks the exam done on the map while lessons are still locked.
