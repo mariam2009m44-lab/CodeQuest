@@ -446,7 +446,11 @@ async function init(){
   // Redraw when the account answered (it is the record, so its arrival is exactly when the
   // map may change) or when the merged records brought stations this paint did not have.
   const stations=lastRecords.length+paintedLocalStations(lastLocal);
-  if((accountProgressOn&&accountOk)||stations!==paintedStations||courseStats.completed!==paintedCompleted)render(curriculumChapters,lastRecords,lastLocal);
+  // The first paint runs before the account is known, and what the map shows depends on it:
+  // the pending lesson test, the intro flag and the device's own exam passes are all per
+  // account. So the map is painted again once the learner is known, and again if the merged
+  // records brought stations the first paint did not have.
+  if(uid||stations!==paintedStations||courseStats.completed!==paintedCompleted)render(curriculumChapters,lastRecords,lastLocal);
   setAccountNote(accountOk);
   if(!accountOk)loadServerPasses().then(ok=>{if(ok){lastLocal=getLocalDone();render(curriculumChapters,lastRecords,lastLocal)}});
   try{const wallet=await getWallet(uid);paintWallet(wallet,{xp:"cwXp",stars:"cwStars",wrap:"cwWallet"})}
