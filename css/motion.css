@@ -1,0 +1,274 @@
+/* CodeQuest — motion layer
+   Adds life to the pages that already exist: entrance and scroll reveals,
+   a living Cody, micro-interactions on cards and buttons, animated meters,
+   and gentle ambient movement. No layout is changed; only opacity, transform,
+   filter and shadow. Everything is gated behind html.cq-motion, which the
+   script sets only when the device allows motion. */
+
+html.cq-motion {
+  --cq-ease: cubic-bezier(.22,.68,.28,1);
+  --cq-fast: .22s;
+  --cq-med: .42s;
+}
+
+/* ---------- 1. page entry ---------- */
+@keyframes cq-page-in {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+html.cq-motion main { animation: cq-page-in .3s ease-out both; }
+
+/* ---------- 2. scroll reveal ---------- */
+html.cq-motion .cq-r {
+  opacity: 0;
+  transform: translate3d(0, 18px, 0);
+}
+html.cq-motion .cq-r.cq-r-in {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+  transition:
+    opacity .58s var(--cq-ease) var(--cq-d, 0ms),
+    transform .58s var(--cq-ease) var(--cq-d, 0ms);
+}
+html.cq-motion .cq-r.cq-r-done {
+  transition: opacity .25s ease, transform .25s ease, box-shadow .28s ease, border-color .28s ease;
+}
+
+/* ---------- 3. hero entrance ---------- */
+@keyframes cq-hero-rise {
+  from { opacity: 0; transform: translate3d(0, 26px, 0); }
+  to   { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+@keyframes cq-hero-pop {
+  0%   { opacity: 0; transform: scale(.9) translate3d(0, 14px, 0); }
+  62%  { opacity: 1; transform: scale(1.015) translate3d(0, 0, 0); }
+  100% { opacity: 1; transform: scale(1) translate3d(0, 0, 0); }
+}
+html.cq-motion .hero .hero-content > *,
+html.cq-motion .hero-content > * {
+  animation: cq-hero-rise .62s var(--cq-ease) both;
+}
+html.cq-motion .hero-content > *:nth-child(1) { animation-delay: .04s; }
+html.cq-motion .hero-content > *:nth-child(2) { animation-delay: .12s; }
+html.cq-motion .hero-content > *:nth-child(3) { animation-delay: .2s; }
+html.cq-motion .hero-content > *:nth-child(4) { animation-delay: .28s; }
+html.cq-motion .hero-content > *:nth-child(5) { animation-delay: .36s; }
+html.cq-motion .hero-content > *:nth-child(6) { animation-delay: .44s; }
+html.cq-motion .hero .character-area { animation: cq-hero-pop .8s var(--cq-ease) .16s both; }
+
+/* ---------- 4. living Cody ---------- */
+@keyframes cq-cody-float {
+  0%   { transform: translate3d(0, 0, 0) rotate(0deg); }
+  35%  { transform: translate3d(0, -7px, 0) rotate(-.7deg); }
+  70%  { transform: translate3d(0, -2px, 0) rotate(.5deg); }
+  100% { transform: translate3d(0, 0, 0) rotate(0deg); }
+}
+@keyframes cq-cody-bounce {
+  0%   { transform: translate3d(0, 0, 0) scale(1); }
+  30%  { transform: translate3d(0, -14px, 0) scale(1.02, .98); }
+  55%  { transform: translate3d(0, 0, 0) scale(.99, 1.02); }
+  78%  { transform: translate3d(0, -5px, 0) scale(1.005, .995); }
+  100% { transform: translate3d(0, 0, 0) scale(1); }
+}
+html.cq-motion .cq-cody-alive {
+  animation: cq-cody-float 6.5s ease-in-out infinite;
+  transform-origin: 50% 88%;
+  transition: scale var(--cq-fast) var(--cq-ease), filter var(--cq-fast) var(--cq-ease),
+              translate .35s cubic-bezier(.2,.7,.3,1);
+}
+html.cq-motion .cq-cody-alive:hover {
+  scale: 1.035;
+  filter: drop-shadow(0 10px 26px rgba(122,90,255,.35));
+}
+html.cq-motion .cq-cody-alive.cq-cody-happy {
+  animation: cq-cody-bounce .72s var(--cq-ease) 1;
+}
+html.cq-motion .cq-cody-stage { position: relative; }
+
+/* click sparkles */
+@keyframes cq-spark-fly {
+  from { opacity: 1; transform: translate(-50%, -50%) scale(.4); }
+  to   { opacity: 0; transform: translate(calc(-50% + var(--sx)), calc(-50% + var(--sy))) scale(1); }
+}
+html.cq-motion .cq-spark {
+  position: absolute;
+  z-index: 4;
+  width: 7px; height: 7px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff, #a78bfa 55%, rgba(120,90,255,0) 72%);
+  pointer-events: none;
+  animation: cq-spark-fly .72s ease-out forwards;
+}
+
+/* ambient dust in the hero */
+@keyframes cq-dust-drift {
+  0%   { opacity: 0; transform: translate3d(0, 12px, 0) scale(.7); }
+  18%  { opacity: .55; }
+  75%  { opacity: .35; }
+  100% { opacity: 0; transform: translate3d(var(--dx, 8px), -70px, 0) scale(1.1); }
+}
+html.cq-motion .cq-dust {
+  position: absolute;
+  border-radius: 50%;
+  background: #a5b4fc;
+  box-shadow: 0 0 8px rgba(129,140,248,.85);
+  pointer-events: none;
+  animation: cq-dust-drift linear infinite;
+}
+
+/* slow orbit / glow breathing on the hero art */
+@keyframes cq-orbit-turn { to { transform: rotate(360deg); } }
+@keyframes cq-glow-breathe {
+  0%, 100% { opacity: .12; transform: scale(1); }
+  50%      { opacity: .26; transform: scale(1.06); }
+}
+html.cq-motion .hero-visual-glow { animation: cq-glow-breathe 7s ease-in-out infinite; }
+html.cq-motion .hero-visual-orbit--one { animation: cq-orbit-turn 44s linear infinite; }
+html.cq-motion .hero-visual-orbit--two { animation: cq-orbit-turn 62s linear infinite reverse; }
+html.cq-motion .cody-hero-orbit { animation: cq-orbit-turn 38s linear infinite; }
+
+/* the gradient word gets a slow shimmer */
+@keyframes cq-shimmer { to { background-position: 220% center; } }
+html.cq-motion .gradient-text {
+  background-size: 220% auto;
+  animation: cq-shimmer 9s linear infinite;
+}
+
+/* ---------- 5. cards and buttons ---------- */
+html.cq-motion :is(.card, .game-card, .lang-card, .hub-card, .academy-card,
+  .profile-stat-card, .stat-card, .unit-card, .activity-card, .store-card,
+  .article-card, .project-card, .cq-live-academy__feature, .cq-access-card,
+  .cw-card, .badge-card, .gem-chip, .vault, .legal-card, .course-progress) {
+  transition: transform .28s var(--cq-ease), box-shadow .28s var(--cq-ease),
+              border-color .28s var(--cq-ease);
+  will-change: transform;
+}
+html.cq-motion :is(.card, .game-card, .lang-card, .hub-card, .academy-card,
+  .profile-stat-card, .stat-card, .unit-card, .activity-card, .store-card,
+  .article-card, .project-card, .cq-live-academy__feature, .cq-access-card,
+  .cw-card, .badge-card, .gem-chip, .legal-card):hover {
+  transform: translate3d(0, -4px, 0);
+  box-shadow: 0 16px 38px rgba(76, 46, 190, .22), 0 0 0 1px rgba(150, 122, 255, .28);
+  border-color: rgba(150, 122, 255, .42);
+}
+html.cq-motion :is(.card, .game-card, .lang-card, .hub-card, .academy-card,
+  .profile-stat-card, .stat-card, .unit-card, .activity-card, .store-card,
+  .article-card, .project-card, .cq-live-academy__feature, .cq-access-card,
+  .cw-card, .badge-card):active { transform: translate3d(0, -1px, 0) scale(.995); }
+
+html.cq-motion :is(.card, .game-card, .lang-card, .hub-card, .academy-card,
+  .profile-stat-card, .stat-card, .unit-card, .activity-card, .store-card) :is(.card-icon, .stat-icon, .game-art, .card-icon *) {
+  transition: transform .32s var(--cq-ease);
+}
+html.cq-motion :is(.card, .game-card, .lang-card, .hub-card, .academy-card,
+  .profile-stat-card, .stat-card, .unit-card, .activity-card, .store-card):hover :is(.card-icon, .stat-icon) {
+  transform: scale(1.1) rotate(-4deg);
+}
+html.cq-motion .game-card:hover .game-art { transform: scale(1.04) rotate(-1deg); }
+
+/* buttons: lift on hover, press on click, glow on focus */
+html.cq-motion :is(.primary-button, .login, .cq-cody-intro__button,
+  .cq-live-academy__button--primary, .hero-secondary-button,
+  .primary-link, .btn-play, .footer-action, .primary, .hub-btn) {
+  transition: transform var(--cq-fast) var(--cq-ease),
+              box-shadow var(--cq-fast) var(--cq-ease),
+              filter var(--cq-fast) var(--cq-ease);
+}
+html.cq-motion :is(.primary-button, .login, .cq-cody-intro__button,
+  .cq-live-academy__button--primary, .primary-link, .btn-play, .footer-action, .primary, .hub-btn):hover {
+  filter: brightness(1.08);
+  box-shadow: 0 10px 26px rgba(112, 62, 255, .35);
+}
+html.cq-motion :is(.primary-button, .login, .cq-cody-intro__button,
+  .cq-live-academy__button--primary, .hero-secondary-button,
+  .primary-link, .btn-play, .footer-action, .primary, .hub-btn):active {
+  transform: translate3d(0, 1px, 0) scale(.985);
+}
+html.cq-motion :is(button, a, input, textarea, select):focus-visible {
+  transition: box-shadow .18s ease;
+}
+
+/* inline "next" links nudge their arrow */
+html.cq-motion .card-link { transition: color var(--cq-fast) ease, padding-inline-start var(--cq-fast) var(--cq-ease); }
+html.cq-motion .card-link:hover { padding-inline-start: 4px; }
+html.cq-motion :is(.cq-start-here__link, .cq-access-card > a, .cq-brand-footer__links a) {
+  transition: color var(--cq-fast) ease, transform var(--cq-fast) var(--cq-ease);
+}
+html.cq-motion :is(.cq-start-here__link, .cq-access-card > a):hover { transform: translate3d(-3px, 0, 0); }
+
+/* ---------- 6. progress, meters, feedback ---------- */
+html.cq-motion :is(.progress-fill, .course-progress-fill, .legal-progress__bar > *,
+  #meterValue, .progress-bar > span, .xp-fill, .bar-fill, .meter > i) {
+  transition: width .9s cubic-bezier(.25,.8,.3,1), background-color .3s ease;
+}
+html.cq-motion .meter { overflow: hidden; }
+@keyframes cq-feedback-pop {
+  from { opacity: 0; transform: translate3d(0, 8px, 0) scale(.985); }
+  to   { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+html.cq-motion :is(.quiz-feedback, .answer-feedback, .exam-feedback,
+  .cq-learning-feedback, .learning-explain, .feedback, .hub-feedback,
+  .academy-feedback, .store-message, .result-message, #feedback) {
+  animation: cq-feedback-pop .32s var(--cq-ease) both;
+}
+
+
+/* ---------- 6b. rewards and gems breathe ---------- */
+@keyframes cq-gem-glow {
+  0%, 100% { filter: drop-shadow(0 0 5px rgba(139, 92, 246, .3)); }
+  50%      { filter: drop-shadow(0 0 16px rgba(167, 139, 250, .7)); }
+}
+@keyframes cq-twinkle {
+  0%, 100% { opacity: .4; transform: scale(.86) rotate(0deg); }
+  50%      { opacity: 1; transform: scale(1.12) rotate(10deg); }
+}
+html.cq-motion :is(.gem-art, .gem-chip, .vault-art) { animation: cq-gem-glow 4.5s ease-in-out infinite; }
+html.cq-motion .sparkle { animation: cq-twinkle 3.4s ease-in-out infinite; }
+html.cq-motion .ring { animation: cq-orbit-turn 30s linear infinite; }
+
+/* ---------- 7. Cody chat bubbles ---------- */
+@keyframes cq-bubble-in {
+  from { opacity: 0; transform: translate3d(0, 10px, 0) scale(.98); }
+  to   { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+html.cq-motion :is(.bubble, .cody-chat-message, .cody-tutor-message, .msg, .cw-language-bubble) {
+  animation: cq-bubble-in .34s var(--cq-ease) both;
+}
+html.cq-motion .dialogue > * { animation: cq-bubble-in .34s var(--cq-ease) both; }
+html.cq-motion .dialogue > *:nth-child(2) { animation-delay: .06s; }
+html.cq-motion .dialogue > *:nth-child(3) { animation-delay: .12s; }
+html.cq-motion .dialogue > *:nth-child(4) { animation-delay: .18s; }
+
+/* ---------- 8. header on scroll ---------- */
+html.cq-motion .cq-scrolled { transition: box-shadow .3s ease, background-color .3s ease; }
+html.cq-motion header.container.cq-scrolled {
+  box-shadow: 0 10px 30px rgba(4, 6, 24, .45);
+  background-color: rgba(7, 9, 31, .94);
+}
+
+/* ---------- 9. mobile: keep it light ---------- */
+@media (max-width: 700px) {
+  html.cq-motion .cq-r { transform: translate3d(0, 12px, 0); }
+  html.cq-motion :is(.card, .game-card, .lang-card, .hub-card, .academy-card,
+    .profile-stat-card, .stat-card, .unit-card, .activity-card, .store-card,
+    .article-card, .project-card):hover { transform: none; box-shadow: none; }
+  html.cq-motion .hero-visual-orbit--one,
+  html.cq-motion .hero-visual-orbit--two,
+  html.cq-motion .cody-hero-orbit { animation: none; }
+}
+
+@media print {
+  html.cq-motion .cq-r { opacity: 1 !important; transform: none !important; }
+}
+
+/* ---------- 10. hard stop when the device asks for less motion ---------- */
+@media (prefers-reduced-motion: reduce) {
+  html.cq-motion .cq-r { opacity: 1; transform: none; }
+  html.cq-motion *,
+  html.cq-motion *::before,
+  html.cq-motion *::after {
+    animation-duration: .001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .001ms !important;
+  }
+}

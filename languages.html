@@ -330,7 +330,7 @@
   <link rel="stylesheet" href="css/course-world.css">
 <link rel="stylesheet" href="css/codequest-icons.css">
   <script src="js/breadcrumb.js" defer></script>
-<script src="js/wa-fix.js" defer></script></head>
+<script src="js/wa-fix.js" defer></script><link rel="stylesheet" href="css/motion.css?v=20261215a"></head>
 
 <body class="cw-languages-page">
 
@@ -428,5 +428,5 @@
 <script>
 (()=>{const cards=[...document.querySelectorAll(".lang-card")];cards.forEach((card,index)=>{card.style.setProperty("--card-index",index);card.addEventListener("pointermove",event=>{if(matchMedia("(hover:hover) and (pointer:fine)").matches){const r=card.getBoundingClientRect();card.style.setProperty("--rx",(((event.clientY-r.top)/r.height)-.5)*-7+"deg");card.style.setProperty("--ry",(((event.clientX-r.left)/r.width)-.5)*8+"deg");}});card.addEventListener("pointerleave",()=>{card.style.setProperty("--rx","0deg");card.style.setProperty("--ry","0deg");});card.addEventListener("click",()=>{const mascot=document.getElementById("languageCody");mascot?.classList.add("is-launching");});});})();
 </script>
-</body>
+<script src="js/motion.js?v=20261215a" defer></script></body>
 </html>
