@@ -54,7 +54,7 @@ html.cq-motion .hero-content > *:nth-child(3) { animation-delay: .2s; }
 html.cq-motion .hero-content > *:nth-child(4) { animation-delay: .28s; }
 html.cq-motion .hero-content > *:nth-child(5) { animation-delay: .36s; }
 html.cq-motion .hero-content > *:nth-child(6) { animation-delay: .44s; }
-html.cq-motion .hero .character-area { animation: cq-hero-pop .8s var(--cq-ease) .16s both; }
+html.cq-motion .hero .character-area { animation: cq-hero-pop .72s var(--cq-ease) .05s both; }
 
 /* ---------- 4. living Cody ---------- */
 @keyframes cq-cody-float {
