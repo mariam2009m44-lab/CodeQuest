@@ -1,4 +1,6 @@
-import { requireUser, getLessonProgress } from "./auth.js";
+// The sign-in module pulls the Firebase SDK, so it is loaded on demand: the map draws from
+// its own files first and the account joins when it is ready.
+let authMod=null;
 import { getWallet, paintWallet } from "./wallet.js";
 import { loadAccountProgress, migrateToAccount, mergeRecords, mirrorAccountLessons, recordMatchesStation } from "./account-progress.js";
 
@@ -12,7 +14,8 @@ const CONFIG = {
 };
 const params=new URLSearchParams(location.search);
 // Watch-only unit videos: the map shows a card per unit that has one (unit-videos.json).
-const unitVideos=await fetch('/learning-studio/unit-videos.json',{cache:'no-store'}).then(r=>r.ok?r.json():({})).catch(()=>({}));
+const unitVideosPromise=fetch('/learning-studio/unit-videos.json',{cache:'no-store'}).then(r=>r.ok?r.json():({})).catch(()=>({}));
+let unitVideos={};
 const language=(params.get("lang")||"python").toLowerCase();
 const cfg=CONFIG[language],map=document.getElementById("cwMap");
 const escapeHTML=value=>String(value??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
@@ -288,7 +291,7 @@ async function refreshProgress(){
  if(!cfg||!uid)return;
  try{
   let records=[];
-  try{records=await getLessonProgress(language)}catch(error){console.warn(error)}
+  try{if(authMod)records=await authMod.getLessonProgress(language)}catch(error){console.warn(error)}
   try{
    const acct=await loadAccountProgress({uid});
    if(acct.ok){records=mergeRecords([acct.records,records]);serverPasses={uid,units:acct.examUnits[language]||new Set()};mirrorAccountLessons({uid,storage:localStorage,records:acct.records})}
@@ -358,22 +361,29 @@ async function requestCertificate(){
  }catch{say("الشهادة مش متاحة دلوقتي. جرّب بعد شوية.")}
 }
 async function init(){
- try{const ft=await fetch('/learning-studio/features.json',{cache:'no-store'}).then(r=>r.json());finalLinkOn=ft.serverAssessment===true;projectsOn=ft.unitProjects===true;certOn=ft.serverAssessment===true&&ft.certificateIssue===true}catch{finalLinkOn=false;projectsOn=false;certOn=false}
- if(!cfg){map.innerHTML='<div class="cw-empty">المسار المطلوب غير موجود. ارجع واختار لغة من المسارات.</div>';return}
- try{
-  // Load the curriculum before account data so a temporary authentication
-  // or Firestore issue cannot prevent the learning map from being displayed.
+ // Everything the map needs is asked for at once, so the page paints on the first answer
+ // instead of waiting for six round trips one after another.
+ const featuresPromise=fetch('/learning-studio/features.json',{cache:'no-store'}).then(r=>r.ok?r.json():null).catch(()=>null);
+ const studioPromise=fetch("learning-studio/units.json",{cache:"no-store"}).then(r=>r.ok?r.json():null).catch(()=>null);
+ const chaptersPromise=(async()=>{
   if(language==="python"){
    await Promise.all(Array.from({length:12},(_,index)=>import(`./chapters/ch${index+1}.js`)));
-   curriculumChapters=Array.from({length:12},(_,index)=>
-    window.CHAPTERS?.[index+1]||{title:"الفصل "+(index+1),lessons:[]}
-   );
-  }else{
-   const response=await fetch(cfg.file,{cache:"no-store"});
-   if(!response.ok)throw new Error(`تعذر تحميل المنهج (${response.status}): ${cfg.file}`);
-   const curriculum=await response.json();
-   curriculumChapters=Array.isArray(curriculum.chapters)?curriculum.chapters:[];
+   return Array.from({length:12},(_,index)=>window.CHAPTERS?.[index+1]||{title:"الفصل "+(index+1),lessons:[]});
   }
+  const response=await fetch(cfg.file,{cache:"no-store"});
+  if(!response.ok)throw new Error(`تعذر تحميل المنهج (${response.status}): ${cfg.file}`);
+  const curriculum=await response.json();
+  return Array.isArray(curriculum.chapters)?curriculum.chapters:[];
+ })().catch(error=>{console.warn("Curriculum unavailable",error);return null});
+ const authPromise=(async()=>{authMod=await import("./auth.js");return authMod.requireUser()})().catch(error=>{console.warn("Account unavailable; showing the course map without cloud progress:",error);return null});
+ const [ft,studio,chapters,videos]=await Promise.all([featuresPromise,studioPromise,chaptersPromise,unitVideosPromise]);
+ finalLinkOn=ft?.serverAssessment===true;projectsOn=ft?.unitProjects===true;certOn=ft?.serverAssessment===true&&ft?.certificateIssue===true;
+ unitVideos=videos||{};
+ if(!cfg){map.innerHTML='<div class="cw-empty">المسار المطلوب غير موجود. ارجع واختار لغة من المسارات.</div>';return}
+ try{
+  // The curriculum comes first so a temporary authentication or Firestore issue
+  // cannot prevent the learning map from being displayed.
+  curriculumChapters=chapters||[];
 
   if(!curriculumChapters.length ||
      curriculumChapters.some(chapter=>!Array.isArray(chapter.lessons)||chapter.lessons.length===0)){
@@ -381,43 +391,46 @@ async function init(){
   }
 
   // Display titles follow the lesson that actually opens. Layout, ids and legacy progress identity stay untouched.
+  studioUnits=Array.isArray(studio)?studio:[];
   try{
-   const studio=await (await fetch("learning-studio/units.json",{cache:"no-store"})).json();studioUnits=Array.isArray(studio)?studio:[];
    curriculumChapters.forEach((chapter,ci)=>{
-    const pack=studio.find(x=>x.language===language&&x.unit===ci+1);if(!pack)return;
+    const pack=studioUnits.find(x=>x.language===language&&x.unit===ci+1);if(!pack)return;
     const prefix=String(chapter.title||"").split(":")[0];chapter.title=prefix&&prefix!==chapter.title?prefix+": "+pack.title:pack.title;
     pack.lessons.forEach((entry,li)=>{if(chapter.lessons[li])chapter.lessons[li].title=entry.title;else chapter.lessons.push({id:entry.id,title:entry.title})});
    });
   }catch(error){console.warn("Studio titles unavailable; keeping map titles",error)}
 
-  try{
-   const user=await requireUser();
-   uid=user?.uid||null;
-  }catch(error){
-   console.warn("Account unavailable; showing the course map without cloud progress:",error);
-   uid=null;
-  }
+  // The map is drawn from this device's own record first, so the stations are on screen
+  // before the account answers. The account's record joins a moment later and redraws it
+  // only if it brings something this device did not have.
+  lastLocal=getLocalDone();
+  render(curriculumChapters,lastRecords,lastLocal);
+  const paintedCompleted=courseStats.completed;
+
+  const user=await authPromise;
+  uid=user?.uid||null;
 
   // The account's record comes first: it is what follows the learner to another device.
   // This device's cache and the older Firestore records are merged in. A failed account
   // read is said out loud instead of leaving a number that looks like zero.
   let accountOk=!uid;
   if(uid){
-   try{await migrateToAccount({uid,storage:localStorage})}catch(error){console.warn("Progress migration skipped",error)}
-   try{
-    const acct=await loadAccountProgress({uid});
-    accountOk=acct.ok;
-    if(acct.ok){
-     lastRecords=acct.records;
-     serverPasses={uid,units:acct.examUnits[language]||new Set()};
-     mirrorAccountLessons({uid,storage:localStorage,records:acct.records});
-    }
-   }catch(error){console.warn("Account progress unavailable; using this device",error)}
-   try{lastRecords=mergeRecords([lastRecords,await getLessonProgress(language)])}
-   catch(error){console.warn("Cloud progress unavailable; using local cache",error)}
+   const [acct,cloudProgress]=await Promise.all([
+    loadAccountProgress({uid,packs:studioUnits}).catch(error=>{console.warn("Account progress unavailable; using this device",error);return null}),
+    (authMod?authMod.getLessonProgress(language):Promise.resolve(null)).catch(error=>{console.warn("Cloud progress unavailable; using local cache",error);return null})
+   ]);
+   if(acct&&acct.ok){
+    accountOk=true;
+    lastRecords=acct.records;
+    serverPasses={uid,units:acct.examUnits[language]||new Set()};
+    mirrorAccountLessons({uid,storage:localStorage,records:acct.records});
+   }
+   lastRecords=mergeRecords([lastRecords,cloudProgress].filter(Boolean));
+   // This device's finished lessons go up to the account in the background; the map never waits on it.
+   migrateToAccount({uid,storage:localStorage,packs:studioUnits}).catch(error=>console.warn("Progress migration skipped",error));
   }
   lastLocal=getLocalDone();
-  render(curriculumChapters,lastRecords,lastLocal);
+  if(courseStats.completed!==paintedCompleted)render(curriculumChapters,lastRecords,lastLocal);
   setAccountNote(accountOk);
   if(!accountOk)loadServerPasses().then(ok=>{if(ok){lastLocal=getLocalDone();render(curriculumChapters,lastRecords,lastLocal)}});
   try{const wallet=await getWallet(uid);paintWallet(wallet,{xp:"cwXp",stars:"cwStars",wrap:"cwWallet"})}

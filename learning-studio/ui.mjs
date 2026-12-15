@@ -2,14 +2,27 @@ import {progressPanel} from './progress-panel.mjs';
 import {renderDialogue,setStudent} from './dialogue.mjs';import {fromMap,applyMapMode,recordMapProgress,hasMapProgress,markCelebration} from './map-flow.mjs';
 import {resolveRoute,routeSearch,nextLesson} from './navigation.mjs';import {setProse} from './prose.mjs';import {startJourney,stopJourney} from './journey.mjs';import {LessonSession} from './session.mjs';import * as executionModule from './execution.mjs';const selectExecutor=executionModule.selectExecutor,selectLessonExecutor=executionModule.selectLessonExecutor??executionModule.selectExecutor;import {checkIntroConcept} from './concept.mjs';import {showLessonVideo} from './lesson-video.mjs';
 const du=n=>new URL(n,import.meta.url);
-const packs=await (await fetch(du('units.json'))).json(),explanations=await (await fetch(du('explanations.json'))).json(),$=id=>document.getElementById(id);let pack=packs[0],lesson,session,profile='مستكشف',epoch=0;const all=packs.flatMap(p=>p.lessons),names={python:'Python',javascript:'JavaScript',cpp:'C++',java:'Java'};
+const $=id=>document.getElementById(id);
+const jsonOf=(u,o)=>fetch(u,o).then(r=>r.ok?r.json():null).catch(()=>null);
+// Everything the first screen needs is asked for in one wave: the lesson stops waiting on
+// five round trips in a row, and one slow file can no longer hold up the rest.
+const [packsData,explanationsData,featuresData,lessonBankData,manifestData]=await Promise.all([
+ jsonOf(du('units.json')),jsonOf(du('explanations.json')),jsonOf(du('features.json'),{cache:'no-store'}),jsonOf(du('lesson-tests.json')),jsonOf(du('curriculum-version.json'))
+]);
+const packs=Array.isArray(packsData)?packsData:[],explanations=explanationsData||{},features=featuresData||{},lessonBank=lessonBankData||{},manifest=manifestData||{version:''};
+let pack=packs[0],lesson,session,profile='مستكشف',epoch=0;const all=packs.flatMap(p=>p.lessons),names={python:'Python',javascript:'JavaScript',cpp:'C++',java:'Java'};
 let hintUsed=0,lastRunState=null;
-let account=null;const features=await fetch(du('features.json'),{cache:'no-store'}).then(r=>r.ok?r.json():{}).catch(()=>({}));try{if(window.studioAccountUser&&features.accountEvidence===true){const {firebaseProgress}=await import('./firebase-progress.mjs');account=await firebaseProgress(window.studioAccountUser)}}catch{}
-try{const av=await import('/js/avatars.js');av.installAvatarStyles();let id='cody',name;if(window.studioAccountUser){try{const {getUserProfile}=await import('/js/auth.js');const p=await getUserProfile();const inv=Array.isArray(p.inventory)?p.inventory:[];const sel=av.getAllAvatars().find(a=>a.id===p.activeAvatar&&(!a.storeItem||inv.includes(a.id)));id=sel?.id||'cody';name=p.displayName||window.studioAccountUser.displayName}catch{}}setStudent({html:av.renderAvatar(id),name})}catch{}
-// On a device this account has not used before, its finished lessons come in first, so the
-// studio's lesson list and its "continue from here" match the map instead of starting empty.
-try{const owner=window.studioAccountUser?.uid;if(owner){const {loadAccountProgress,mirrorAccountLessons}=await import('../js/account-progress.js');const acct=await loadAccountProgress({uid:owner,timeoutMs:5000});if(acct.ok)mirrorAccountLessons({uid:owner,records:acct.records})}}catch(error){console.warn('Account lessons not loaded',error)}
-const lessonBank=await fetch(du('lesson-tests.json')).then(r=>r.ok?r.json():{}).catch(()=>({}));
+let account=null;
+// The account's own touches (avatar, profile, lessons finished on another device) run
+// side by side, and none of them can stop the lesson text from showing.
+// The sign-in result is awaited here, and only here: the lesson text above never waits on it.
+const studioUser=await (window.studioAuthReady||Promise.resolve(window.studioAccountUser||null)).catch(()=>null);
+if(studioUser)window.studioAccountUser=studioUser;
+await Promise.all([
+ (async()=>{if(window.studioAccountUser&&features.accountEvidence===true){const {firebaseProgress}=await import('./firebase-progress.mjs');account=await firebaseProgress(window.studioAccountUser)}})().catch(()=>{}),
+ (async()=>{const av=await import('/js/avatars.js');av.installAvatarStyles();let id='cody',name;if(window.studioAccountUser){try{const {getUserProfile}=await import('/js/auth.js');const p=await getUserProfile();const inv=Array.isArray(p.inventory)?p.inventory:[];const sel=av.getAllAvatars().find(a=>a.id===p.activeAvatar&&(!a.storeItem||inv.includes(a.id)));id=sel?.id||'cody';name=p.displayName||window.studioAccountUser.displayName}catch{}}setStudent({html:av.renderAvatar(id),name})})().catch(()=>{}),
+ (async()=>{const owner=window.studioAccountUser?.uid;if(owner){const {loadAccountProgress,mirrorAccountLessons}=await import('../js/account-progress.js');const acct=await loadAccountProgress({uid:owner,timeoutMs:5000,packs});if(acct.ok)mirrorAccountLessons({uid:owner,records:acct.records})}})().catch(error=>console.warn('Account lessons not loaded',error))
+]);
 const lessonTestPassed=(lang,id)=>{try{return JSON.parse(localStorage.getItem('codequest_studio_lessontest_'+(window.studioAccountUser?.uid||'anon')+'_'+lang+'_'+id)||'null')?.passed===true}catch{return false}};
 // Order gate: a lesson opens only when every earlier lesson of the language is done on this account (test passed, or a map record) and each earlier unit exam is passed. Localhost fixtures skip it unless ?gate=1.
 const gateOn=!(location.hostname==='localhost'||location.hostname==='127.0.0.1')||new URLSearchParams(location.search).get('gate')==='1';
@@ -17,7 +30,7 @@ const lessonDoneLocal=(pk,l)=>{if(!lessonBank[l.id])return true;if(lessonTestPas
  if(pk.language==='python')try{const r=JSON.parse(localStorage.getItem('codequest_'+u+'_cody_python_completed_lessons')||'[]');if(Array.isArray(r)&&r.map(String).includes(pk.unit+'_'+k))return true}catch{}return false};
 const examPassedLocal=(language,unit)=>{try{return JSON.parse(localStorage.getItem('codequest_studio_quiz_'+(window.studioAccountUser?.uid||'anon')+'_'+language+'_'+unit)||'null')?.passed===true}catch{return false}};
 function accessible(pk,lesson){if(!gateOn)return true;for(const p of packs.filter(x=>x.language===pk.language).sort((a,b)=>a.unit-b.unit)){for(const x of p.lessons){if(p===pk&&x===lesson)return true;if(!lessonDoneLocal(p,x))return false}if(p===pk)return false;if(!examPassedLocal(p.language,p.unit))return false}return false}
-const manifest=await (await fetch(du('curriculum-version.json'))).json();const progress=progressPanel({account,version:manifest.version,element:$('accountProgress'),retryButton:$('retryProgress'),workerSync:features.workerLessonProgress===true});
+const progress=progressPanel({account,version:manifest.version,element:$('accountProgress'),retryButton:$('retryProgress'),workerSync:features.workerLessonProgress===true});
 const syncLocal=location.hostname==='localhost'||location.hostname==='127.0.0.1';
 const sync=await (async()=>{try{const {ResumeSync}=await import('./resume-sync.mjs');const uid=window.studioAccountUser?.uid||(syncLocal?'local':null);if(!uid)return null;
  const getToken=async()=>{if(features.resumeSync!==true)return null;const {auth}=await import('/js/firebase-config.js');if(uid==='local')return auth.currentUser?.getIdToken()??null;const {accountToken}=await import('./progress-api.mjs');return accountToken(uid,auth)};
