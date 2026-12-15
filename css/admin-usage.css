@@ -148,3 +148,17 @@ html[data-admin-console] .ov-empty::before{content:"· ";color:#b6c0d4}
   .ln-nums{gap:5px}
   .ln-num strong{font-size:16px}
 }
+
+/* ---- The two-week trend: one line, one comparison, no chart furniture ---- */
+.ov-trend{grid-column:1/-1}
+.ov-trend svg{display:block;width:100%;height:56px;margin:2px 0 8px}
+.ov-trend-line{margin:0;font-size:12.5px;color:#61708a;display:flex;flex-wrap:wrap;gap:10px;align-items:baseline}
+.ov-trend-num{font-size:14px;font-weight:800;color:#1d2940}
+.ov-trend-num.up{color:#0f9d58}
+.ov-trend-num.down{color:#b3261e}
+.ov-trend-delta{font-size:11.5px;font-weight:700;color:#61708a}
+.ov-trend-delta.up{color:#0f9d58}
+.ov-trend-delta.down{color:#b3261e}
+@media(max-width:700px){.ov-trend svg{height:48px}}
+/* A hidden record must actually disappear: the list's display:grid would otherwise keep it on screen. */
+html[data-admin-console] #adminUserDetail[hidden]{display:none!important}

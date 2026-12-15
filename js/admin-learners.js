@@ -193,6 +193,10 @@ export function renderLearnerRecord(target, data, opts) {
   const top = el("article", "admin-application ln-record-head");
   const title = el("div", "admin-application-head");
   title.append(el("h3", "", p.displayName || p.email || "حساب بدون اسم"));
+  const back = el("button", "admin-refresh ln-back", "رجوع للدليل");
+  back.type = "button";
+  back.addEventListener("click", () => { target.hidden = true; if (typeof options.onBack === "function") options.onBack(); });
+  title.append(back);
   top.append(title);
   const card = el("div", "admin-details admin-facts");
   card.append(line("البريد: " + (p.email || NOT_RECORDED)));

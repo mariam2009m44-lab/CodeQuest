@@ -43,6 +43,7 @@ const KIND_AR = {
   signin: "دخول", signout: "خروج", page: "فتح صفحة", lesson_start: "بدأ درسًا", lesson_done: "أنهى درسًا",
   game: "لعب لعبة", project: "مشروع", quiz: "اختبار درس", exam: "اختبار وحدة", certificate: "شهادة"
 };
+import { sparkline } from "./admin-charts.js";
 const TRACK_AR = { python: "بايثون", javascript: "جافاسكربت", cpp: "سي بلس بلس", java: "جافا" };
 const FB_KIND = { problem: "مشكلة", suggestion: "اقتراح", other: "أخرى" };
 
@@ -208,6 +209,26 @@ export function renderOverview(target, data, opts) {
     rows: (data.newestLearners || []).map(p => row(p.name, "انضم للمنصة", ago(p.at, now))),
     empty: "مفيش حسابات متعلمين لسه."
   }));
+
+  // Two weeks of daily active accounts, with this week against the one before it.
+  const trend = data.trend || null;
+  if (trend && Array.isArray(trend.days) && trend.days.length) {
+    const box = el("section", "ov-card ov-trend");
+    const head = el("div", "ov-head");
+    const left = el("div", "ov-title");
+    left.append(el("h3", "", "اتجاه آخر أسبوعين"));
+    head.append(left);
+    box.append(head);
+    box.append(sparkline(trend.days, { label: "الحسابات النشطة يومًا بيوم" }));
+    const line = el("p", "ov-trend-line");
+    const arrow = trend.delta > 0 ? "▲" : trend.delta < 0 ? "▼" : "=";
+    const tone = trend.delta > 0 ? "up" : trend.delta < 0 ? "down" : "flat";
+    line.append(el("strong", "ov-trend-num " + tone, (trend.thisWeek || 0) + " حساب نشط الأسبوع ده"));
+    if (trend.hasLast) line.append(el("span", "ov-trend-delta " + tone, arrow + " " + Math.abs(trend.delta || 0) + "% عن الأسبوع اللي فات (" + (trend.lastWeek || 0) + ")"));
+    else line.append(el("span", "ov-trend-delta", "مفيش أسبوع سابق محفوظ للمقارنة"));
+    box.append(line);
+    grid.append(box);
+  }
 
   const stale = Array.isArray(data.stale) ? data.stale : [];
   grid.append(card({

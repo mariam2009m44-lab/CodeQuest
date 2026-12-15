@@ -4,6 +4,7 @@ import { httpsCallable } from "https://www.gstatic.com/firebasejs/10.8.1/firebas
 import { renderUsage } from "./admin-usage.js";
 import { renderOverview } from "./admin-overview.js";
 import { renderLearnerList, renderLearnerRecord, filterLearners } from "./admin-learners.js";
+import { weekCompare } from "./admin-charts.js";
 // Never print a raw English service error in the admin panel: keep the page's own Arabic sentence instead.
 function errText(error, fallback) { const m = String(error?.message || "").trim(); return /[\u0600-\u06FF]/.test(m) ? m : fallback; }
 let workerMode=false,currentUser=null,auditNames={};
@@ -44,11 +45,35 @@ function updateUserCount(){
   userCount.textContent=shown+" حساب معروض من "+learnersData.length+" · الأحداث محفوظة "+learnerKeptDays+" يومًا";
   userCount.style.overflowWrap="anywhere";userCount.style.whiteSpace="normal";
 }
+// Each chip carries its own count, so the bucket she picks and the number she reads always match.
+function chipCounts(){
+  const now=Date.now();
+  return {
+    all:learnersData.length,
+    active:filterLearners(learnersData,{filter:"active",now}).length,
+    quiet:filterLearners(learnersData,{filter:"quiet",now}).length,
+    none:filterLearners(learnersData,{filter:"none",now}).length
+  };
+}
+function drawChipCounts(){
+  const chips=document.getElementById("userChips");
+  if(!chips)return;
+  const counts=chipCounts();
+  for(const chip of chips.querySelectorAll(".ln-chip")){
+    const key=chip.dataset.filter||"all";
+    const base=chip.dataset.label||chip.textContent.replace(/\s*\(\d+\)$/,"").trim();
+    chip.dataset.label=base;
+    chip.textContent=base+" ("+(counts[key]||0)+")";
+  }
+}
 function drawLearners(){
   if(!userList)return;
   renderLearnerList(userList,learnersData,{onOpen:(uid,button)=>openUser(uid,button),filter:learnerFilter,sort:learnerSort,term:userSearch?userSearch.value:""});
+  drawChipCounts();
   updateUserCount();
 }
+// A filter, a sort or a new search closes the open record, so the list she filtered is what she sees.
+function closeRecord(){if(userDetail)userDetail.hidden=true;}
 function csvCell(value){
   const t=String(value===undefined||value===null?"":value);
   return /[",\n]/.test(t)?'"'+t.replace(/"/g,'""')+'"':t;
@@ -106,7 +131,7 @@ async function openUser(uid,button){
   try{
     const r=await academyWorker(currentUser,"admin/user",{uid,limit:200});
     const titles=await loadLessonTitles();
-    if(r.ok&&r.data&&r.data.success)renderLearnerRecord(userDetail,r.data,{titles});
+    if(r.ok&&r.data&&r.data.success)renderLearnerRecord(userDetail,r.data,{titles,onBack:closeRecord});
     else if(userDetail){userDetail.hidden=false;userDetail.replaceChildren(node("p","admin-empty","تعذّر تحميل تفاصيل هذا المستخدم."));}
   }catch{if(userDetail){userDetail.hidden=false;userDetail.replaceChildren(node("p","admin-empty","تعذّر تحميل تفاصيل هذا المستخدم."));}}
   finally{if(button)button.disabled=false;}
@@ -114,17 +139,18 @@ async function openUser(uid,button){
 let usersLoaded=false;
 function ensureUsers(){if(usersLoaded)return;usersLoaded=true;loadUsers();}
 let searchTimer=null;
-if(userSearch)userSearch.addEventListener("input",()=>{clearTimeout(searchTimer);searchTimer=setTimeout(drawLearners,150)});
+if(userSearch)userSearch.addEventListener("input",()=>{clearTimeout(searchTimer);searchTimer=setTimeout(()=>{closeRecord();drawLearners()},150)});
 const userChips=document.getElementById("userChips");
 if(userChips)userChips.addEventListener("click",event=>{
   const button=event.target.closest(".ln-chip");
   if(!button)return;
   learnerFilter=button.dataset.filter||"all";
   for(const chip of userChips.querySelectorAll(".ln-chip"))chip.classList.toggle("is-on",chip===button);
+  closeRecord();
   drawLearners();
 });
 const userSort=document.getElementById("userSort");
-if(userSort)userSort.addEventListener("change",()=>{learnerSort=userSort.value||"activity";drawLearners()});
+if(userSort)userSort.addEventListener("change",()=>{learnerSort=userSort.value||"activity";closeRecord();drawLearners()});
 const exportUsers=document.getElementById("exportUsers");
 if(exportUsers)exportUsers.addEventListener("click",exportLearners);
 const refreshUsers=document.getElementById("refreshUsers");
@@ -458,6 +484,13 @@ async function loadOverview(){
     const r=await academyWorker(currentUser,"admin/overview",{});
     if(r.ok&&r.data&&r.data.success){
       overviewData=r.data;
+      // The daily counts the Worker already keeps, for the two-week trend. A failed read leaves the
+      // card out; it never shows an invented number.
+      try{
+        const m=await academyWorker(currentUser,"admin/metrics",{span:14});
+        const t=weekCompare(m&&m.data&&m.data.days);
+        if(t)overviewData.trend=t;
+      }catch{}
       feedbackSeenAt=Number(r.data.feedback&&r.data.feedback.seenAt)||0;
       drawOverview();
       const welcome=document.querySelector(".cq-admin-welcome");if(welcome)welcome.hidden=true;
