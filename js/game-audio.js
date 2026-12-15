@@ -668,8 +668,10 @@
       setTimeout(() => toast.remove(), 1250);
     }
     window.CodeQuestExperience=Object.freeze({reward:showReward,collectible:showCollectible,refreshGemBalance,setGemBalance,setVolumes});
-    // No balance read on every page: the only row that shows it (settings) asks for it, and a reward
-    // carries the balance it just read. This keeps the map and the lessons to their own requests.
+    if (document.getElementById("cqSettingsGemBalance")) refreshGemBalance();
+    // Only a page that shows the balance reads it: settings asks as well, but the audio layer is
+    // injected late there, so the row can be waiting before that call happens. The map and the
+    // lessons show no balance and make no such request.
   }
   function onInteraction(event) {
     if(!event.isTrusted||(!soundEnabled&&!musicEnabled))return;
