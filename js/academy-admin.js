@@ -74,8 +74,8 @@ function renderUserDetail(d){
   const card=node("article","admin-application");
   const title=node("div","admin-application-head");
   title.append(node("h3","",p.displayName||p.email||"مستخدم"));
-  const box=node("div","admin-details");
-  const head=node("div","");
+  const box=node("div","admin-details admin-facts");
+  const head=node("div","admin-facts");
   head.append(line("البريد: "+(p.email||"غير متاح")));
   head.append(lineParts([["انضم: ",false],[p.createdAt?when(p.createdAt):"غير مسجل",true]]));
   head.append(lineParts([["آخر ظهور: ",false],[when(d.lastAt),true],[" — آخر خطوة: ",false],[d.lastKind?what({kind:d.lastKind,page:d.lastPage}):"لا يوجد",true]]));
@@ -93,7 +93,7 @@ function renderUserDetail(d){
   card.append(title,box);
   userDetail.append(card);
 
-  const section=(heading,rows)=>{if(!rows.length)return;const sec=node("article","admin-application");sec.append(node("h3","",heading));const wrap=node("div","admin-details");for(const r of rows)wrap.append(typeof r==="string"?line(r):r);sec.append(wrap);userDetail.append(sec);};
+  const section=(heading,rows)=>{if(!rows.length)return;const sec=node("article","admin-application");sec.append(node("h3","",heading));const wrap=node("div","admin-details admin-facts");for(const r of rows)wrap.append(typeof r==="string"?line(r):r);sec.append(wrap);userDetail.append(sec);};
 
   const rowAt=(prefix,ms)=>lineParts([[prefix,false],[ms?when(ms):"تاريخ غير مسجل",true]]);
   section("آخر الدروس المكتملة",(d.lessons||[]).slice(0,20).map(l=>rowAt((TRACK_AR[l.language]||l.language)+" · "+l.id+" — ",l.at)));
@@ -462,10 +462,11 @@ async function loadHubExtras(){
  academyWorker(currentUser,"admin/metrics",{}).then(m=>{const box=document.getElementById("adminUsage");if(!box)return;if(m.ok)renderUsage(box,m.data);else box.textContent="تعذّر تحميل أرقام الاستخدام الآن."}).catch(()=>{});
  let s={ok:false},g={ok:false},gr={ok:false};
  try{[s,g,gr]=await Promise.all([academyWorker(currentUser,"admin/summary",{}),academyWorker(currentUser,"admin/guardians",{}),academyWorker(currentUser,"admin/groups",{})]);}catch{}
- if(s.ok){stats.replaceChildren();for(const [label,value] of [["طلبات مدربين جديدة",s.data.trainersPending],["مدربون معتمدون",s.data.trainersApproved],["الطلاب",s.data.students],["موافقات أولياء أمور معلقة",s.data.guardiansPending],["جلسات قادمة",s.data.sessionsUpcoming],["المجموعات",s.data.groups],["بلاغات",s.data.reports]]){const card=node("div","admin-stat");card.append(node("strong","",String(value??0)),node("span","",label));stats.append(card);}const ln=s.data.lastNotice&&s.data.lastNotice.reason?s.data.lastNotice:null;const lv=s.data.lastNotice&&s.data.lastNotice.live;if(lv){const lc=node("div","admin-stat");const miss=[!lv.flag&&"ACADEMY_EMAIL_NOTICE",!lv.key&&"RESEND_API_KEY",!lv.email&&"ADMIN_NOTICE_EMAIL"].filter(Boolean);lc.append(node("strong","",miss.length?"ناقص: "+miss.join(" ، "):"الإعداد مكتمل"),node("span","","إعداد البريد الآن"));stats.append(lc)}const nc=node("div","admin-stat");const nr=ln?(ln.reason==="sent"?"أُرسل":ln.reason.startsWith("http_")?"رفضه مزوّد البريد ("+ln.reason.slice(5)+")":ln.reason.startsWith("missing_")?"إعداد ناقص في Cloudflare":ln.reason==="cap"?"وصل للحد اليومي":"تعذر الإرسال"):"لم يُحاوَل بعد";nc.append(node("strong","",nr),node("span","","آخر إشعار بريد"));stats.append(nc);
-  const tc=node("div","admin-stat");const tb=node("button","admin-refresh","ابعت إيميل تجربة");tb.type="button";
-  tb.addEventListener("click",async()=>{tb.disabled=true;const r=await academyWorker(currentUser,"admin/notice-test",{});tb.disabled=false;const sent=r.ok&&r.data.sent===true;message(sent?"تم إرسال إيميل تجربة على بريد الإدارة.":"تعذّر إرسال إيميل التجربة. راجع كارت «آخر إشعار بريد».",!sent);loadHubExtras();});
-  tc.append(tb,node("span","","إشعار البريد"));stats.append(tc);}
+ if(s.ok){stats.replaceChildren();for(const [label,value] of [["طلبات مدربين جديدة",s.data.trainersPending],["مدربون معتمدون",s.data.trainersApproved],["الطلاب",s.data.students],["موافقات أولياء أمور معلقة",s.data.guardiansPending],["جلسات قادمة",s.data.sessionsUpcoming],["المجموعات",s.data.groups],["بلاغات",s.data.reports]]){const card=node("div","admin-stat");card.append(node("strong","",String(value??0)),node("span","",label));stats.append(card);}const ln=s.data.lastNotice&&s.data.lastNotice.reason?s.data.lastNotice:null;const lv=s.data.lastNotice&&s.data.lastNotice.live;if(lv){const lc=node("div","admin-stat");const miss=[!lv.flag&&"ACADEMY_EMAIL_NOTICE",!lv.key&&"RESEND_API_KEY",!lv.email&&"ADMIN_NOTICE_EMAIL"].filter(Boolean);lc.append(node("strong","",miss.length?"ناقص: "+miss.join(" ، "):"الإعداد مكتمل"),node("span","","إعداد البريد الآن"));stats.append(lc)}const nc=node("div","admin-stat admin-stat-wide");const nr=ln?(ln.reason==="sent"?"أُرسل":ln.reason.startsWith("http_")?"رفضه مزوّد البريد ("+ln.reason.slice(5)+")":ln.reason.startsWith("missing_")?"إعداد ناقص في Cloudflare":ln.reason==="cap"?"وصل للحد اليومي":"تعذر الإرسال"):"لم يُحاوَل بعد";nc.append(node("strong","",nr),node("span","","آخر إشعار بريد"));stats.append(nc);
+  const mailTest=document.getElementById("adminMailTest");
+  if(mailTest){const tb=node("button","admin-refresh","ابعت إيميل تجربة");tb.type="button";
+  tb.addEventListener("click",async()=>{tb.disabled=true;const r=await academyWorker(currentUser,"admin/notice-test",{});tb.disabled=false;const sent=r.ok&&r.data.sent===true;message(sent?"تم إرسال إيميل تجربة على بريد الإدارة.":"تعذّر إرسال إيميل التجربة. راجع «آخر إشعار بريد».",!sent);loadHubExtras();});
+  mailTest.replaceChildren(node("span","admin-mailtest-label","إشعار البريد"),tb);mailTest.hidden=false;}}
  // The learner directory itself, from the owner-only Worker listing: who is registered, when, and their profile.
  const dir=await academyWorker(currentUser,"admin/students",{});
  if(dir.ok){const list=(dir.data.items||[]).map(x=>({...x,displayName:x.displayName||x.email||"متعلّم"}));auditNames=Object.fromEntries(list.map(x=>[x.uid,x.displayName]));renderStudents(list);if(studentCount&&Number.isFinite(dir.data.total))studentCount.textContent=studentCount.textContent+" — إجمالي المسجلين: "+dir.data.total;}
