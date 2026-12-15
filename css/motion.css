@@ -16,7 +16,8 @@ html.cq-motion {
   from { opacity: 0; }
   to   { opacity: 1; }
 }
-html.cq-motion main { animation: cq-page-in .3s ease-out both; }
+/* No whole-page fade: it reads as a blank flash on a slow phone.
+   The hero's own stagger carries the entrance instead. */
 
 /* ---------- 2. scroll reveal ---------- */
 html.cq-motion .cq-r {
@@ -46,15 +47,15 @@ html.cq-motion .cq-r.cq-r-done {
 }
 html.cq-motion .hero .hero-content > *,
 html.cq-motion .hero-content > * {
-  animation: cq-hero-rise .62s var(--cq-ease) both;
+  animation: cq-hero-rise .5s var(--cq-ease) both;
 }
-html.cq-motion .hero-content > *:nth-child(1) { animation-delay: .04s; }
-html.cq-motion .hero-content > *:nth-child(2) { animation-delay: .12s; }
-html.cq-motion .hero-content > *:nth-child(3) { animation-delay: .2s; }
-html.cq-motion .hero-content > *:nth-child(4) { animation-delay: .28s; }
-html.cq-motion .hero-content > *:nth-child(5) { animation-delay: .36s; }
-html.cq-motion .hero-content > *:nth-child(6) { animation-delay: .44s; }
-html.cq-motion .hero .character-area { animation: cq-hero-pop .72s var(--cq-ease) .05s both; }
+html.cq-motion .hero-content > *:nth-child(1) { animation-delay: 0s; }
+html.cq-motion .hero-content > *:nth-child(2) { animation-delay: .05s; }
+html.cq-motion .hero-content > *:nth-child(3) { animation-delay: .1s; }
+html.cq-motion .hero-content > *:nth-child(4) { animation-delay: .15s; }
+html.cq-motion .hero-content > *:nth-child(5) { animation-delay: .2s; }
+html.cq-motion .hero-content > *:nth-child(6) { animation-delay: .25s; }
+html.cq-motion .hero .character-area { animation: cq-hero-pop .62s var(--cq-ease) both; }
 
 /* ---------- 4. living Cody ---------- */
 @keyframes cq-cody-float {
