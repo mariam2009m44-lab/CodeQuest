@@ -1024,14 +1024,15 @@ async function handleAcademy(request, env, origin, action) {
   if (!env.STUDENT_PROGRESS) return jsonResponse({ success: false, message: "academy_unavailable" }, 503, origin);
   const mode = env.ACADEMY_APPLICATIONS;
   const adminProbe = mode === "admin-only" && action === "list";
-  if (mode !== "on" && !adminProbe) return jsonResponse({ success: false, retryable: true, message: "academy_off" }, 503, origin);
+  // The feedback reader is not an academy feature, so it does not depend on the academy release flag; its own admin gate applies below.
+  if (mode !== "on" && !adminProbe && action !== "feedback") return jsonResponse({ success: false, retryable: true, message: "academy_off" }, 503, origin);
   let body = {};
   try { body = await readBoundedJson(request, action === "cput" ? 32768 : 16384); } catch (error) { return jsonResponse({ success: false, message: "بيانات الطلب غير صالحة." }, error?.message === "REQUEST_BODY_TOO_LARGE" ? 413 : 400, origin); }
   if (!body || typeof body !== "object" || Array.isArray(body)) return jsonResponse({ success: false, message: "بيانات الطلب غير صالحة." }, 400, origin);
   const list = v => String(v || "").split(",").map(x => x.trim()).filter(Boolean);
   // Owner-only: exact Firebase uid match against the ACADEMY_ADMIN_UIDS dashboard secret. No email, domain, role, claim or approval ever grants admin.
   const isAdmin = list(env.ACADEMY_ADMIN_UIDS).includes(user.uid);
-  if ((action === "list" || action === "review" || action === "purge" || action === "noticetest") && !isAdmin) return jsonResponse({ success: false, message: "forbidden" }, 403, origin);
+  if ((action === "list" || action === "review" || action === "purge" || action === "noticetest" || action === "feedback") && !isAdmin) return jsonResponse({ success: false, message: "forbidden" }, 403, origin);
   // Identity probe only: confirms the exact admin uid, reads no stored record and returns no applicant data.
   if (adminProbe) return jsonResponse({ success: true, probeOnly: true, adminVerified: true }, 200, origin);
   // Owner-only activity timeline for one learner, read from that learner's own progress object.
@@ -1044,6 +1045,52 @@ async function handleAcademy(request, env, origin, action) {
       const rx = await pstub.fetch("https://progress.internal/activity", { method: "POST", body: JSON.stringify({ day: typeof body.day === "string" ? body.day : "", limit: Number(body.limit) || 200 }) });
       return jsonResponse(await rx.json(), rx.status, origin);
     } catch { return jsonResponse({ success: false, retryable: true, message: "activity_unavailable" }, 503, origin); }
+  }
+  // Owner-only: the notes the public feedback form stored, read-only. Nothing here can change or delete one.
+  if (action === "feedback") {
+    const kv = env.QUIZ_ANSWERS;
+    if (!kv || typeof kv.list !== "function" || typeof kv.get !== "function") return jsonResponse({ success: false, message: "feedback_unavailable" }, 503, origin);
+    const dayRe = /^\d{4}-\d{2}-\d{2}$/;
+    const today = new Date().toISOString().slice(0, 10);
+    const asked = typeof body.date === "string" && dayRe.test(body.date) ? body.date : "";
+    const date = !asked || asked > today ? today : asked;
+    const limit = Math.min(Math.max(Math.floor(Number(body.limit)) || 20, 1), 50);
+    const cursor = typeof body.cursor === "string" ? body.cursor.slice(0, 512) : "";
+    let page;
+    try {
+      page = await kv.list(cursor ? { prefix: "fb:" + date + ":", limit, cursor } : { prefix: "fb:" + date + ":", limit });
+    } catch { return jsonResponse({ success: false, retryable: true, message: "feedback_unavailable" }, 503, origin); }
+    const items = [];
+    for (const entry of page.keys || []) {
+      const raw = await kv.get(entry.name);
+      if (!raw) continue;
+      let d;
+      try { d = JSON.parse(raw); } catch { continue; }
+      items.push({
+        id: entry.name,
+        kind: String(d.kind || ""),
+        rating: Number(d.rating) || 0,
+        message: String(d.message || "").slice(0, 1200),
+        name: String(d.name || ""),
+        contact: String(d.contact || ""),
+        page: String(d.page || ""),
+        lang: String(d.lang || ""),
+        createdAt: String(d.createdAt || ""),
+        status: String(d.status || "new")
+      });
+    }
+    items.sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
+    // The previous day that holds any note, so the card can page back without guessing dates.
+    let previousDate = "";
+    const base = Date.parse(date + "T00:00:00Z");
+    for (let i = 1; i <= 14 && Number.isFinite(base); i++) {
+      const d = new Date(base - i * 86400000).toISOString().slice(0, 10);
+      try {
+        const probe = await kv.list({ prefix: "fb:" + d + ":", limit: 1 });
+        if ((probe.keys || []).length) { previousDate = d; break; }
+      } catch { break; }
+    }
+    return jsonResponse({ success: true, date, today, items, cursor: page.list_complete === false ? String(page.cursor || "") : "", previousDate }, 200, origin);
   }
   const stub = env.STUDENT_PROGRESS.get(env.STUDENT_PROGRESS.idFromName(SERVICE_INSTANCE.academy));
   const send = payload => stub.fetch("https://academy.internal/" + action, { method: "POST", body: JSON.stringify(payload) });
@@ -1816,7 +1863,7 @@ export default {
       }, 200, origin);
     }
 
-    const ACADEMY_EXTRA = [["student-profile", "student"], ["my-role", "myrole"], ["admin/summary", "summary"], ["admin/students", "students"], ["admin/student-progress", "sprogress"], ["admin/sessions", "asess"], ["admin/audit", "audit"], ["admin/guardians", "guardians"], ["admin/guardian-review", "greview"], ["admin/groups", "agroups"], ["sessions/create", "scr"], ["sessions/list", "sls"], ["sessions/cancel", "scn"], ["sessions/code-put", "cput"], ["sessions/code-get", "cget"], ["groups/create", "gcr"], ["groups/list", "gls"], ["groups/join", "gjoin"], ["groups/review", "grev"], ["groups/remove", "grem"], ["groups/mute", "gmute"], ["groups/archive", "garch"], ["groups/post", "gpost"], ["groups/read", "gread"], ["groups/delete-msg", "gdel"], ["groups/report", "grep"], ["sessions/attend", "satt"], ["sessions/attendance", "sattl"], ["assignments/create", "acr"], ["assignments/list", "als"], ["assignments/mark", "amk"], ["assignments/delete", "adl"], ["trainers/list", "tls"], ["groups/co", "gco"], ["groups/delete", "gdelg"], ["competitions/list", "cmpl"], ["admin/competitions", "cmpa"], ["admin/competitions/save", "cmps"], ["admin/competitions/review", "cmpr"], ["admin/competitions/source", "cmpsrc"], ["admin/competitions/source-delete", "cmpsrd"], ["metrics/ping", "mping"], ["admin/metrics", "mread"], ["admin/activity", "activity"], ["admin/purge", "purge"], ["admin/notice-test", "noticetest"]].map(([p, a]) => ["/api/academy/" + p, a]);
+    const ACADEMY_EXTRA = [["student-profile", "student"], ["my-role", "myrole"], ["admin/summary", "summary"], ["admin/students", "students"], ["admin/student-progress", "sprogress"], ["admin/sessions", "asess"], ["admin/audit", "audit"], ["admin/guardians", "guardians"], ["admin/guardian-review", "greview"], ["admin/groups", "agroups"], ["sessions/create", "scr"], ["sessions/list", "sls"], ["sessions/cancel", "scn"], ["sessions/code-put", "cput"], ["sessions/code-get", "cget"], ["groups/create", "gcr"], ["groups/list", "gls"], ["groups/join", "gjoin"], ["groups/review", "grev"], ["groups/remove", "grem"], ["groups/mute", "gmute"], ["groups/archive", "garch"], ["groups/post", "gpost"], ["groups/read", "gread"], ["groups/delete-msg", "gdel"], ["groups/report", "grep"], ["sessions/attend", "satt"], ["sessions/attendance", "sattl"], ["assignments/create", "acr"], ["assignments/list", "als"], ["assignments/mark", "amk"], ["assignments/delete", "adl"], ["trainers/list", "tls"], ["groups/co", "gco"], ["groups/delete", "gdelg"], ["competitions/list", "cmpl"], ["admin/competitions", "cmpa"], ["admin/competitions/save", "cmps"], ["admin/competitions/review", "cmpr"], ["admin/competitions/source", "cmpsrc"], ["admin/competitions/source-delete", "cmpsrd"], ["metrics/ping", "mping"], ["admin/metrics", "mread"], ["admin/activity", "activity"], ["admin/purge", "purge"], ["admin/notice-test", "noticetest"], ["admin/feedback", "feedback"]].map(([p, a]) => ["/api/academy/" + p, a]);
     for (const [path, act] of [...ACADEMY_EXTRA, ["/api/academy/instructor-application", "submit"], ["/api/academy/my-status", "status"], ["/api/academy/admin/applications", "list"], ["/api/academy/admin/review", "review"]]) {
       if (url.pathname === path && request.method === "POST") return handleAcademy(request, env, origin, act);
     }

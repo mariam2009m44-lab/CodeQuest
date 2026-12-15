@@ -333,6 +333,34 @@ async function loadWorker(){const [p1,p2]=await Promise.all([academyWorker(curre
  const intro=document.querySelector(".academy-intro p");if(intro)intro.textContent="هنا تراجع طلبات المدربين، وتؤكد موافقة أولياء أمور الطلاب دون 18، وتشاهد دليل المتعلمين وتقدمهم، والفصول القادمة وعدد الحضور، والمجموعات والبلاغات، وسجل قراراتك الإدارية.";}
 
 async function loadHubExtras(){
+ // Visitor feedback from the public contact form: owner-only, read-only, newest first, paged by day.
+ const feedbackBox=document.getElementById("adminFeedback");
+ const FB_KIND={problem:"مشكلة",suggestion:"اقتراح",other:"أخرى"};
+ function fbWhen(value){const d=new Date(value);return Number.isNaN(d.getTime())?String(value||""):d.toLocaleString("ar-EG",{dateStyle:"medium",timeStyle:"short"});}
+ function renderFeedback(data){
+  if(!feedbackBox)return;
+  feedbackBox.replaceChildren(node("p","admin-count","ملاحظات "+data.date+" — "+data.items.length+" ملاحظة"));
+  if(!data.items.length)feedbackBox.append(node("p","admin-empty","لا توجد ملاحظات في هذا اليوم."));
+  for(const item of data.items){
+   const card=node("article","admin-application"),head=node("div","admin-application-head");
+   head.append(node("h3","",FB_KIND[item.kind]||"ملاحظة"),node("span","admin-status","★ "+item.rating+"/10"));
+   const details=node("div","admin-details");
+   details.append(node("p","",item.message));
+   const meta=[fbWhen(item.createdAt),item.name?"الاسم: "+item.name:"",item.contact?"التواصل: "+item.contact:"",item.page?"الصفحة: "+item.page:""].filter(Boolean).join(" · ");
+   if(meta)details.append(node("p","",meta));
+   card.append(head,details);feedbackBox.append(card);
+  }
+  if(data.previousDate){const more=node("button","admin-refresh","ملاحظات أقدم ("+data.previousDate+")");more.type="button";more.addEventListener("click",()=>{more.disabled=true;loadFeedback(data.previousDate).finally(()=>{more.disabled=false})});feedbackBox.append(more);}
+ }
+ async function loadFeedback(date){
+  if(!feedbackBox)return;
+  try{
+   const r=await academyWorker(currentUser,"admin/feedback",date?{date}:{});
+   if(r.ok&&r.data&&r.data.success)renderFeedback(r.data);
+   else feedbackBox.replaceChildren(node("p","admin-empty","تعذّر تحميل الملاحظات الآن."));
+  }catch{feedbackBox.replaceChildren(node("p","admin-empty","تعذّر تحميل الملاحظات الآن."));}
+ }
+ loadFeedback();
  academyWorker(currentUser,"admin/metrics",{}).then(m=>{const box=document.getElementById("adminUsage");if(!box)return;if(m.ok)renderUsage(box,m.data);else box.textContent="تعذّر تحميل أرقام الاستخدام الآن."}).catch(()=>{});
  let s={ok:false},g={ok:false},gr={ok:false};
  try{[s,g,gr]=await Promise.all([academyWorker(currentUser,"admin/summary",{}),academyWorker(currentUser,"admin/guardians",{}),academyWorker(currentUser,"admin/groups",{})]);}catch{}
