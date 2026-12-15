@@ -319,7 +319,7 @@ async function nameMissingOnBanner(a){
   const {auth}=await import('/js/firebase-config.js');const {postProgress}=await import('/learning-studio/progress-api.mjs');
   const out=await postProgress({enabled:true,getToken:async f=>auth.currentUser?.getIdToken(f===true)??null,fetchFn:(u,o)=>fetch(u,o),path:"/api/progress/get",payload:{}});
   if(!out||!out.ok||!out.data||out.data.success!==true||!out.data.exams||uid!==owner||!a.isConnected)return;
-  const units=await fetch("/learning-studio/units.json").then(r=>r.json()).catch(()=>[]);
+  const units=await fetch("/learning-studio/units-index.json").then(r=>r.json()).catch(()=>[]);
   const miss=units.filter(u=>u.language==="python"&&!(out.data.exams["python-"+u.unit]&&out.data.exams["python-"+u.unit].passed===true));
   if(!miss.length)return;const f=miss[0];
   a.href="/learning-studio/quiz.html?lang=python&unit="+f.unit;
@@ -333,7 +333,7 @@ async function listMissingUnits(owner,lang,box){
   const {auth}=await import('/js/firebase-config.js');const {postProgress}=await import('/learning-studio/progress-api.mjs');
   const out=await postProgress({enabled:true,getToken:async f=>auth.currentUser?.getIdToken(f===true)??null,fetchFn:(u,o)=>fetch(u,o),path:"/api/progress/get",payload:{}});
   if(!out||!out.ok||!out.data||out.data.success!==true||!out.data.exams||auth.currentUser?.uid!==owner||uid!==owner)return;
-  const units=await fetch("/learning-studio/units.json").then(r=>r.json()).catch(()=>[]);const b=box();if(!b)return;
+  const units=await fetch("/learning-studio/units-index.json").then(r=>r.json()).catch(()=>[]);const b=box();if(!b)return;
   const miss=units.filter(u=>u.language===lang&&!(out.data.exams[lang+"-"+u.unit]&&out.data.exams[lang+"-"+u.unit].passed===true));
   if(!miss.length)return;b.querySelectorAll(".cw-cert-missing").forEach(x=>x.remove());const ul=document.createElement("ul");ul.className="cw-cert-missing";
   miss.forEach(u=>{const li=document.createElement("li"),a=document.createElement("a");a.href="/learning-studio/quiz.html?lang="+encodeURIComponent(lang)+"&unit="+u.unit;a.textContent="امتحان الوحدة "+u.unit+": "+u.title;li.append(a);ul.append(li)});b.append(ul);
@@ -364,7 +364,7 @@ async function init(){
  // Everything the map needs is asked for at once, so the page paints on the first answer
  // instead of waiting for six round trips one after another.
  const featuresPromise=fetch('/learning-studio/features.json',{cache:'no-store'}).then(r=>r.ok?r.json():null).catch(()=>null);
- const studioPromise=fetch("learning-studio/units.json",{cache:"no-store"}).then(r=>r.ok?r.json():null).catch(()=>null);
+ const studioPromise=fetch("learning-studio/units-index.json",{cache:"no-store"}).then(r=>r.ok?r.json():null).catch(()=>null);
  const chaptersPromise=(async()=>{
   if(language==="python"){
    await Promise.all(Array.from({length:12},(_,index)=>import(`./chapters/ch${index+1}.js`)));
