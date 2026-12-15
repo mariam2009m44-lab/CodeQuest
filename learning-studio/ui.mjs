@@ -6,9 +6,13 @@ const $=id=>document.getElementById(id);
 const jsonOf=(u,o)=>fetch(u,o).then(r=>r.ok?r.json():null).catch(()=>null);
 // Everything the first screen needs is asked for in one wave: the lesson stops waiting on
 // five round trips in a row, and one slow file can no longer hold up the rest.
-const [packsData,featuresData,lessonBankData,manifestData]=await Promise.all([
- jsonOf(du('units-index.json')),jsonOf(du('features.json'),{cache:'no-store'}),jsonOf(du('lesson-tests.json')),jsonOf(du('curriculum-version.json'))
+// The unit the address asks for is fetched in this same wave, so the lesson's own text is
+// already on its way while the sign-in answer is still coming.
+const askedUnit=(()=>{const q=new URLSearchParams(location.search);const language=(q.get('lang')||'python').toLowerCase();const unit=Number(q.get('unit')||1)||1;return language+'-'+unit})();
+const [packsData,featuresData,lessonBankData,manifestData,askedUnitData]=await Promise.all([
+ jsonOf(du('units-index.json')),jsonOf(du('features.json'),{cache:'no-store'}),jsonOf(du('lesson-tests.json')),jsonOf(du('curriculum-version.json')),jsonOf(du('units/'+askedUnit+'.json'))
 ]);
+const preloadedUnits=new Map();if(Array.isArray(askedUnitData?.lessons))preloadedUnits.set(askedUnit,askedUnitData);
 const packs=Array.isArray(packsData)?packsData:[],features=featuresData||{},lessonBank=lessonBankData||{},manifest=manifestData||{version:''};
 // The explanation answers are only read when the learner reaches that step, so the lesson opens without them.
 let explanationsCache=null;
@@ -20,7 +24,7 @@ const packCache=new Map();
 async function loadPack(p){
  if(!p)return p;
  const key=p.language+'-'+p.unit;if(packCache.has(key))return packCache.get(key);
- let full=await jsonOf(du('units/'+key+'.json'));
+ let full=preloadedUnits.get(key)||await jsonOf(du('units/'+key+'.json'));
  if(!Array.isArray(full?.lessons))full=null;
  if(!full){try{const all=await jsonOf(du('units.json'));full=(all||[]).find(x=>x.language===p.language&&x.unit===p.unit)||null}catch{}}
  if(full&&Array.isArray(full.lessons)){
