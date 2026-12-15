@@ -3,6 +3,7 @@ import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.8.1/fi
 import { httpsCallable } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-functions.js";
 import { renderUsage } from "./admin-usage.js";
 import { renderOverview } from "./admin-overview.js";
+import { renderLearnerList, renderLearnerRecord } from "./admin-learners.js";
 // Never print a raw English service error in the admin panel: keep the page's own Arabic sentence instead.
 function errText(error, fallback) { const m = String(error?.message || "").trim(); return /[\u0600-\u06FF]/.test(m) ? m : fallback; }
 let workerMode=false,currentUser=null,auditNames={};
@@ -25,37 +26,21 @@ document.querySelectorAll(".cq-admin-tab").forEach(b=>b.addEventListener("click"
 showTab((location.hash||"").replace("#sec-","")||"usage",{push:false});
 window.addEventListener("hashchange",()=>showTab((location.hash||"").replace("#sec-",""),{push:false}));
 
-// Everyone who signed in, newest activity first, and one page per learner with what they did.
+// Every account that exists, newest activity first, and one page per learner with all of their record.
 const userList=document.getElementById("adminUsers"), userDetail=document.getElementById("adminUserDetail"), userSearch=document.getElementById("userSearch"), userCount=document.getElementById("userCount");
-const KIND_AR={signin:"دخول",signout:"خروج",page:"فتح صفحة",lesson_start:"بدأ درسًا",lesson_done:"أنهى درسًا",game:"لعب لعبة",project:"مشروع",quiz:"اختبار درس",exam:"اختبار وحدة",certificate:"شهادة"};
-const KIND_ICON={signin:"🔑",signout:"🚪",page:"📄",lesson_start:"▶️",lesson_done:"✅",game:"🎮",project:"🛠️",quiz:"📝",exam:"🎓",certificate:"🏅"};
-const TRACK_AR={python:"بايثون",javascript:"جافاسكربت",cpp:"سي بلس بلس",java:"جافا"};
-function when(ms){if(!ms)return "لا يوجد بعد";const d=new Date(Number(ms));if(Number.isNaN(d.getTime()))return "لا يوجد بعد";return d.toLocaleString("ar-EG",{dateStyle:"medium",timeStyle:"short"}).replace(/\s/g,"\u00A0");}
-function what(item){const kind=KIND_AR[item.kind]||item.kind||"نشاط";return item.page?(kind+" · "+item.page):kind;}
-function userRow(u){
-  const card=node("article","admin-student");
-  const head=node("div","admin-application-head");
-  head.append(node("h3","",u.displayName||u.email||"مستخدم بدون اسم"),node("span","admin-status",u.lastAt?what({kind:u.lastKind,page:u.lastPage}):"لا نشاط مسجّل"));
-  const details=node("div","admin-details");
-  details.append(node("p","","البريد: "+(u.email||"غير متاح")));
-  details.append(lineParts([["آخر دخول: ",false],[u.lastSigninAt?when(u.lastSigninAt):"لا يوجد بعد",true]]));
-  details.append(lineParts([["آخر نشاط: ",false],[u.lastAt?when(u.lastAt):"لا يوجد بعد",true]]));
-  // One segment per fact, and the separator travels with the segment so a narrow card never starts a line with "·".
-  const facts=node("p","");
-  [["دروس "+u.lessonsDone],["وحدات ناجحة "+u.examsPassed],["أحداث "+u.events]].forEach(([text],i)=>{const span=node("span","",(i?" · ":"")+text);span.style.whiteSpace="nowrap";facts.append(span);});
-  details.append(facts);
-  if(u.wallet){const wallet=node("p","");[["المستوى "+u.wallet.level],[u.wallet.xp+" نقطة"],[u.wallet.stars+" نجمة"]].forEach(([text],i)=>{const span=node("span","",(i?" · ":"")+text);span.style.whiteSpace="nowrap";wallet.append(span);});details.append(wallet);}
-  const open=node("button","admin-refresh","تفاصيل المستخدم");open.type="button";
-  open.addEventListener("click",()=>openUser(u.uid,open));
-  const actions=node("div","admin-actions");actions.append(open);
-  card.append(head,details,actions);
-  return card;
-}
-function renderUsers(items){
+let learnersData=[];
+function applyUserFilter(){
   if(!userList)return;
-  userList.replaceChildren();
-  if(!items.length){userList.append(node("p","admin-empty","لا يوجد مستخدمون مسجلون بعد."));return;}
-  for(const u of items)userList.append(userRow(u));
+  const q=(userSearch&&userSearch.value||"").trim().toLowerCase();
+  for(const row of userList.children){
+    if(row.classList.contains("admin-empty"))continue;
+    row.hidden=!!q&&!row.textContent.toLowerCase().includes(q);
+  }
+}
+function drawLearners(){
+  if(!userList)return;
+  renderLearnerList(userList,learnersData,{onOpen:(uid,button)=>openUser(uid,button)});
+  applyUserFilter();
 }
 async function loadUsers(){
   if(!userList)return;
@@ -63,63 +48,42 @@ async function loadUsers(){
   try{
     const r=await academyWorker(currentUser,"admin/users",{});
     if(!r.ok||!r.data||!r.data.success){userList.replaceChildren(node("p","admin-empty","تعذّر تحميل قائمة المستخدمين الآن."));return;}
-    renderUsers(r.data.items||[]);
-    if(userCount){userCount.textContent=(r.data.items||[]).length+" مستخدم من "+(r.data.total||0)+" · الأحداث محفوظة "+(r.data.keptDays||30)+" يومًا";userCount.style.overflowWrap="anywhere";userCount.style.whiteSpace="normal";}
+    learnersData=Array.isArray(r.data.items)?r.data.items:[];
+    drawLearners();
+    if(userCount){
+      userCount.textContent=learnersData.length+" حساب من "+(Number(r.data.total)||learnersData.length)+" · الأحداث محفوظة "+(Number(r.data.keptDays)||90)+" يومًا";
+      userCount.style.overflowWrap="anywhere";userCount.style.whiteSpace="normal";
+    }
+    // The accounts past the first page get their summary in small batches, so every row fills in
+    // without one request per learner.
+    void fillLearnerSummaries();
   }catch{userList.replaceChildren(node("p","admin-empty","تعذّر تحميل قائمة المستخدمين الآن."));}
 }
-function line(text){const el=node("p","",text);el.style.textAlign="start";el.style.margin="4px 0";return el;}
-function lineParts(parts){const el=line("");for(const [text,noWrap] of parts){const s=node("span","",text);if(noWrap)s.style.whiteSpace="nowrap";el.append(s);}return el;}
-function renderUserDetail(d){
-  if(!userDetail)return;
-  userDetail.replaceChildren();
-  const p=d.profile||{};
-  const card=node("article","admin-application");
-  const title=node("div","admin-application-head");
-  title.append(node("h3","",p.displayName||p.email||"مستخدم"));
-  const box=node("div","admin-details admin-facts");
-  const head=node("div","admin-facts");
-  head.append(line("البريد: "+(p.email||"غير متاح")));
-  head.append(lineParts([["انضم: ",false],[p.createdAt?when(p.createdAt):"غير مسجل",true]]));
-  head.append(lineParts([["آخر ظهور: ",false],[when(d.lastAt),true],[" — آخر خطوة: ",false],[d.lastKind?what({kind:d.lastKind,page:d.lastPage}):"لا يوجد",true]]));
-  head.append(lineParts([["آخر دخول: ",false],[when(d.lastSigninAt),true]]));
-  if(d.wallet)head.append(line("المستوى "+d.wallet.level+" · "+d.wallet.xp+" نقطة · "+d.wallet.stars+" نجمة"));
-  head.append(line("دروس مكتملة: "+d.lessonsDone+" · وحدات ناجحة: "+d.examsPassed));
-  const tracks=Object.keys(d.byLanguage||{}).filter(k=>d.byLanguage[k]>0).map(k=>TRACK_AR[k]||k).join("، ");
-  head.append(line("المسارات: "+(tracks||"لا يوجد بعد")));
-  if((d.certs||[]).length){
-    const parts=[["الشهادات: ",false]];
-    d.certs.forEach((c,i)=>parts.push([(i?"، ":"")+(TRACK_AR[c.track]||c.track)+" (صدرت "+when(Date.parse(c.issuedAt))+")",true]));
-    head.append(lineParts(parts));
+async function fillLearnerSummaries(){
+  const waiting=learnersData.filter(u=>u&&!u.summary&&u.uid).map(u=>u.uid);
+  for(let i=0;i<waiting.length;i+=20){
+    const chunk=waiting.slice(i,i+20);
+    try{
+      const r=await academyWorker(currentUser,"admin/usersum",{uids:chunk});
+      if(!r.ok||!r.data||!r.data.success)continue;
+      const got=r.data.items||{};
+      for(const u of learnersData){const s=got[u.uid];if(!s)continue;Object.assign(u,s);u.summary=true;}
+      drawLearners();
+    }catch{/* the rows keep saying «بياناته بتتجيب…» rather than showing a false zero */}
   }
-  box.append(head);
-  card.append(title,box);
-  userDetail.append(card);
-
-  const section=(heading,rows)=>{if(!rows.length)return;const sec=node("article","admin-application");sec.append(node("h3","",heading));const wrap=node("div","admin-details admin-facts");for(const r of rows)wrap.append(typeof r==="string"?line(r):r);sec.append(wrap);userDetail.append(sec);};
-
-  const rowAt=(prefix,ms)=>lineParts([[prefix,false],[ms?when(ms):"تاريخ غير مسجل",true]]);
-  section("آخر الدروس المكتملة",(d.lessons||[]).slice(0,20).map(l=>rowAt((TRACK_AR[l.language]||l.language)+" · "+l.id+" — ",l.at)));
-  section("اختبارات الوحدات",(d.exams||[]).filter(e=>e.passed).map(e=>rowAt(e.key+" — "+e.percent+"% — ",e.at)));
-  const events=(d.recent||[]).slice(0,40);
-  section("آخر ما فعله",events.map(ev=>rowAt((KIND_ICON[ev.kind]||"•")+" "+what(ev)+" — ",ev.t)));
-  if(!events.length){const sec=node("article","admin-application");sec.append(node("h3","","آخر ما فعله"),node("p","admin-empty","لا أحداث مسجلة."));userDetail.append(sec);}
-  userDetail.hidden=false;
-  // Clear the sticky tab bar, or the card title lands underneath it.
-  userDetail.style.scrollMarginTop="84px";
-  userDetail.scrollIntoView({block:"start"});
 }
 async function openUser(uid,button){
   if(button)button.disabled=true;
   try{
-    const r=await academyWorker(currentUser,"admin/user",{uid});
-    if(r.ok&&r.data&&r.data.success)renderUserDetail(r.data);
+    const r=await academyWorker(currentUser,"admin/user",{uid,limit:200});
+    if(r.ok&&r.data&&r.data.success)renderLearnerRecord(userDetail,r.data);
     else if(userDetail){userDetail.hidden=false;userDetail.replaceChildren(node("p","admin-empty","تعذّر تحميل تفاصيل هذا المستخدم."));}
   }catch{if(userDetail){userDetail.hidden=false;userDetail.replaceChildren(node("p","admin-empty","تعذّر تحميل تفاصيل هذا المستخدم."));}}
   finally{if(button)button.disabled=false;}
 }
 let usersLoaded=false;
 function ensureUsers(){if(usersLoaded)return;usersLoaded=true;loadUsers();}
-if(userSearch)userSearch.addEventListener("input",()=>{const q=userSearch.value.trim().toLowerCase();const rows=[...userList.children];for(const row of rows){if(row.classList.contains("admin-empty"))continue;row.hidden=!!q&&!row.textContent.toLowerCase().includes(q);}});
+if(userSearch)userSearch.addEventListener("input",applyUserFilter);
 const refreshUsers=document.getElementById("refreshUsers");
 if(refreshUsers)refreshUsers.addEventListener("click",()=>{usersLoaded=true;loadUsers();});
 

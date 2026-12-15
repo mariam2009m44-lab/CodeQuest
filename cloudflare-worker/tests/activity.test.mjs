@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { emptyActivity, recordActivity, readActivity, KINDS, KEEP_DAYS, MAX_PER_DAY } from "../activity-core.js";
+import { emptyActivity, recordActivity, readActivity, KINDS, KEEP_DAYS, MAX_PER_DAY, MAX_EVENTS } from "../activity-core.js";
 
 const T0 = Date.parse("2026-12-08T10:00:00Z");
 
@@ -23,7 +23,7 @@ test("a lesson or game event needs no page name", () => {
   assert.ok(KINDS.includes("certificate"));
 });
 
-test("a busy day is capped and old days are dropped after 30", () => {
+test("a busy day is capped and old days are dropped after the window", () => {
   const s = emptyActivity();
   for (let i = 0; i < MAX_PER_DAY + 25; i++) recordActivity(s, { kind: "page", page: "p" + i }, T0 + i);
   assert.equal(readActivity(s, T0).total, MAX_PER_DAY);
@@ -40,4 +40,15 @@ test("an identical event inside five seconds is stored once", async () => {
   assert.equal(read(s, T0).total, 1);
   rec(s, { kind: "page", page: "dashboard" }, T0 + 9000);
   assert.equal(read(s, T0).total, 2);
+});
+
+test("a very busy account keeps at most MAX_EVENTS events, oldest day first out", () => {
+  const s = emptyActivity();
+  for (let d = 0; d < 60; d++) for (let i = 0; i < MAX_PER_DAY; i++) recordActivity(s, { kind: "page", page: "dashboard" }, T0 + d * 864e5 + i);
+  let total = 0;
+  for (const k of Object.keys(s.days)) total += s.days[k].length;
+  assert.ok(total <= MAX_EVENTS, "the whole ring stays under the cap, got " + total);
+  assert.ok(Object.keys(s.days).length <= KEEP_DAYS);
+  const days = Object.keys(s.days).sort();
+  assert.equal(days[days.length - 1], new Date(T0 + 59 * 864e5).toISOString().slice(0, 10), "the newest day is always kept");
 });

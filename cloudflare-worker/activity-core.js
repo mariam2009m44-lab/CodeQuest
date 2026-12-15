@@ -1,7 +1,10 @@
-// Learner activity timeline: a small, capped ring of events per account, kept 30 days.
+// Learner activity timeline: a small, capped ring of events per account, kept 90 days.
 // Only the event kind, the page name and the time are stored: no names, emails, links or answers.
 export const KINDS = ["signin", "signout", "page", "lesson_start", "lesson_done", "game", "project", "quiz", "exam", "certificate"];
-export const KEEP_DAYS = 30, MAX_PER_DAY = 200, PAGE_MAX = 40;
+export const KEEP_DAYS = 90, MAX_PER_DAY = 200, PAGE_MAX = 40;
+// A very busy account can pile up far more events than the console will ever page through, so the
+// whole ring is capped as well and the oldest days go first. 6000 events is about 310 KB of JSON.
+export const MAX_EVENTS = 6000;
 const PAGE_OK = /^[a-z0-9][a-z0-9._-]{0,39}$/i;
 const dayKey = ms => new Date(ms).toISOString().slice(0, 10);
 export const emptyActivity = () => ({ days: {} });
@@ -19,8 +22,16 @@ export function recordActivity(state, input, nowMs) {
   if (last && last.k === kind && (last.p || "") === (PAGE_OK.test(page) ? page.slice(0, PAGE_MAX) : "") && nowMs - last.t < 5000) return { ok: true, day, duplicate: true };
   if (list.length >= MAX_PER_DAY) list.shift();
   list.push({ t: nowMs, k: kind, p: PAGE_OK.test(page) ? page.slice(0, PAGE_MAX) : "" });
-  const keys = Object.keys(state.days).sort();
+  let keys = Object.keys(state.days).sort();
   while (keys.length > KEEP_DAYS) delete state.days[keys.shift()];
+  keys = Object.keys(state.days).sort();
+  let total = 0;
+  for (const k of keys) total += (state.days[k] || []).length;
+  while (total > MAX_EVENTS && keys.length > 1) {
+    const oldest = keys.shift();
+    total -= (state.days[oldest] || []).length;
+    delete state.days[oldest];
+  }
   return { ok: true, day, count: list.length };
 }
 export function readActivity(state, nowMs, { day = "", limit = 200 } = {}) {

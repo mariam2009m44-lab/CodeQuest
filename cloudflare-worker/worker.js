@@ -1026,14 +1026,14 @@ async function handleAcademy(request, env, origin, action) {
   const mode = env.ACADEMY_APPLICATIONS;
   const adminProbe = mode === "admin-only" && action === "list";
   // The feedback reader is not an academy feature, so it does not depend on the academy release flag; its own admin gate applies below.
-  if (mode !== "on" && !adminProbe && action !== "feedback" && action !== "users" && action !== "user" && action !== "overview" && action !== "fbseen") return jsonResponse({ success: false, retryable: true, message: "academy_off" }, 503, origin);
+  if (mode !== "on" && !adminProbe && action !== "feedback" && action !== "users" && action !== "user" && action !== "usersum" && action !== "overview" && action !== "fbseen") return jsonResponse({ success: false, retryable: true, message: "academy_off" }, 503, origin);
   let body = {};
   try { body = await readBoundedJson(request, action === "cput" ? 32768 : 16384); } catch (error) { return jsonResponse({ success: false, message: "بيانات الطلب غير صالحة." }, error?.message === "REQUEST_BODY_TOO_LARGE" ? 413 : 400, origin); }
   if (!body || typeof body !== "object" || Array.isArray(body)) return jsonResponse({ success: false, message: "بيانات الطلب غير صالحة." }, 400, origin);
   const list = v => String(v || "").split(",").map(x => x.trim()).filter(Boolean);
   // Owner-only: exact Firebase uid match against the ACADEMY_ADMIN_UIDS dashboard secret. No email, domain, role, claim or approval ever grants admin.
   const isAdmin = list(env.ACADEMY_ADMIN_UIDS).includes(user.uid);
-  if ((action === "list" || action === "review" || action === "purge" || action === "noticetest" || action === "feedback" || action === "users" || action === "user" || action === "overview" || action === "fbseen") && !isAdmin) return jsonResponse({ success: false, message: "forbidden" }, 403, origin);
+  if ((action === "list" || action === "review" || action === "purge" || action === "noticetest" || action === "feedback" || action === "users" || action === "user" || action === "usersum" || action === "overview" || action === "fbseen") && !isAdmin) return jsonResponse({ success: false, message: "forbidden" }, 403, origin);
   // Identity probe only: confirms the exact admin uid, reads no stored record and returns no applicant data.
   if (adminProbe) return jsonResponse({ success: true, probeOnly: true, adminVerified: true }, 200, origin);
   // Owner-only activity timeline for one learner, read from that learner's own progress object.
@@ -1093,7 +1093,10 @@ async function handleAcademy(request, env, origin, action) {
     }
     return jsonResponse({ success: true, date, today, items, cursor: page.list_complete === false ? String(page.cursor || "") : "", previousDate }, 200, origin);
   }
-  // Owner-only: every learner with what they last did, newest activity first, no date needed.
+  // Owner-only: every account that exists, not only the ones that moved recently. The newest joined
+  // come first and the 40 newest carry a full summary; one Durable Object call per account is the
+  // expensive part and the free plan allows 50 subrequests per request, so the rest of the list is
+  // filled by `usersum` in small batches from the console. `total` is always every account.
   if (action === "users") {
     let directory = [];
     try {
@@ -1101,9 +1104,14 @@ async function handleAcademy(request, env, origin, action) {
       const d = await r.json();
       directory = Array.isArray(d && d.items) ? d.items : [];
     } catch { return jsonResponse({ success: false, retryable: true, message: "users_unavailable" }, 503, origin); }
-    const items = [];
-    for (const s of directory.slice(0, 40)) {
-      const row = { uid: String(s.uid || ""), displayName: String(s.displayName || ""), email: String(s.email || ""), joinedAt: s.createdAt || null, lastAt: 0, lastKind: "", lastPage: "", lastSigninAt: 0, events: 0, days: 0, lessonsDone: 0, examsPassed: 0, wallet: null };
+    directory.sort((a, b) => (Number(b && b.createdAt) || 0) - (Number(a && a.createdAt) || 0));
+    const items = directory.map(s => ({
+      uid: String((s && s.uid) || ""), displayName: String((s && s.displayName) || ""), email: String((s && s.email) || ""),
+      joinedAt: Number(s && s.createdAt) || 0, lastAt: 0, lastKind: "", lastPage: "", lastSigninAt: 0, events: 0, days: 0,
+      lessonsDone: 0, examsPassed: 0, wallet: null, summary: false
+    }));
+    await Promise.all(items.slice(0, 40).map(async row => {
+      if (!row.uid) return;
       try {
         const pstub = env.STUDENT_PROGRESS.get(env.STUDENT_PROGRESS.idFromName(row.uid));
         const rx = await pstub.fetch("https://progress.internal/asummary", { method: "POST", body: "{}" });
@@ -1112,12 +1120,33 @@ async function handleAcademy(request, env, origin, action) {
           row.lastAt = Number(d.lastAt) || 0; row.lastKind = String(d.lastKind || ""); row.lastPage = String(d.lastPage || "");
           row.lastSigninAt = Number(d.lastSigninAt) || 0; row.events = Number(d.events) || 0; row.days = Number(d.days) || 0;
           row.lessonsDone = Number(d.lessonsDone) || 0; row.examsPassed = Number(d.examsPassed) || 0; row.wallet = d.wallet || null;
+          row.summary = true;
         }
       } catch {}
-      items.push(row);
-    }
-    items.sort((a, b) => (b.lastAt || 0) - (a.lastAt || 0));
-    return jsonResponse({ success: true, items, total: directory.length, keptDays: KEEP_DAYS }, 200, origin);
+    }));
+    // Accounts with a summary sort by what they last did; the rest keep the newest-joined order.
+    const known = items.filter(r => r.summary).sort((a, b) => (b.lastAt || 0) - (a.lastAt || 0));
+    const rest = items.filter(r => !r.summary);
+    return jsonResponse({ success: true, items: [...known, ...rest], total: items.length, keptDays: KEEP_DAYS }, 200, origin);
+  }
+  // Owner-only: the same one-account summary for a small batch, so the console can fill the accounts
+  // past the first page without a request per learner.
+  if (action === "usersum") {
+    const uids = Array.isArray(body.uids) ? body.uids.filter(u => typeof u === "string" && u).slice(0, 20) : [];
+    if (!uids.length) return jsonResponse({ success: false, message: "بيانات الطلب غير صالحة." }, 400, origin);
+    const items = {};
+    await Promise.all(uids.map(async uid => {
+      try {
+        const rx = await env.STUDENT_PROGRESS.get(env.STUDENT_PROGRESS.idFromName(uid)).fetch("https://progress.internal/asummary", { method: "POST", body: "{}" });
+        const d = await rx.json();
+        if (d && d.success) items[uid] = {
+          lastAt: Number(d.lastAt) || 0, lastKind: String(d.lastKind || ""), lastPage: String(d.lastPage || ""),
+          lastSigninAt: Number(d.lastSigninAt) || 0, events: Number(d.events) || 0, days: Number(d.days) || 0,
+          lessonsDone: Number(d.lessonsDone) || 0, examsPassed: Number(d.examsPassed) || 0, wallet: d.wallet || null
+        };
+      } catch {}
+    }));
+    return jsonResponse({ success: true, items }, 200, origin);
   }
   // Owner-only: one learner's record and newest events across every kept day.
   if (action === "user") {
@@ -1988,7 +2017,7 @@ export default {
       }, 200, origin);
     }
 
-    const ACADEMY_EXTRA = [["student-profile", "student"], ["my-role", "myrole"], ["admin/summary", "summary"], ["admin/students", "students"], ["admin/student-progress", "sprogress"], ["admin/sessions", "asess"], ["admin/audit", "audit"], ["admin/guardians", "guardians"], ["admin/guardian-review", "greview"], ["admin/groups", "agroups"], ["sessions/create", "scr"], ["sessions/list", "sls"], ["sessions/cancel", "scn"], ["sessions/code-put", "cput"], ["sessions/code-get", "cget"], ["groups/create", "gcr"], ["groups/list", "gls"], ["groups/join", "gjoin"], ["groups/review", "grev"], ["groups/remove", "grem"], ["groups/mute", "gmute"], ["groups/archive", "garch"], ["groups/post", "gpost"], ["groups/read", "gread"], ["groups/delete-msg", "gdel"], ["groups/report", "grep"], ["sessions/attend", "satt"], ["sessions/attendance", "sattl"], ["assignments/create", "acr"], ["assignments/list", "als"], ["assignments/mark", "amk"], ["assignments/delete", "adl"], ["trainers/list", "tls"], ["groups/co", "gco"], ["groups/delete", "gdelg"], ["competitions/list", "cmpl"], ["admin/competitions", "cmpa"], ["admin/competitions/save", "cmps"], ["admin/competitions/review", "cmpr"], ["admin/competitions/source", "cmpsrc"], ["admin/competitions/source-delete", "cmpsrd"], ["metrics/ping", "mping"], ["admin/metrics", "mread"], ["admin/activity", "activity"], ["admin/purge", "purge"], ["admin/notice-test", "noticetest"], ["admin/feedback", "feedback"], ["admin/users", "users"], ["admin/user", "user"], ["admin/overview", "overview"], ["admin/feedback-seen", "fbseen"]].map(([p, a]) => ["/api/academy/" + p, a]);
+    const ACADEMY_EXTRA = [["student-profile", "student"], ["my-role", "myrole"], ["admin/summary", "summary"], ["admin/students", "students"], ["admin/student-progress", "sprogress"], ["admin/sessions", "asess"], ["admin/audit", "audit"], ["admin/guardians", "guardians"], ["admin/guardian-review", "greview"], ["admin/groups", "agroups"], ["sessions/create", "scr"], ["sessions/list", "sls"], ["sessions/cancel", "scn"], ["sessions/code-put", "cput"], ["sessions/code-get", "cget"], ["groups/create", "gcr"], ["groups/list", "gls"], ["groups/join", "gjoin"], ["groups/review", "grev"], ["groups/remove", "grem"], ["groups/mute", "gmute"], ["groups/archive", "garch"], ["groups/post", "gpost"], ["groups/read", "gread"], ["groups/delete-msg", "gdel"], ["groups/report", "grep"], ["sessions/attend", "satt"], ["sessions/attendance", "sattl"], ["assignments/create", "acr"], ["assignments/list", "als"], ["assignments/mark", "amk"], ["assignments/delete", "adl"], ["trainers/list", "tls"], ["groups/co", "gco"], ["groups/delete", "gdelg"], ["competitions/list", "cmpl"], ["admin/competitions", "cmpa"], ["admin/competitions/save", "cmps"], ["admin/competitions/review", "cmpr"], ["admin/competitions/source", "cmpsrc"], ["admin/competitions/source-delete", "cmpsrd"], ["metrics/ping", "mping"], ["admin/metrics", "mread"], ["admin/activity", "activity"], ["admin/purge", "purge"], ["admin/notice-test", "noticetest"], ["admin/feedback", "feedback"], ["admin/users", "users"], ["admin/user", "user"], ["admin/usersum", "usersum"], ["admin/overview", "overview"], ["admin/feedback-seen", "fbseen"]].map(([p, a]) => ["/api/academy/" + p, a]);
     for (const [path, act] of [...ACADEMY_EXTRA, ["/api/academy/instructor-application", "submit"], ["/api/academy/my-status", "status"], ["/api/academy/admin/applications", "list"], ["/api/academy/admin/review", "review"]]) {
       if (url.pathname === path && request.method === "POST") return handleAcademy(request, env, origin, act);
     }
@@ -2196,7 +2225,21 @@ export class StudentProgress {
           issuedAt: String((c && c.issuedAt) || ""),
           recordId: String((c && c.recordId) || "")
         }));
-        return { status: 200, data: { success: true, ...out, wallet, lessonsDone, examsPassed, recent: recent.items, keptDays: recent.days, lessons, byLanguage, exams, certs } };
+        const finals = Object.entries(state.finals || {}).map(([language, rec]) => ({
+          language,
+          percent: Number(rec && rec.percent) || 0,
+          passed: !!(rec && rec.passed === true),
+          at: Number(rec && rec.at) || 0
+        })).sort((a, b) => b.percent - a.percent);
+        // Per-lesson tests keep a best result and a version, never a date: the console says so instead
+        // of inventing one.
+        const lessonTests = Object.entries(state.lessonTests || {}).map(([id, rec]) => ({
+          id,
+          percent: Number(rec && rec.percent) || 0,
+          passed: !!(rec && rec.passed === true),
+          at: 0
+        })).sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+        return { status: 200, data: { success: true, ...out, wallet, lessonsDone, examsPassed, recent: recent.items, keptDays: recent.days, retentionDays: KEEP_DAYS, lessons, byLanguage, exams, finals, lessonTests, certs } };
       }
       if (action === "gamespoints") {
         // Legacy device points are added to the wallet once per account, then the flag blocks every later attempt.
