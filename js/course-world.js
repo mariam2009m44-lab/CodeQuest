@@ -249,7 +249,7 @@ function render(chapters,records,local){
  }else{
   const finish=document.getElementById("cwFinish");if(finish)finish.hidden=true;
   const currentUnit=flat[first]?.ci??0;
-  setCody("wave",`أهلًا بعودتك! أنت خلصت ${completed} من ${total} درس. كمل من الوحدة ${currentUnit+1}، وأنا معاك!`);
+  setCody("wave",`أهلًا بعودتك! أنت خلصت ${completed} من ${total} محطة. كمل من الوحدة ${currentUnit+1}، وأنا معاك!`);
   const waiting=map.querySelector(".cw-road-node.needs-test");
   if(waiting)setCody("thinking","خلصت الدرس! فاضل اختبار قصير ونعدّي للدرس اللي بعده. دوس على المحطة المضيئة.");
   playCelebration();
