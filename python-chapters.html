@@ -470,6 +470,30 @@
             chapterId >= 1 && chapterId <= 12
           );
 
+        // The account's own lesson records: a chapter is complete when its four lessons
+        // are finished there, even on a device this account has not used before.
+        try {
+          const { loadAccountProgress } = await import("./js/account-progress.js");
+          const account = await loadAccountProgress({ uid: user.uid });
+          if (account.ok) {
+            for (let chapter = 0; chapter < 12; chapter += 1) {
+              const done = account.records.filter(
+                record =>
+                  record.language === "python" &&
+                  record.chapter === chapter &&
+                  record.lesson >= 0 &&
+                  record.lesson < 4 &&
+                  record.completed === true
+              ).length;
+              if (done >= 4 && !cloudCompletedChapters.includes(chapter + 1)) {
+                cloudCompletedChapters.push(chapter + 1);
+              }
+            }
+          }
+        } catch (error) {
+          console.warn("تعذر قراءة دروس الحساب:", error);
+        }
+
         saveMergedProgress();
         renderMap();
 

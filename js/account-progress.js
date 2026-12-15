@@ -425,10 +425,10 @@ export async function migrateToAccount({ uid, storage = localStorage, fetchFn, e
 
 // What every screen calls: the account's record, this device's cache and the exam passes,
 // in one shape. A failed account read is reported, never hidden as zero.
-export async function loadAccountProgress({ uid, storage = localStorage, token, fetchFn, packs: givenPacks } = {}) {
+export async function loadAccountProgress({ uid, storage = localStorage, token, fetchFn, packs: givenPacks, timeoutMs } = {}) {
   const packs = givenPacks || await loadPacks();
   if (!uid) return { ok: false, reason: "no-account", packs, records: [], deviceRecords: [], examUnits: accountExamUnits({}), wallet: { known: false } };
-  const state = await readAccountState({ uid, token, fetchFn });
+  const state = await readAccountState({ uid, token, fetchFn, timeoutMs });
   const device = deviceRecords({ uid, storage });
   const accountRecords = state.ok ? accountLessonRecords({ lessons: state.lessons, packs }) : [];
   return {

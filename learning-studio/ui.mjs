@@ -6,6 +6,9 @@ const packs=await (await fetch(du('units.json'))).json(),explanations=await (awa
 let hintUsed=0,lastRunState=null;
 let account=null;const features=await fetch(du('features.json'),{cache:'no-store'}).then(r=>r.ok?r.json():{}).catch(()=>({}));try{if(window.studioAccountUser&&features.accountEvidence===true){const {firebaseProgress}=await import('./firebase-progress.mjs');account=await firebaseProgress(window.studioAccountUser)}}catch{}
 try{const av=await import('/js/avatars.js');av.installAvatarStyles();let id='cody',name;if(window.studioAccountUser){try{const {getUserProfile}=await import('/js/auth.js');const p=await getUserProfile();const inv=Array.isArray(p.inventory)?p.inventory:[];const sel=av.getAllAvatars().find(a=>a.id===p.activeAvatar&&(!a.storeItem||inv.includes(a.id)));id=sel?.id||'cody';name=p.displayName||window.studioAccountUser.displayName}catch{}}setStudent({html:av.renderAvatar(id),name})}catch{}
+// On a device this account has not used before, its finished lessons come in first, so the
+// studio's lesson list and its "continue from here" match the map instead of starting empty.
+try{const owner=window.studioAccountUser?.uid;if(owner){const {loadAccountProgress,mirrorAccountLessons}=await import('../js/account-progress.js');const acct=await loadAccountProgress({uid:owner,timeoutMs:5000});if(acct.ok)mirrorAccountLessons({uid:owner,records:acct.records})}}catch(error){console.warn('Account lessons not loaded',error)}
 const lessonBank=await fetch(du('lesson-tests.json')).then(r=>r.ok?r.json():{}).catch(()=>({}));
 const lessonTestPassed=(lang,id)=>{try{return JSON.parse(localStorage.getItem('codequest_studio_lessontest_'+(window.studioAccountUser?.uid||'anon')+'_'+lang+'_'+id)||'null')?.passed===true}catch{return false}};
 // Order gate: a lesson opens only when every earlier lesson of the language is done on this account (test passed, or a map record) and each earlier unit exam is passed. Localhost fixtures skip it unless ?gate=1.
