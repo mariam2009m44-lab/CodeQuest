@@ -21,7 +21,7 @@ html.cq-motion main { animation: cq-page-in .3s ease-out both; }
 /* ---------- 2. scroll reveal ---------- */
 html.cq-motion .cq-r {
   opacity: 0;
-  transform: translate3d(0, 18px, 0);
+  transform: translate3d(0, 14px, 0);
 }
 html.cq-motion .cq-r.cq-r-in {
   opacity: 1;

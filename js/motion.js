@@ -94,7 +94,7 @@
           io.unobserve(entry.target);
         }
       });
-    }, { rootMargin: "0px 0px -6% 0px", threshold: 0.06 });
+    }, { rootMargin: "0px 0px 14% 0px", threshold: 0 });
     pending.slice().forEach(function (el) { io.observe(el); });
 
     // Safety sweep: if anything is on screen but was missed (late layout,
