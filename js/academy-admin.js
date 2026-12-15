@@ -98,7 +98,6 @@ if(refreshUsers)refreshUsers.addEventListener("click",()=>{usersLoaded=true;load
 
 // Learner activity timeline: one account at a time, one day at a time, newest first.
 const actStudent=document.getElementById("actStudent");
-const actDay=document.getElementById("actDay");
 const actSearch=document.getElementById("actSearch");
 const adminActivity=document.getElementById("adminActivity");
 const actCount=document.getElementById("actCount");
@@ -124,7 +123,7 @@ async function loadActivity(){
   if(!uid){adminActivity.replaceChildren(node("p","admin-empty","اختر حسابًا لعرض نشاطه."));if(actCount)actCount.textContent="";return;}
   adminActivity.replaceChildren(node("p","admin-empty","جارٍ تحميل النشاط…"));
   try{
-    const res=await academyWorker(currentUser,"admin/activity",{uid,day:actDay?actDay.value:"",limit:200});
+    const res=await academyWorker(currentUser,"admin/activity",{uid,day:"",limit:200});
     if(!res.ok){adminActivity.replaceChildren(node("p","admin-empty","تعذر تحميل سجل النشاط الآن."));return;}
     const items=(res.data.items||[]).slice().sort((a,b)=>b.t-a.t);
     const term=(actSearch?actSearch.value:"").trim();
@@ -140,9 +139,7 @@ async function loadActivity(){
     adminActivity.replaceChildren(list);
   }catch{adminActivity.replaceChildren(node("p","admin-empty","تعذر تحميل سجل النشاط الآن."));}
 }
-if(actDay)actDay.value=new Date().toISOString().slice(0,10);
 if(actStudent)actStudent.addEventListener("change",loadActivity);
-if(actDay)actDay.addEventListener("change",loadActivity);
 let actTimer=null;
 if(actSearch)actSearch.addEventListener("input",()=>{clearTimeout(actTimer);actTimer=setTimeout(loadActivity,250)});
 
@@ -183,43 +180,35 @@ const sectionFilters={},sectionSource={},sectionRenderers={};
 function mountSectionFilter(key,anchor,{label="ابحث",placeholder="اكتب كلمة للبحث",search=true,count=true,into=null,account=false}={}){
  if(!anchor||sectionFilters[key])return;
  const parts=[];
- let input=null,day=null,counter=null,who=null;
+ let input=null,counter=null,who=null;
  if(account){const whoLab=node("label","admin-search-label","الحساب");whoLab.htmlFor="sa-"+key;
   who=node("select","admin-search");who.id="sa-"+key;const all=node("option","","كل الحسابات");all.value="";who.append(all);
   parts.push(whoLab,who);}
  if(search){const lab=node("label","admin-search-label",label);lab.htmlFor="sf-"+key;
   input=node("input","admin-search");input.id="sf-"+key;input.type="search";input.autocomplete="off";input.placeholder=placeholder;
   parts.push(lab,input);}
- const dayLab=node("label","admin-search-label","التاريخ");dayLab.htmlFor="sd-"+key;
- day=node("input","admin-search");day.id="sd-"+key;day.type="date";
- parts.push(dayLab,day);
  if(count){counter=node("p","admin-count");counter.setAttribute("role","status");parts.push(counter);}
  // A section that already has a tools row gets these controls added to it instead of a second row.
  if(into){const existing=into.querySelector(".admin-count");
   for(const el of parts){if(existing)existing.insertAdjacentElement("beforebegin",el);else into.append(el);}}
  else{const box=node("div","admin-student-tools");box.append(...parts);anchor.insertAdjacentElement("beforebegin",box);}
- sectionFilters[key]={input,day,count:counter,account:who};
+ sectionFilters[key]={input,count:counter,account:who};
  const rerender=()=>{const st=pageState[key];
   if(st&&pageTargets[key])pageTargets[key].render(st.items);
   else if(sectionRenderers[key])sectionRenderers[key](sectionSource[key]||[]);};
  let timer=null;
  if(input)input.addEventListener("input",()=>{clearTimeout(timer);timer=setTimeout(rerender,200)});
- day.addEventListener("change",rerender);
  if(who)who.addEventListener("change",rerender);
 }
 function applySectionFilter(key,items,textOf,dateOf,match){
  const list=Array.isArray(items)?items:[];const f=sectionFilters[key];
  const term=(f?.input?.value||"").trim().toLowerCase();
- const day=f?.day?.value||"";
  const shown=list.filter(item=>{
   if(match&&!match(item))return false;
   if(term&&!(String(textOf(item)||"").toLowerCase().includes(term)))return false;
-  if(day){const when=new Date(dateOf(item)||"");if(Number.isNaN(when.getTime()))return false;
-   const local=new Date(when.getTime()-when.getTimezoneOffset()*60000).toISOString().slice(0,10);
-   if(local!==day)return false;}
   return true;
  });
- const narrowed=!!(term||day||(f?.account&&f.account.value));
+ const narrowed=!!(term||(f?.account&&f.account.value));
  if(f?.count)f.count.textContent=list.length?((narrowed)?("المعروض: "+shown.length+" من "+list.length+" سجل"):("الإجمالي: "+list.length+" سجل")):"";
  return shown;
 }

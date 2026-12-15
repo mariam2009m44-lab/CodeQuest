@@ -226,8 +226,20 @@ export function renderLearnerRecord(target, data, opts) {
   const events = Array.isArray(d.recent) ? d.recent.slice() : [];
   const eventsWrap = section("سجل الأحداث", "الأحداث الخام بتتحفظ " + retention + " يوم. الأقدم من كده بيتشال، والملخصات فوق بتفضل.");
   if (!events.length) eventsWrap.append(el("p", "admin-empty", "مفيش أحداث محفوظة في آخر " + retention + " يوم."));
+  // The log reads as days, not as a wall of timestamps: one heading per day, then the times inside it.
+  let shownDay = "";
   for (const ev of events) {
-    eventsWrap.append(parts([[(KIND_ICON[ev.kind] || "•") + " " + (KIND_AR[ev.kind] || ev.kind || "نشاط") + (ev.page ? " · " + ev.page : ""), false], [" — ", false], [when(ev.t), true]]));
+    const at = num(ev.t);
+    const dayKey = at ? new Date(at).toLocaleDateString("ar-EG", { weekday: "long", day: "numeric", month: "long", year: "numeric" }).replace(/\s/g, "\u00A0") : NOT_RECORDED;
+    if (dayKey !== shownDay) {
+      shownDay = dayKey;
+      eventsWrap.append(el("p", "ov-day", dayKey));
+    }
+    const time = at ? new Date(at).toLocaleTimeString("ar-EG", { hour: "numeric", minute: "2-digit" }).replace(/\s/g, "\u00A0") : NOT_RECORDED;
+    const line2 = el("div", "ov-ev");
+    line2.dataset.kind = String(ev.kind || "");
+    line2.append(el("span", "ov-ev-dot", ""), el("span", "ov-ev-name", (KIND_AR[ev.kind] || ev.kind || "نشاط") + (ev.page ? " · " + ev.page : "")), el("span", "ov-ev-time", time));
+    eventsWrap.append(line2);
   }
   if (typeof options.onRendered === "function") options.onRendered();
   target.style.scrollMarginTop = "84px";

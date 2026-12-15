@@ -132,6 +132,7 @@ export function renderOverview(target, data, opts) {
   for (const r of (pending.reports || [])) waitingRows.push(row(r.name || "بلاغ", "بلاغ في مجموعة", r.at ? ago(Date.parse(r.at) || 0, now) : ""));
   grid.append(card({
     title: "مستني قرارك",
+    tone: "wait",
     badge: pending.total || waitingRows.length,
     linkText: "افتح الطلبات",
     onLink: () => go("instructors"),
@@ -142,6 +143,7 @@ export function renderOverview(target, data, opts) {
   const feedback = data.feedback || {};
   grid.append(card({
     title: "ملاحظات الزوار",
+    tone: "note",
     badge: feedback.newCount || 0,
     linkText: "افتح الملاحظات",
     onLink: () => {
@@ -159,6 +161,7 @@ export function renderOverview(target, data, opts) {
 
   grid.append(card({
     title: "نشطين الآن",
+    tone: "live",
     badge: (data.activeNow || []).length,
     linkText: "كل من دخل",
     onLink: () => go("users"),
@@ -168,6 +171,7 @@ export function renderOverview(target, data, opts) {
 
   grid.append(card({
     title: "دخلوا النهاردة",
+    tone: "people",
     badge: (data.signinsToday || []).length,
     linkText: "كل من دخل",
     onLink: () => go("users"),
@@ -177,6 +181,7 @@ export function renderOverview(target, data, opts) {
 
   grid.append(card({
     title: "أحدث دروس خلصت",
+    tone: "learn",
     badge: (data.newestLessons || []).length,
     linkText: "كل من دخل",
     onLink: () => go("users"),
@@ -186,6 +191,7 @@ export function renderOverview(target, data, opts) {
 
   grid.append(card({
     title: "أحدث اختبارات ناجحة",
+    tone: "pass",
     badge: (data.newestQuizPasses || []).length,
     linkText: "كل من دخل",
     onLink: () => go("users"),
@@ -195,6 +201,7 @@ export function renderOverview(target, data, opts) {
 
   grid.append(card({
     title: "أحدث متعلمين",
+    tone: "fresh",
     badge: (data.newestLearners || []).length,
     linkText: "الطلاب",
     onLink: () => go("students"),
@@ -205,6 +212,7 @@ export function renderOverview(target, data, opts) {
   const stale = Array.isArray(data.stale) ? data.stale : [];
   grid.append(card({
     title: "من غير نشاط من أسبوعين",
+    tone: "quiet",
     badge: data.staleTotal || stale.length,
     linkText: "كل من دخل",
     onLink: () => go("users"),
