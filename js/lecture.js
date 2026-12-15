@@ -867,6 +867,19 @@ async function completeCurrentLesson({ serverVerified = true } = {}) {
     lessonNeedsServerVerification = !serverVerified;
     quizPassed = true;
 
+    // The account's own record: the one a learner keeps on another device.
+    try {
+      const { recordLessonOnAccount } = await import("./account-progress.js");
+      await recordLessonOnAccount({
+        uid: currentUser?.uid,
+        language: languageKey,
+        chapter: chapterIndex,
+        lesson: lessonIndex
+      });
+    } catch (error) {
+      console.warn("تعذر تسجيل الإنجاز في الحساب:", error);
+    }
+
     setStatus(
       serverVerified
         ? "ممتاز! تم حفظ تقدم الدرس في حسابك."

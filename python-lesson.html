@@ -4380,6 +4380,29 @@ function returnToLesson() {
 // ==========================================
 
 async function saveProgressToFirebase(position = {}) {
+  const accountChapter = Number.isInteger(position.chapter)
+    ? position.chapter
+    : Number(currentChapterId) - 1;
+
+  const accountLesson = Number.isInteger(position.lesson)
+    ? position.lesson
+    : Number(currentLessonIndex);
+
+  // The account's own record is what follows the learner to another device.
+  let accountSaved = false;
+  try {
+    const { recordLessonOnAccount } = await import("./js/account-progress.js");
+    const saved = await recordLessonOnAccount({
+      uid: activeUserUid,
+      language: "python",
+      chapter: accountChapter,
+      lesson: accountLesson
+    });
+    accountSaved = saved?.ok === true;
+  } catch (error) {
+    console.warn("Account progress record skipped:", error);
+  }
+
   try {
     const authModule = await import("./js/auth.js");
 
@@ -4406,7 +4429,7 @@ async function saveProgressToFirebase(position = {}) {
     return true;
   } catch (error) {
     console.error("تعذر حفظ تقدم درس بايثون في Firebase:", error);
-    return false;
+    return accountSaved;
   }
 }
 

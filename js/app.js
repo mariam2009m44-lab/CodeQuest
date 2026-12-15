@@ -1,5 +1,13 @@
 import { db } from "./firebase-config.js";
 import { getWallet } from "./wallet.js";
+import {
+  loadPacks,
+  loadAccountProgress,
+  migrateToAccount,
+  mergeRecords,
+  deviceRecords,
+  computeTrack
+} from "./account-progress.js";
 
 import {
   logoutUser,
@@ -276,8 +284,10 @@ function setProgress(selector, value) {
   });
 }
 
-async function loadCurriculumTotals() {
-  const totals = {};
+// The full chapters, not just counts: the dashboard and the map must count the same
+// stations (a lesson, or the unit exam that closes its unit) or one account shows two numbers.
+async function loadCurricula() {
+  const chapters = {};
 
   await Promise.all(
     Object.entries(LANGUAGES).map(async ([language, config]) => {
@@ -299,11 +309,7 @@ async function loadCurriculumTotals() {
           throw new Error("تنسيق المنهج غير صحيح.");
         }
 
-        totals[language] = curriculum.chapters.map(chapter =>
-          Array.isArray(chapter?.lessons)
-            ? chapter.lessons.length
-            : 0
-        );
+        chapters[language] = curriculum.chapters;
 
       } catch (error) {
         console.error(
@@ -311,12 +317,12 @@ async function loadCurriculumTotals() {
           error
         );
 
-        totals[language] = null;
+        chapters[language] = null;
       }
     })
   );
 
-  return totals;
+  return chapters;
 }
 
 function isValidCompletedLesson(item, totals) {
@@ -356,105 +362,32 @@ function isValidCompletedLesson(item, totals) {
 }
 
 /*
- * Python legacy curriculum:
- * 12 chapters × 4 lessons = 48 lessons.
- * Exam records (104 and 105) are not individual lesson completions.
- *
- * JavaScript and C++:
- * Use their JSON curriculum lesson counts.
+ * One definition of "finished" for the whole site, from the shared account module:
+ * a lesson station, or the unit exam station that closes its unit.
+ * Same list and same totals as course-path.html, so the numbers agree.
  */
-
-function calculateLessonStats(documents, totals) {
-  const completedByLanguage = {
-    python: new Set(),
-    javascript: new Set(),
-    cpp: new Set(),
-    java: new Set()
-  };
-
-  for (const item of documents) {
-    if (!item || item.completed !== true) {
-      continue;
-    }
-
-    /* -------------------------------------
-       Python legacy curriculum
-    ------------------------------------- */
-
-    if (item.language === "python") {
-      const chapter = item.chapter;
-      const lesson = item.lesson;
-
-      if (
-        !Number.isSafeInteger(chapter) ||
-        chapter < 0 ||
-        chapter >= 12
-      ) {
-        continue;
-      }
-
-      // Normal Python lessons: 0, 1, 2, 3.
-      if (
-        Number.isSafeInteger(lesson) &&
-        lesson >= 0 &&
-        lesson < 4
-      ) {
-        completedByLanguage.python.add(
-          `${chapter}:${lesson}`
-        );
-      }
-
-      continue;
-    }
-
-    /* -------------------------------------
-       JavaScript, C++, and Java
-    ------------------------------------- */
-
-    if (!isValidCompletedLesson(item, totals)) {
-      continue;
-    }
-
-    completedByLanguage[item.language].add(
-      `${item.chapter}:${item.lesson}`
-    );
-  }
-
-  /* -------------------------------------
-     Calculate percentages
-  ------------------------------------- */
-
+function calculateLessonStats(records, chapters, packs, examUnits) {
   const percentages = {};
-
   let completedTotal = 0;
 
   for (const language of Object.keys(LANGUAGES)) {
-    const completed =
-      completedByLanguage[language].size;
+    const list = chapters[language];
 
-    completedTotal += completed;
-
-    let totalLessons;
-
-    if (language === "python") {
-      totalLessons = 12 * 4;
-    } else {
-      const chapters = totals[language];
-
-      if (!Array.isArray(chapters)) {
-        percentages[language] = null;
-        continue;
-      }
-
-      totalLessons = chapters.reduce(
-        (sum, count) => sum + count,
-        0
-      );
+    if (!Array.isArray(list)) {
+      percentages[language] = null;
+      continue;
     }
 
-    percentages[language] = totalLessons > 0
-      ? Math.round((completed / totalLessons) * 100)
-      : 0;
+    const track = computeTrack({
+      language,
+      chapters: list,
+      packs,
+      records,
+      examUnits
+    });
+
+    percentages[language] = track.percent;
+    completedTotal += track.completed;
   }
 
   return {
@@ -462,14 +395,7 @@ function calculateLessonStats(documents, totals) {
     percentages
   };
 }
-/**
- * Read account-scoped lesson completions saved by lesson pages on this device.
- * These records are displayed as device-local progress only; Firestore remains
- * authoritative for synced progress and trusted rewards.
- */
-// Pulls the lessons this account finished on any device into this device's record,
-// so a screen that reads the device record sees the account's progress. Account first;
-// a failed read leaves the device record as it was instead of showing a zero.
+
 export async function hydrateLessonProgress(uid) {
   if (!uid) return { ok: false, added: 0 };
   try {
@@ -573,7 +499,11 @@ export const App = {
 
   initPromise: null,
 
-  curriculumTotals: null,
+  packs: null,
+  curriculumChapters: null,
+  accountRecords: [],
+  examUnits: {},
+  accountOk: false,
   lessonStats: null,
 
   init() {
@@ -631,37 +561,64 @@ export const App = {
         showToast("تعذر تهيئة ملف الحساب السحابي.", "warning");
       });
 
-      await hydrateLessonProgress(user.uid);
+      // The signed-in account is the record of what this learner finished. This device
+      // keeps a cache for offline use, and anything it already had is moved into the
+      // account once so nothing a child finished is lost.
+      try {
+        await migrateToAccount({ uid: user.uid });
+      } catch (error) {
+        console.warn("Progress migration skipped:", error);
+      }
 
-      this.curriculumTotals = await loadCurriculumTotals();
+      let accountRead = { ok: false, records: [], examUnits: {}, wallet: { known: false } };
+      try {
+        accountRead = await loadAccountProgress({ uid: user.uid });
+      } catch (error) {
+        console.warn("Account progress unavailable:", error);
+      }
       if (!isCurrent()) return;
+
+      this.packs = await loadPacks();
+      this.curriculumChapters = await loadCurricula();
+      if (!isCurrent()) return;
+
+      this.accountRecords = accountRead.ok ? accountRead.records : [];
+      this.examUnits = accountRead.examUnits || {};
+      this.accountOk = accountRead.ok;
 
       const updateProgress = (cloudDocuments, source) => {
         if (!isCurrent()) return;
-        const merged = new Map();
-        const keyFor = item => `${item.language}:${item.chapter}:${item.lesson}`;
-        for (const item of readLocalLessonProgress(user.uid)) {
-          merged.set(keyFor(item), item);
-        }
-        for (const item of cloudDocuments) {
-          if (item?.completed === true) merged.set(keyFor(item), { ...item, localOnly: false });
-        }
 
-        const records = [...merged.values()];
-        this.lessonStats = calculateLessonStats(records, this.curriculumTotals);
+        const device = deviceRecords({ uid: user.uid });
+        const cloud = (cloudDocuments || []).filter(item => item?.completed === true);
+        const records = mergeRecords([this.accountRecords, device, cloud]);
+
+        this.lessonStats = calculateLessonStats(
+          records, this.curriculumChapters, this.packs, this.examUnits
+        );
         this.updateLessonProgressUI();
 
-        const localCount = calculateLessonStats(
-          records.filter(item => item.localOnly), this.curriculumTotals
-        ).completedTotal;
+        // What this device still holds and the account does not: real, but not yet
+        // the account's record, so it is named instead of being folded into the total.
+        const accountKeys = new Set(
+          this.accountRecords.map(item => `${item.language}:${item.chapter}:${item.lesson}`)
+        );
+        const deviceOnly = device.filter(
+          item => !accountKeys.has(`${item.language}:${item.chapter}:${item.lesson}`)
+        ).length;
+
         const incomplete = Object.values(this.lessonStats.percentages).includes(null);
         const messages = {
-          loading: "جارٍ تحميل تقدم الحساب؛ يُعرض ما حُفظ على هذا الجهاز إن وُجد.",
+          loading: "جارٍ تحميل تقدم حسابك…",
           cache: "عرض آخر بيانات متاحة على الجهاز؛ المزامنة غير مؤكدة.",
-          error: "تعذر تحميل تقدم الحساب؛ يُعرض ما حُفظ على هذا الجهاز إن وُجد.",
-          server: localCount
-            ? "يشمل العدد دروسًا محفوظة على هذا الجهاز فقط."
-            : !incomplete && this.lessonStats.completedTotal === 0 ? "لا توجد دروس مكتملة بعد." : ""
+          error: "تعذر تحميل تقدم حسابك؛ المعروض هنا من هذا الجهاز.",
+          server: !this.accountOk
+            ? "تعذر تحميل تقدم حسابك؛ المعروض هنا من هذا الجهاز."
+            : deviceOnly
+              ? `${deviceOnly} درس محفوظ على هذا الجهاز ولسه بيتنقل لحسابك.`
+              : this.lessonStats.completedTotal === 0
+                ? "لا توجد دروس مكتملة بعد."
+                : "تقدمك محفوظ في حسابك، وبيظهر على أي جهاز بعد تسجيل الدخول."
         };
         setText(".js-lesson-progress-status", [messages[source],
           incomplete ? "تعذر تحميل بعض المناهج؛ قد يكون العدد غير مكتمل." : ""
@@ -1082,7 +1039,10 @@ export const App = {
     this.lastKnownRewards = null;
 
     this.lessonStats = null;
-    this.curriculumTotals = null;
+    this.curriculumChapters = null;
+    this.accountRecords = [];
+    this.examUnits = {};
+    this.accountOk = false;
 
     this.initPromise = null;
   }

@@ -1,5 +1,6 @@
 import { requireUser, getLessonProgress } from "./auth.js";
 import { getWallet, paintWallet } from "./wallet.js";
+import { loadAccountProgress, migrateToAccount, mergeRecords, mirrorAccountLessons } from "./account-progress.js";
 
 // Lessons open in the interactive studio lesson from the same map. Chapter/lesson indexes match the studio units one to one.
 const studioUrl=(lang,c,l,lessonId)=>`/learning.html?from=map&lang=${encodeURIComponent(lang)}&unit=${c+1}&index=${l}&lesson=${encodeURIComponent(lessonId||'')}`;
@@ -286,11 +287,24 @@ function playCelebration(){
 }
 async function refreshProgress(){
  if(!cfg||!uid)return;
- try{let records=[];try{records=await getLessonProgress(language)}catch(error){console.warn(error)}
- lastRecords=records;lastLocal=getLocalDone();render(curriculumChapters,lastRecords,lastLocal);
+ try{
+  let records=[];
+  try{records=await getLessonProgress(language)}catch(error){console.warn(error)}
+  try{
+   const acct=await loadAccountProgress({uid});
+   if(acct.ok){records=mergeRecords([acct.records,records]);serverPasses={uid,units:acct.examUnits[language]||new Set()};mirrorAccountLessons({uid,storage:localStorage,records:acct.records})}
+   setAccountNote(acct.ok);
+  }catch(error){console.warn("Account progress unavailable; using this device",error)}
+  lastRecords=records;lastLocal=getLocalDone();render(curriculumChapters,lastRecords,lastLocal);
  }catch(error){console.error("Could not refresh course progress",error)}
  // A reward earned on another page (the lesson test) has to reach the header too.
  try{const wallet=await getWallet(uid);paintWallet(wallet,{xp:"cwXp",stars:"cwStars",wrap:"cwWallet"})}catch(error){console.warn("Wallet refresh skipped",error)}
+}
+// Says plainly when the account could not be read, so the map's number is never mistaken for the account's.
+function setAccountNote(ok){
+ const el=document.getElementById("cwAccountNote");if(!el)return;
+ el.hidden=ok!==false;
+ el.textContent=ok===false?"مقدرناش نقرأ تقدم حسابك دلوقتي، فالمعروض هنا من هذا الجهاز. جرّب تحديث الصفحة.":"";
 }
 // The Python final link shows only when server assessment is ON: with it OFF the exam page still uses its legacy chapter-record gate, which Studio progress does not satisfy.
 let finalLinkOn=false,projectsOn=false,certOn=false;
@@ -385,21 +399,28 @@ async function init(){
    uid=null;
   }
 
+  // The account's record comes first: it is what follows the learner to another device.
+  // This device's cache and the older Firestore records are merged in. A failed account
+  // read is said out loud instead of leaving a number that looks like zero.
+  let accountOk=!uid;
   if(uid){
-   try{lastRecords=await getLessonProgress(language)}
+   try{await migrateToAccount({uid,storage:localStorage})}catch(error){console.warn("Progress migration skipped",error)}
+   try{
+    const acct=await loadAccountProgress({uid});
+    accountOk=acct.ok;
+    if(acct.ok){
+     lastRecords=acct.records;
+     serverPasses={uid,units:acct.examUnits[language]||new Set()};
+     mirrorAccountLessons({uid,storage:localStorage,records:acct.records});
+    }
+   }catch(error){console.warn("Account progress unavailable; using this device",error)}
+   try{lastRecords=mergeRecords([lastRecords,await getLessonProgress(language)])}
    catch(error){console.warn("Cloud progress unavailable; using local cache",error)}
   }
   lastLocal=getLocalDone();
   render(curriculumChapters,lastRecords,lastLocal);
-  loadServerPasses().then(ok=>{if(ok){lastLocal=getLocalDone();render(curriculumChapters,lastRecords,lastLocal)}});
-  if(uid)import("/learning-studio/lesson-sync.mjs").then(async m=>{
-   const f=await fetch("/learning-studio/features.json",{cache:"no-store"}).then(r=>r.ok?r.json():{}).catch(()=>({}));
-   if(f.workerLessonProgress!==true)return;
-   const {auth}=await import("./firebase-config.js");
-   const getToken=async()=>auth.currentUser&&auth.currentUser.uid===uid?auth.currentUser.getIdToken():null;
-   const r=await m.hydrateFromAccount({uid,storage:localStorage,getToken,fetchFn:(u,o)=>fetch(u,o),packs:studioUnits});
-   if(r.added>0){lastLocal=getLocalDone();render(curriculumChapters,lastRecords,lastLocal)}
-  }).catch(()=>{});
+  setAccountNote(accountOk);
+  if(!accountOk)loadServerPasses().then(ok=>{if(ok){lastLocal=getLocalDone();render(curriculumChapters,lastRecords,lastLocal)}});
   try{const wallet=await getWallet(uid);paintWallet(wallet,{xp:"cwXp",stars:"cwStars",wrap:"cwWallet"})}
   catch(error){console.warn("Wallet values unavailable; keeping the wallet hidden",error)}
   showWelcome();

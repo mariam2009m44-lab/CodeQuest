@@ -480,7 +480,10 @@
 
     import { getWallet } from "./js/wallet.js";
 
-    import { readAccountRecords } from "./learning-studio/progress-reader.mjs";
+    import {
+      loadAccountProgress,
+      computeTrack
+    } from "./js/account-progress.js";
 
     const $ = (id) => document.getElementById(id);
 
@@ -1090,14 +1093,12 @@
 
       // تقدم الحساب الحقيقي محفوظ على الـWorker. نقرأه هنا كمان، عشان الرقم
       // المنسوب للحساب ما يطلعش صفر وفي الحساب دروس مسجّلة.
-      const accountRead = await readAccountRecords({
-        getToken: async () => {
-          const { auth } = await import("./js/firebase-config.js");
-          return auth.currentUser && auth.currentUser.uid === user.uid
-            ? auth.currentUser.getIdToken()
-            : null;
-        }
-      });
+      // The account's record, read once from its one source: finished stations and
+      // the unit exams it passed.
+      const accountProgress = await loadAccountProgress({ uid: user.uid });
+      const accountRead = { ok: accountProgress.ok, records: accountProgress.records };
+      const examUnits = accountProgress.examUnits;
+      const packs = accountProgress.packs;
 
       if (accountRead.ok) {
         const byLanguage = { python: [], javascript: [], cpp: [], java: [] };
@@ -1139,25 +1140,23 @@
 
       // حساب الدروس العادية فقط.
       // سجل الامتحان 104 لن يدخل في عدد الدروس لأنه خارج نطاق المنهج.
-      const pythonResult = calculateCurriculumProgress(
-        pythonChapters,
-        pythonRecords
-      );
+      // Same stations as the map and the dashboard: a lesson, or the unit exam that
+      // closes its unit. One list, one total, so the same account never shows two numbers.
+      const trackOf = (language, chapters, records) => computeTrack({
+        language,
+        chapters,
+        packs,
+        records,
+        examUnits
+      });
 
-      const javascriptResult = calculateCurriculumProgress(
-        javascriptChapters,
-        javascriptRecords
-      );
+      const pythonResult = trackOf("python", pythonChapters, pythonRecords);
 
-      const cppResult = calculateCurriculumProgress(
-        cppChapters,
-        cppRecords
-      );
+      const javascriptResult = trackOf("javascript", javascriptChapters, javascriptRecords);
 
-      const javaResult = calculateCurriculumProgress(
-        JAVA_CHAPTERS,
-        javaRecords
-      );
+      const cppResult = trackOf("cpp", cppChapters, cppRecords);
+
+      const javaResult = trackOf("java", JAVA_CHAPTERS, javaRecords);
 
       setLanguageProgress(
         "python",
@@ -1193,7 +1192,7 @@
       ].reduce((sum, [chapters, records], index) => {
         const language = ["python", "javascript", "cpp", "java"][index];
         const accountOnly = validateLanguageRecords(records, language);
-        return sum + calculateCurriculumProgress(chapters, accountOnly).completed;
+        return sum + trackOf(language, chapters, accountOnly).completed;
       }, 0);
 
       const totalCompleted =

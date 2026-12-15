@@ -2055,6 +2055,15 @@ html[data-theme="light"] .xp-pill { color: #805B00; }
 
       const chapter = Number(position[1]) - 1;
       const lessonIndex = Number(position[2]) - 1;
+
+      // The account's own record is what follows the learner to another device.
+      try {
+        const { recordLessonOnAccount } = await import("./js/account-progress.js");
+        await recordLessonOnAccount({ uid: currentUserId, language: "java", chapter, lesson: lessonIndex });
+      } catch (error) {
+        console.warn("Account progress record skipped:", error);
+      }
+
       const progress = readProgress();
       const previousRecord = progress[lesson.id] || {};
       const alreadyCompleted = previousRecord.completed === true && previousRecord.localOnly !== true;
