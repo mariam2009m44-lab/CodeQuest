@@ -10,7 +10,8 @@ import { handleExtra, EXTRA } from "./academy-do.js";
 import * as AUDIT from "./academy-audit-core.js";
 import { draftsFromCodeforces } from "./competitions-core.js";
 import { sendAdminNotice, readLastNotice } from "./academy-notify.js";
-import { validateFeedback, storeFeedback, countToday } from "./feedback-core.js";
+import { validateFeedback, storeFeedback, countToday, noteRejected, countRejected } from "./feedback-core.js";
+import { buildOverview } from "./admin-overview-core.js";
 import { validateApplication, emptyDirectory, submitApplication, myStatus, listApplications, reviewApplication } from "./academy-core.js";
 import LESSON_ANSWERS from "./lesson-answers.json";
 import CURRICULUM_INDEX from "./curriculum-index.json";
@@ -1025,14 +1026,14 @@ async function handleAcademy(request, env, origin, action) {
   const mode = env.ACADEMY_APPLICATIONS;
   const adminProbe = mode === "admin-only" && action === "list";
   // The feedback reader is not an academy feature, so it does not depend on the academy release flag; its own admin gate applies below.
-  if (mode !== "on" && !adminProbe && action !== "feedback" && action !== "users" && action !== "user") return jsonResponse({ success: false, retryable: true, message: "academy_off" }, 503, origin);
+  if (mode !== "on" && !adminProbe && action !== "feedback" && action !== "users" && action !== "user" && action !== "overview" && action !== "fbseen") return jsonResponse({ success: false, retryable: true, message: "academy_off" }, 503, origin);
   let body = {};
   try { body = await readBoundedJson(request, action === "cput" ? 32768 : 16384); } catch (error) { return jsonResponse({ success: false, message: "بيانات الطلب غير صالحة." }, error?.message === "REQUEST_BODY_TOO_LARGE" ? 413 : 400, origin); }
   if (!body || typeof body !== "object" || Array.isArray(body)) return jsonResponse({ success: false, message: "بيانات الطلب غير صالحة." }, 400, origin);
   const list = v => String(v || "").split(",").map(x => x.trim()).filter(Boolean);
   // Owner-only: exact Firebase uid match against the ACADEMY_ADMIN_UIDS dashboard secret. No email, domain, role, claim or approval ever grants admin.
   const isAdmin = list(env.ACADEMY_ADMIN_UIDS).includes(user.uid);
-  if ((action === "list" || action === "review" || action === "purge" || action === "noticetest" || action === "feedback" || action === "users" || action === "user") && !isAdmin) return jsonResponse({ success: false, message: "forbidden" }, 403, origin);
+  if ((action === "list" || action === "review" || action === "purge" || action === "noticetest" || action === "feedback" || action === "users" || action === "user" || action === "overview" || action === "fbseen") && !isAdmin) return jsonResponse({ success: false, message: "forbidden" }, 403, origin);
   // Identity probe only: confirms the exact admin uid, reads no stored record and returns no applicant data.
   if (adminProbe) return jsonResponse({ success: true, probeOnly: true, adminVerified: true }, 200, origin);
   // Owner-only activity timeline for one learner, read from that learner's own progress object.
@@ -1134,6 +1135,86 @@ async function handleAcademy(request, env, origin, action) {
       } catch {}
       return jsonResponse({ success: true, uid: target, profile, ...d }, rx.status, origin);
     } catch { return jsonResponse({ success: false, retryable: true, message: "user_unavailable" }, 503, origin); }
+  }
+  // Owner-only: the moment the owner last opened the feedback reader. A marker of its own,
+  // so the notes themselves stay read-only and nothing about a note is ever rewritten.
+  if (action === "fbseen") {
+    const kv = env.QUIZ_ANSWERS;
+    if (!kv || typeof kv.put !== "function") return jsonResponse({ success: false, message: "feedback_unavailable" }, 503, origin);
+    const at = Date.now();
+    try { await kv.put("fbseen:" + String(user.uid).slice(0, 64), String(at), { expirationTtl: 60 * 60 * 24 * 365 }); } catch { return jsonResponse({ success: false, message: "feedback_unavailable" }, 503, origin); }
+    return jsonResponse({ success: true, seenAt: at }, 200, origin);
+  }
+  // Owner-only: one screen that answers "what is happening right now", assembled in one round trip.
+  // Every list is newest first and nothing here needs a filter to be useful.
+  if (action === "overview") {
+    const kv = env.QUIZ_ANSWERS;
+    const nowMs = Date.now();
+    let todayStart = 0;
+    try { const r = cairoResetAt(); if (r) todayStart = Date.parse(r) - 86400000; } catch {}
+    const dir = () => env.STUDENT_PROGRESS.get(env.STUDENT_PROGRESS.idFromName(SERVICE_INSTANCE.academy));
+    let students = [];
+    try {
+      const r = await dir().fetch("https://academy.internal/students", { method: "POST", body: JSON.stringify({ admin: true }) });
+      const d = await r.json();
+      students = Array.isArray(d && d.items) ? d.items.slice(0, 30) : [];
+    } catch { return jsonResponse({ success: false, retryable: true, message: "overview_unavailable" }, 503, origin); }
+    // One summary read per learner, in parallel: last activity, last sign-in, totals.
+    const summaries = {};
+    await Promise.all(students.map(async s => {
+      const uid = String(s.uid || "");
+      if (!uid) return;
+      try {
+        const rx = await env.STUDENT_PROGRESS.get(env.STUDENT_PROGRESS.idFromName(uid)).fetch("https://progress.internal/asummary", { method: "POST", body: "{}" });
+        const d = await rx.json();
+        if (d && d.success) summaries[uid] = d;
+      } catch {}
+    }));
+    // The newest lessons and quiz passes come from the learners who moved most recently.
+    const busiest = Object.entries(summaries).sort((a, b) => (Number(b[1].lastAt) || 0) - (Number(a[1].lastAt) || 0)).slice(0, 6).map(([uid]) => uid);
+    const feeds = [];
+    await Promise.all(busiest.map(async uid => {
+      try {
+        const rx = await env.STUDENT_PROGRESS.get(env.STUDENT_PROGRESS.idFromName(uid)).fetch("https://progress.internal/auser", { method: "POST", body: JSON.stringify({ limit: 15 }) });
+        const d = await rx.json();
+        if (d && d.success) feeds.push({ uid, lessons: (d.lessons || []).slice(0, 6), exams: (d.exams || []).filter(e => e && e.passed === true).slice(0, 6) });
+      } catch {}
+    }));
+    // What is waiting on a decision, read from the same records the tabs show.
+    let trainers = [], guardians = [], reports = [];
+    try {
+      const [aRes, gRes, grRes] = await Promise.all([
+        dir().fetch("https://academy.internal/list", { method: "POST", body: JSON.stringify({ admin: true, status: "pending", limit: 5 }) }),
+        dir().fetch("https://academy.internal/guardians", { method: "POST", body: JSON.stringify({ admin: true }) }),
+        dir().fetch("https://academy.internal/agroups", { method: "POST", body: JSON.stringify({ admin: true, uid: user.uid }) })
+      ]);
+      const [a, g, gr] = await Promise.all([aRes.json(), gRes.json(), grRes.json()]);
+      trainers = (a && Array.isArray(a.applications) ? a.applications : []).map(x => ({ id: String(x.uid || x.id || ""), name: String(x.displayName || x.name || ""), at: x.createdAt || x.updatedAt || "" }));
+      guardians = (g && Array.isArray(g.items) ? g.items : []).map(x => ({ id: String(x.uid || ""), name: String(x.email || x.displayName || ""), at: x.createdAt || "" }));
+      reports = (gr && Array.isArray(gr.reports) ? gr.reports : []).slice(-5).reverse().map(x => ({ id: String(x.id || ""), name: String(x.groupName || x.reason || ""), at: x.at || x.createdAt || "" }));
+    } catch {}
+    // Newest notes across the days the store keeps, plus the moment the owner last looked.
+    let feedback = [], seenAt = 0;
+    if (kv && typeof kv.list === "function") {
+      try {
+        for (let i = 0; i < 7; i++) {
+          const d = new Date(nowMs - i * 86400000).toISOString().slice(0, 10);
+          const page = await kv.list({ prefix: "fb:" + d + ":", limit: 40 });
+          for (const k of (page.keys || [])) {
+            if (!/^fb:\d{4}-\d{2}-\d{2}:/.test(k.name)) continue;
+            const raw = await kv.get(k.name);
+            if (!raw) continue;
+            try { const doc = JSON.parse(raw); feedback.push({ id: k.name, ...doc }); } catch {}
+          }
+          if (feedback.length >= 40) break;
+        }
+      } catch {}
+      try { seenAt = Number(await kv.get("fbseen:" + String(user.uid).slice(0, 64))) || 0; } catch {}
+    }
+    const rejectedToday = await countRejected(env, nowMs);
+    const lastNotice = await readLastNotice(env);
+    const payload = buildOverview({ now: nowMs, todayStart, students, summaries, feeds, feedback, seenAt, pending: { trainers, guardians, reports }, lastNotice, rejectedToday, keptDays: KEEP_DAYS });
+    return jsonResponse(payload, 200, origin);
   }
   const stub = env.STUDENT_PROGRESS.get(env.STUDENT_PROGRESS.idFromName(SERVICE_INSTANCE.academy));
   const send = payload => stub.fetch("https://academy.internal/" + action, { method: "POST", body: JSON.stringify(payload) });
@@ -1886,6 +1967,7 @@ export default {
       }
       const checked = validateFeedback(body);
       if (!checked.ok) {
+        await noteRejected(env, checked.reason);
         return jsonResponse({ success: false, message: checked.reason }, 400, origin);
       }
       const result = await storeFeedback(env, checked.value, {
@@ -1906,7 +1988,7 @@ export default {
       }, 200, origin);
     }
 
-    const ACADEMY_EXTRA = [["student-profile", "student"], ["my-role", "myrole"], ["admin/summary", "summary"], ["admin/students", "students"], ["admin/student-progress", "sprogress"], ["admin/sessions", "asess"], ["admin/audit", "audit"], ["admin/guardians", "guardians"], ["admin/guardian-review", "greview"], ["admin/groups", "agroups"], ["sessions/create", "scr"], ["sessions/list", "sls"], ["sessions/cancel", "scn"], ["sessions/code-put", "cput"], ["sessions/code-get", "cget"], ["groups/create", "gcr"], ["groups/list", "gls"], ["groups/join", "gjoin"], ["groups/review", "grev"], ["groups/remove", "grem"], ["groups/mute", "gmute"], ["groups/archive", "garch"], ["groups/post", "gpost"], ["groups/read", "gread"], ["groups/delete-msg", "gdel"], ["groups/report", "grep"], ["sessions/attend", "satt"], ["sessions/attendance", "sattl"], ["assignments/create", "acr"], ["assignments/list", "als"], ["assignments/mark", "amk"], ["assignments/delete", "adl"], ["trainers/list", "tls"], ["groups/co", "gco"], ["groups/delete", "gdelg"], ["competitions/list", "cmpl"], ["admin/competitions", "cmpa"], ["admin/competitions/save", "cmps"], ["admin/competitions/review", "cmpr"], ["admin/competitions/source", "cmpsrc"], ["admin/competitions/source-delete", "cmpsrd"], ["metrics/ping", "mping"], ["admin/metrics", "mread"], ["admin/activity", "activity"], ["admin/purge", "purge"], ["admin/notice-test", "noticetest"], ["admin/feedback", "feedback"], ["admin/users", "users"], ["admin/user", "user"]].map(([p, a]) => ["/api/academy/" + p, a]);
+    const ACADEMY_EXTRA = [["student-profile", "student"], ["my-role", "myrole"], ["admin/summary", "summary"], ["admin/students", "students"], ["admin/student-progress", "sprogress"], ["admin/sessions", "asess"], ["admin/audit", "audit"], ["admin/guardians", "guardians"], ["admin/guardian-review", "greview"], ["admin/groups", "agroups"], ["sessions/create", "scr"], ["sessions/list", "sls"], ["sessions/cancel", "scn"], ["sessions/code-put", "cput"], ["sessions/code-get", "cget"], ["groups/create", "gcr"], ["groups/list", "gls"], ["groups/join", "gjoin"], ["groups/review", "grev"], ["groups/remove", "grem"], ["groups/mute", "gmute"], ["groups/archive", "garch"], ["groups/post", "gpost"], ["groups/read", "gread"], ["groups/delete-msg", "gdel"], ["groups/report", "grep"], ["sessions/attend", "satt"], ["sessions/attendance", "sattl"], ["assignments/create", "acr"], ["assignments/list", "als"], ["assignments/mark", "amk"], ["assignments/delete", "adl"], ["trainers/list", "tls"], ["groups/co", "gco"], ["groups/delete", "gdelg"], ["competitions/list", "cmpl"], ["admin/competitions", "cmpa"], ["admin/competitions/save", "cmps"], ["admin/competitions/review", "cmpr"], ["admin/competitions/source", "cmpsrc"], ["admin/competitions/source-delete", "cmpsrd"], ["metrics/ping", "mping"], ["admin/metrics", "mread"], ["admin/activity", "activity"], ["admin/purge", "purge"], ["admin/notice-test", "noticetest"], ["admin/feedback", "feedback"], ["admin/users", "users"], ["admin/user", "user"], ["admin/overview", "overview"], ["admin/feedback-seen", "fbseen"]].map(([p, a]) => ["/api/academy/" + p, a]);
     for (const [path, act] of [...ACADEMY_EXTRA, ["/api/academy/instructor-application", "submit"], ["/api/academy/my-status", "status"], ["/api/academy/admin/applications", "list"], ["/api/academy/admin/review", "review"]]) {
       if (url.pathname === path && request.method === "POST") return handleAcademy(request, env, origin, act);
     }

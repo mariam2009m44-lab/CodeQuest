@@ -2,6 +2,7 @@ import { auth, functions, authPersistenceReady } from "./firebase-config.js";
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-auth.js";
 import { httpsCallable } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-functions.js";
 import { renderUsage } from "./admin-usage.js";
+import { renderOverview } from "./admin-overview.js";
 // Never print a raw English service error in the admin panel: keep the page's own Arabic sentence instead.
 function errText(error, fallback) { const m = String(error?.message || "").trim(); return /[\u0600-\u06FF]/.test(m) ? m : fallback; }
 let workerMode=false,currentUser=null,auditNames={};
@@ -17,6 +18,7 @@ function showTab(key,{push=true}={}){
   document.querySelectorAll(".cq-admin-tab").forEach(b=>{const on=b.dataset.tab===key;b.classList.toggle("is-active",on);b.setAttribute("aria-selected",on?"true":"false")});
   document.querySelectorAll(".admin-tab-panel").forEach(panel=>{panel.hidden=panel.dataset.panel!==key});
   const statsBox=document.getElementById("adminStats");if(statsBox)statsBox.hidden=key!=="usage";
+  const ovBox=document.getElementById("adminOverview");if(ovBox)ovBox.hidden=key!=="usage";
   if(push&&location.hash!=="#sec-"+key)history.replaceState(null,"","#sec-"+key);
 }
 document.querySelectorAll(".cq-admin-tab").forEach(b=>b.addEventListener("click",()=>{showTab(b.dataset.tab);if(b.dataset.tab==="users"&&typeof ensureUsers==="function")ensureUsers();}));
@@ -430,7 +432,44 @@ async function loadWorker(){const [p1,p2]=await Promise.all([academyWorker(curre
  message("تم تحديث الطلبات والملفات والمجموعات.");
  const intro=document.querySelector(".academy-intro p");if(intro)intro.textContent="هنا تراجع طلبات المدربين، وتؤكد موافقة أولياء أمور الطلاب دون 18، وتشاهد دليل المتعلمين وتقدمهم، والفصول القادمة وعدد الحضور، والمجموعات والبلاغات، وسجل قراراتك الإدارية.";}
 
+// The overview: what is happening right now, newest first, with nothing typed.
+const overviewBox=document.getElementById("adminOverview");
+let overviewData=null, feedbackSeenAt=0;
+function drawOverview(){
+  if(!overviewBox||!overviewData)return;
+  renderOverview(overviewBox,overviewData,{
+    goTab:key=>{showTab(key);const sec=document.getElementById("sec-"+key);if(sec)sec.scrollIntoView({block:"start"});},
+    onSeenFeedback:markFeedbackSeen
+  });
+}
+async function markFeedbackSeen(){
+  try{
+    const r=await academyWorker(currentUser,"admin/feedback-seen",{});
+    if(!r.ok||!r.data||!r.data.success)return;
+    feedbackSeenAt=Number(r.data.seenAt)||Date.now();
+    if(overviewData&&overviewData.feedback){
+      overviewData.feedback.seenAt=feedbackSeenAt;
+      overviewData.feedback.newCount=0;
+      for(const f of (overviewData.feedback.items||[]))f.isNew=false;
+      if(overviewData.counts)overviewData.counts.newFeedback=0;
+      drawOverview();
+    }
+  }catch{}
+}
+async function loadOverview(){
+  if(!overviewBox)return;
+  try{
+    const r=await academyWorker(currentUser,"admin/overview",{});
+    if(r.ok&&r.data&&r.data.success){
+      overviewData=r.data;
+      feedbackSeenAt=Number(r.data.feedback&&r.data.feedback.seenAt)||0;
+      drawOverview();
+      const welcome=document.querySelector(".cq-admin-welcome");if(welcome)welcome.hidden=true;
+    }else overviewBox.replaceChildren(node("p","admin-empty","تعذّر تحميل ملخص اللوحة الآن."));
+  }catch{overviewBox.replaceChildren(node("p","admin-empty","تعذّر تحميل ملخص اللوحة الآن."));}
+}
 async function loadHubExtras(){
+ void loadOverview();
  // Visitor feedback from the public contact form: owner-only, read-only, newest first, paged by day.
  const feedbackBox=document.getElementById("adminFeedback");
  const FB_KIND={problem:"مشكلة",suggestion:"اقتراح",other:"أخرى"};

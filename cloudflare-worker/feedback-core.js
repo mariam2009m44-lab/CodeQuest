@@ -131,3 +131,25 @@ export async function countToday(env, now = Date.now()) {
     return null;
   }
 }
+
+// A submission the site refused. Count only, never the content and never the address:
+// it is how the owner sees "the form is rejecting people" without reading anything private.
+export const REJECT_KEEP_DAYS = 14;
+export const REJECT_DAILY_CAP = 200;
+export async function noteRejected(env, reason, now = Date.now()) {
+  try {
+    const kv = env && env.QUIZ_ANSWERS;
+    if (!kv || typeof kv.put !== "function" || reason === "spam") return; // the honeypot is a bot, not a person
+    const key = "fbrej:" + day(now);
+    const used = Number(await kv.get(key)) || 0;
+    if (used >= REJECT_DAILY_CAP) return;
+    await kv.put(key, String(used + 1), { expirationTtl: 60 * 60 * 24 * REJECT_KEEP_DAYS });
+  } catch {}
+}
+export async function countRejected(env, now = Date.now()) {
+  try {
+    const kv = env && env.QUIZ_ANSWERS;
+    if (!kv || typeof kv.get !== "function") return 0;
+    return Number(await kv.get("fbrej:" + day(now))) || 0;
+  } catch { return 0; }
+}
