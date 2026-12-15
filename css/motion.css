@@ -245,6 +245,18 @@ html.cq-motion header.container.cq-scrolled {
   box-shadow: 0 10px 30px rgba(4, 6, 24, .45);
   background-color: rgba(7, 9, 31, .94);
 }
+html.cq-motion[data-theme="light"] header.container.cq-scrolled {
+  background-color: rgba(255, 255, 255, .96);
+  box-shadow: 0 10px 26px rgba(23, 37, 58, .14);
+}
+html.cq-motion[data-theme="light"] :is(.card, .game-card, .lang-card, .hub-card, .academy-card,
+  .profile-stat-card, .stat-card, .unit-card, .activity-card, .store-card,
+  .article-card, .project-card, .cq-live-academy__feature, .cq-access-card,
+  .cw-card, .badge-card, .gem-chip, .legal-card):hover {
+  box-shadow: 0 14px 30px rgba(23, 37, 58, .14), 0 0 0 1px rgba(65, 111, 174, .28);
+  border-color: rgba(65, 111, 174, .38);
+}
+html.cq-motion[data-theme="light"] .cq-dust { background: #7c8cf8; box-shadow: 0 0 8px rgba(99, 102, 241, .6); }
 
 /* ---------- 9. mobile: keep it light ---------- */
 @media (max-width: 700px) {
