@@ -19,9 +19,97 @@ function showTab(key,{push=true}={}){
   const statsBox=document.getElementById("adminStats");if(statsBox)statsBox.hidden=key!=="usage";
   if(push&&location.hash!=="#sec-"+key)history.replaceState(null,"","#sec-"+key);
 }
-document.querySelectorAll(".cq-admin-tab").forEach(b=>b.addEventListener("click",()=>showTab(b.dataset.tab)));
+document.querySelectorAll(".cq-admin-tab").forEach(b=>b.addEventListener("click",()=>{showTab(b.dataset.tab);if(b.dataset.tab==="users"&&typeof ensureUsers==="function")ensureUsers();}));
 showTab((location.hash||"").replace("#sec-","")||"usage",{push:false});
 window.addEventListener("hashchange",()=>showTab((location.hash||"").replace("#sec-",""),{push:false}));
+
+// Everyone who signed in, newest activity first, and one page per learner with what they did.
+const userList=document.getElementById("adminUsers"), userDetail=document.getElementById("adminUserDetail"), userSearch=document.getElementById("userSearch"), userCount=document.getElementById("userCount");
+const KIND_AR={signin:"دخول",signout:"خروج",page:"فتح صفحة",lesson_start:"بدأ درسًا",lesson_done:"أنهى درسًا",game:"لعب لعبة",project:"مشروع",quiz:"اختبار درس",exam:"اختبار وحدة",certificate:"شهادة"};
+const KIND_ICON={signin:"🔑",signout:"🚪",page:"📄",lesson_start:"▶️",lesson_done:"✅",game:"🎮",project:"🛠️",quiz:"📝",exam:"🎓",certificate:"🏅"};
+const TRACK_AR={python:"بايثون",javascript:"جافاسكربت",cpp:"سي بلس بلس",java:"جافا"};
+function when(ms){if(!ms)return "لا يوجد بعد";const d=new Date(Number(ms));if(Number.isNaN(d.getTime()))return "لا يوجد بعد";return d.toLocaleString("ar-EG",{dateStyle:"medium",timeStyle:"short"});}
+function what(item){const kind=KIND_AR[item.kind]||item.kind||"نشاط";return item.page?(kind+" · "+item.page):kind;}
+function userRow(u){
+  const card=node("article","admin-student");
+  const head=node("div","admin-application-head");
+  head.append(node("h3","",u.displayName||u.email||"مستخدم بدون اسم"),node("span","admin-status",u.lastAt?what({kind:u.lastKind,page:u.lastPage}):"لا نشاط مسجّل"));
+  const details=node("div","admin-details");
+  details.append(node("p","","البريد: "+(u.email||"غير متاح")));
+  details.append(node("p","","آخر دخول: "+(u.lastSigninAt?when(u.lastSigninAt):"لا يوجد بعد")));
+  details.append(node("p","","آخر نشاط: "+(u.lastAt?when(u.lastAt):"لا يوجد بعد")));
+  details.append(node("p","","دروس مكتملة: "+u.lessonsDone+" · اختبارات وحدات ناجحة: "+u.examsPassed+" · أحداث مسجلة: "+u.events));
+  if(u.wallet)details.append(node("p","","المستوى "+u.wallet.level+" · "+u.wallet.xp+" نقطة · "+u.wallet.stars+" نجمة"));
+  const open=node("button","admin-refresh","تفاصيل المستخدم");open.type="button";
+  open.addEventListener("click",()=>openUser(u.uid,open));
+  card.append(head,details,node("div","admin-actions",open));
+  return card;
+}
+function renderUsers(items){
+  if(!userList)return;
+  userList.replaceChildren();
+  if(!items.length){userList.append(node("p","admin-empty","لا يوجد مستخدمون مسجلون بعد."));return;}
+  for(const u of items)userList.append(userRow(u));
+}
+async function loadUsers(){
+  if(!userList)return;
+  userList.replaceChildren(node("p","admin-empty","جارٍ التحميل…"));
+  try{
+    const r=await academyWorker(currentUser,"admin/users",{});
+    if(!r.ok||!r.data||!r.data.success){userList.replaceChildren(node("p","admin-empty","تعذّر تحميل قائمة المستخدمين الآن."));return;}
+    renderUsers(r.data.items||[]);
+    if(userCount)userCount.textContent=(r.data.items||[]).length+" مستخدم من "+(r.data.total||0)+" · الأحداث محفوظة "+(r.data.keptDays||30)+" يومًا";
+  }catch{userList.replaceChildren(node("p","admin-empty","تعذّر تحميل قائمة المستخدمين الآن."));}
+}
+function renderUserDetail(d){
+  if(!userDetail)return;
+  userDetail.replaceChildren();
+  const p=d.profile||{};
+  const title=node("div","admin-application-head");
+  title.append(node("h3","",p.displayName||p.email||"مستخدم"),node("span","admin-status","تفاصيل المستخدم"));
+  const box=node("div","admin-details");
+  box.append(node("p","","البريد: "+(p.email||"غير متاح")));
+  box.append(node("p","","انضم: "+(p.createdAt?when(p.createdAt):"غير مسجّل")));
+  box.append(node("p","","آخر ظهور: "+when(d.lastAt)+" — آخر خطوة: "+(d.lastKind?what({kind:d.lastKind,page:d.lastPage}):"لا يوجد")));
+  box.append(node("p","","آخر دخول: "+when(d.lastSigninAt)));
+  if(d.wallet)box.append(node("p","","المستوى "+d.wallet.level+" · "+d.wallet.xp+" نقطة · "+d.wallet.stars+" نجمة"));
+  box.append(node("p","","دروس مكتملة: "+d.lessonsDone+" · وحدات ناجحة: "+d.examsPassed));
+  const langs=Object.entries(d.byLanguage||{}).filter(([,n])=>n>0).map(([k,n])=>TRACK_AR[k]||k).map((name,i)=>name).join("، ");
+  box.append(node("p","","المسارات: "+(langs||"لا يوجد بعد")));
+  if((d.certs||[]).length)box.append(node("p","","الشهادات: "+d.certs.map(c=>(TRACK_AR[c.track]||c.track)+" ("+c.issuedAt+")").join("، ")));
+  userDetail.append(title,box);
+  const finished=(d.lessons||[]).slice(0,20);
+  if(finished.length){
+    const lh=node("h3","","آخر الدروس المكتملة");
+    userDetail.append(lh);
+    for(const l of finished)userDetail.append(node("p","",""+(TRACK_AR[l.language]||l.language)+" · "+l.id+" — "+when(l.at)));
+  }
+  const exams=(d.exams||[]).filter(e=>e.passed);
+  if(exams.length){
+    userDetail.append(node("h3","","اختبارات الوحدات"));
+    for(const e of exams)userDetail.append(node("p","",e.key+" — "+e.percent+"% — "+(e.at?when(e.at):"تاريخ غير مسجل")));
+  }
+  const events=(d.recent||[]).slice(0,40);
+  userDetail.append(node("h3","","آخر ما فعله"));
+  if(!events.length)userDetail.append(node("p","admin-empty","لا أحداث مسجلة."));
+  for(const ev of events)userDetail.append(node("p","",when(ev.t)+" — "+(KIND_ICON[ev.kind]||"•")+" "+what(ev)));
+  userDetail.hidden=false;
+  userDetail.scrollIntoView({block:"start"});
+}
+async function openUser(uid,button){
+  if(button)button.disabled=true;
+  try{
+    const r=await academyWorker(currentUser,"admin/user",{uid});
+    if(r.ok&&r.data&&r.data.success)renderUserDetail(r.data);
+    else if(userDetail){userDetail.hidden=false;userDetail.replaceChildren(node("p","admin-empty","تعذّر تحميل تفاصيل هذا المستخدم."));}
+  }catch{if(userDetail){userDetail.hidden=false;userDetail.replaceChildren(node("p","admin-empty","تعذّر تحميل تفاصيل هذا المستخدم."));}}
+  finally{if(button)button.disabled=false;}
+}
+let usersLoaded=false;
+function ensureUsers(){if(usersLoaded)return;usersLoaded=true;loadUsers();}
+if(userSearch)userSearch.addEventListener("input",()=>{const q=userSearch.value.trim().toLowerCase();const rows=[...userList.children];for(const row of rows){if(row.classList.contains("admin-empty"))continue;row.hidden=!!q&&!row.textContent.toLowerCase().includes(q);}});
+const refreshUsers=document.getElementById("refreshUsers");
+if(refreshUsers)refreshUsers.addEventListener("click",()=>{usersLoaded=true;loadUsers();});
 
 // Learner activity timeline: one account at a time, one day at a time, newest first.
 const actStudent=document.getElementById("actStudent");

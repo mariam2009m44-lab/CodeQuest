@@ -30,3 +30,41 @@ export function readActivity(state, nowMs, { day = "", limit = 200 } = {}) {
   const days = Object.keys(state.days).sort().reverse();
   return { ok: true, day: wanted, days, total: (state.days[wanted] || []).length, items: rows.map(r => ({ t: r.t, kind: r.k, page: r.p || "" })) };
 }
+
+// Owner-only summaries: the newest event, the newest sign-in and the size of the ring,
+// without walking every day the console is not showing.
+export function summarizeActivity(state) {
+  state.days = state.days || {};
+  const days = Object.keys(state.days).sort();
+  let last = null, lastSignin = null, events = 0;
+  for (const d of days) {
+    const list = state.days[d] || [];
+    events += list.length;
+    for (let i = list.length - 1; i >= 0; i--) {
+      if (!last) last = list[i];
+      if (!lastSignin && list[i].k === "signin") lastSignin = list[i];
+    }
+  }
+  return {
+    lastAt: last ? last.t : 0,
+    lastKind: last ? last.k : "",
+    lastPage: last ? (last.p || "") : "",
+    lastSigninAt: lastSignin ? lastSignin.t : 0,
+    events,
+    days: days.length
+  };
+}
+
+// The newest events across every kept day, newest first, capped.
+export function readRecent(state, { limit = 60 } = {}) {
+  state.days = state.days || {};
+  const days = Object.keys(state.days).sort().reverse();
+  const items = [];
+  const max = Math.max(1, Math.min(200, Number(limit) || 60));
+  for (const d of days) {
+    const list = state.days[d] || [];
+    for (let i = list.length - 1; i >= 0 && items.length < max; i--) items.push({ t: list[i].t, kind: list[i].k, page: list[i].p || "" });
+    if (items.length >= max) break;
+  }
+  return { ok: true, items, days };
+}

@@ -111,7 +111,9 @@ export function recordExam(state, index, input, version) {
   const key = `${input.language}-${input.unit}`;
   const prev = state.exams[key];
   // Keep the best verified result; a lower later attempt never removes a pass.
-  const keep = prev && prev.percent >= scored.percent ? prev : { percent: scored.percent, passed: scored.passed, codeVerified: scored.codeVerified, version };
+  // `at` is the first time this pass was recorded, so the console can show a date for it.
+  const at = (prev && prev.at) || (scored.passed ? Date.now() : 0);
+  const keep = prev && prev.percent >= scored.percent ? prev : { percent: scored.percent, passed: scored.passed, codeVerified: scored.codeVerified, version, at };
   state.exams[key] = keep;
   return { ok: true, result: scored, best: keep };
 }

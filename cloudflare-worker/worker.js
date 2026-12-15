@@ -3,7 +3,7 @@ import { createRemoteJWKSet, jwtVerify } from "jose";
 import { describeGeminiFailure } from "./cody-errors.js";
 import { classifyCodyQuestion } from "./cody-classifier.js";
 import { emptyState, recordLesson, recordExam, recordLessonTest, walletOf, recordGameReward, gameSolutionOk, recordGamePointsMigration, codeTaskTests, recordCodeTask, practicePlan, recordPractice, issueCertificate, listCertificates, recordFinalExam, missingUnitExams, certificateEligibility, saveResume, purgeExpired, resumeView, saveProject, readProject } from "./progress-core.js";
-import { emptyActivity, recordActivity, readActivity } from "./activity-core.js";
+import { emptyActivity, recordActivity, readActivity, summarizeActivity, readRecent, KEEP_DAYS } from "./activity-core.js";
 import { generateVapid, vapidHeader, validSubscription, validEndpoint, isDue, localParts, MAX_PER_RUN } from "./push-core.js";
 import { emptyLinks, createCode, claimCode, canRead, childrenOf, parentsOf, unlink } from "./parent-core.js";
 import { handleExtra, EXTRA } from "./academy-do.js";
@@ -1025,14 +1025,14 @@ async function handleAcademy(request, env, origin, action) {
   const mode = env.ACADEMY_APPLICATIONS;
   const adminProbe = mode === "admin-only" && action === "list";
   // The feedback reader is not an academy feature, so it does not depend on the academy release flag; its own admin gate applies below.
-  if (mode !== "on" && !adminProbe && action !== "feedback") return jsonResponse({ success: false, retryable: true, message: "academy_off" }, 503, origin);
+  if (mode !== "on" && !adminProbe && action !== "feedback" && action !== "users" && action !== "user") return jsonResponse({ success: false, retryable: true, message: "academy_off" }, 503, origin);
   let body = {};
   try { body = await readBoundedJson(request, action === "cput" ? 32768 : 16384); } catch (error) { return jsonResponse({ success: false, message: "بيانات الطلب غير صالحة." }, error?.message === "REQUEST_BODY_TOO_LARGE" ? 413 : 400, origin); }
   if (!body || typeof body !== "object" || Array.isArray(body)) return jsonResponse({ success: false, message: "بيانات الطلب غير صالحة." }, 400, origin);
   const list = v => String(v || "").split(",").map(x => x.trim()).filter(Boolean);
   // Owner-only: exact Firebase uid match against the ACADEMY_ADMIN_UIDS dashboard secret. No email, domain, role, claim or approval ever grants admin.
   const isAdmin = list(env.ACADEMY_ADMIN_UIDS).includes(user.uid);
-  if ((action === "list" || action === "review" || action === "purge" || action === "noticetest" || action === "feedback") && !isAdmin) return jsonResponse({ success: false, message: "forbidden" }, 403, origin);
+  if ((action === "list" || action === "review" || action === "purge" || action === "noticetest" || action === "feedback" || action === "users" || action === "user") && !isAdmin) return jsonResponse({ success: false, message: "forbidden" }, 403, origin);
   // Identity probe only: confirms the exact admin uid, reads no stored record and returns no applicant data.
   if (adminProbe) return jsonResponse({ success: true, probeOnly: true, adminVerified: true }, 200, origin);
   // Owner-only activity timeline for one learner, read from that learner's own progress object.
@@ -1091,6 +1091,49 @@ async function handleAcademy(request, env, origin, action) {
       } catch { break; }
     }
     return jsonResponse({ success: true, date, today, items, cursor: page.list_complete === false ? String(page.cursor || "") : "", previousDate }, 200, origin);
+  }
+  // Owner-only: every learner with what they last did, newest activity first, no date needed.
+  if (action === "users") {
+    let directory = [];
+    try {
+      const r = await env.STUDENT_PROGRESS.get(env.STUDENT_PROGRESS.idFromName(SERVICE_INSTANCE.academy)).fetch("https://academy.internal/students", { method: "POST", body: JSON.stringify({ admin: true }) });
+      const d = await r.json();
+      directory = Array.isArray(d && d.items) ? d.items : [];
+    } catch { return jsonResponse({ success: false, retryable: true, message: "users_unavailable" }, 503, origin); }
+    const items = [];
+    for (const s of directory.slice(0, 40)) {
+      const row = { uid: String(s.uid || ""), displayName: String(s.displayName || ""), email: String(s.email || ""), joinedAt: s.createdAt || null, lastAt: 0, lastKind: "", lastPage: "", lastSigninAt: 0, events: 0, days: 0, lessonsDone: 0, examsPassed: 0, wallet: null };
+      try {
+        const pstub = env.STUDENT_PROGRESS.get(env.STUDENT_PROGRESS.idFromName(row.uid));
+        const rx = await pstub.fetch("https://progress.internal/asummary", { method: "POST", body: "{}" });
+        const d = await rx.json();
+        if (d && d.success) {
+          row.lastAt = Number(d.lastAt) || 0; row.lastKind = String(d.lastKind || ""); row.lastPage = String(d.lastPage || "");
+          row.lastSigninAt = Number(d.lastSigninAt) || 0; row.events = Number(d.events) || 0; row.days = Number(d.days) || 0;
+          row.lessonsDone = Number(d.lessonsDone) || 0; row.examsPassed = Number(d.examsPassed) || 0; row.wallet = d.wallet || null;
+        }
+      } catch {}
+      items.push(row);
+    }
+    items.sort((a, b) => (b.lastAt || 0) - (a.lastAt || 0));
+    return jsonResponse({ success: true, items, total: directory.length, keptDays: KEEP_DAYS }, 200, origin);
+  }
+  // Owner-only: one learner's record and newest events across every kept day.
+  if (action === "user") {
+    const target = typeof body.uid === "string" ? body.uid.slice(0, 128) : "";
+    if (!target) return jsonResponse({ success: false, message: "بيانات الطلب غير صالحة." }, 400, origin);
+    try {
+      const pstub = env.STUDENT_PROGRESS.get(env.STUDENT_PROGRESS.idFromName(target));
+      const rx = await pstub.fetch("https://progress.internal/auser", { method: "POST", body: JSON.stringify({ limit: Number(body.limit) || 60 }) });
+      const d = await rx.json();
+      let profile = null;
+      try {
+        const r = await env.STUDENT_PROGRESS.get(env.STUDENT_PROGRESS.idFromName(SERVICE_INSTANCE.academy)).fetch("https://academy.internal/students", { method: "POST", body: JSON.stringify({ admin: true }) });
+        const dir = await r.json();
+        profile = (Array.isArray(dir && dir.items) ? dir.items : []).find(x => x && x.uid === target) || null;
+      } catch {}
+      return jsonResponse({ success: true, uid: target, profile, ...d }, rx.status, origin);
+    } catch { return jsonResponse({ success: false, retryable: true, message: "user_unavailable" }, 503, origin); }
   }
   const stub = env.STUDENT_PROGRESS.get(env.STUDENT_PROGRESS.idFromName(SERVICE_INSTANCE.academy));
   const send = payload => stub.fetch("https://academy.internal/" + action, { method: "POST", body: JSON.stringify(payload) });
@@ -1863,7 +1906,7 @@ export default {
       }, 200, origin);
     }
 
-    const ACADEMY_EXTRA = [["student-profile", "student"], ["my-role", "myrole"], ["admin/summary", "summary"], ["admin/students", "students"], ["admin/student-progress", "sprogress"], ["admin/sessions", "asess"], ["admin/audit", "audit"], ["admin/guardians", "guardians"], ["admin/guardian-review", "greview"], ["admin/groups", "agroups"], ["sessions/create", "scr"], ["sessions/list", "sls"], ["sessions/cancel", "scn"], ["sessions/code-put", "cput"], ["sessions/code-get", "cget"], ["groups/create", "gcr"], ["groups/list", "gls"], ["groups/join", "gjoin"], ["groups/review", "grev"], ["groups/remove", "grem"], ["groups/mute", "gmute"], ["groups/archive", "garch"], ["groups/post", "gpost"], ["groups/read", "gread"], ["groups/delete-msg", "gdel"], ["groups/report", "grep"], ["sessions/attend", "satt"], ["sessions/attendance", "sattl"], ["assignments/create", "acr"], ["assignments/list", "als"], ["assignments/mark", "amk"], ["assignments/delete", "adl"], ["trainers/list", "tls"], ["groups/co", "gco"], ["groups/delete", "gdelg"], ["competitions/list", "cmpl"], ["admin/competitions", "cmpa"], ["admin/competitions/save", "cmps"], ["admin/competitions/review", "cmpr"], ["admin/competitions/source", "cmpsrc"], ["admin/competitions/source-delete", "cmpsrd"], ["metrics/ping", "mping"], ["admin/metrics", "mread"], ["admin/activity", "activity"], ["admin/purge", "purge"], ["admin/notice-test", "noticetest"], ["admin/feedback", "feedback"]].map(([p, a]) => ["/api/academy/" + p, a]);
+    const ACADEMY_EXTRA = [["student-profile", "student"], ["my-role", "myrole"], ["admin/summary", "summary"], ["admin/students", "students"], ["admin/student-progress", "sprogress"], ["admin/sessions", "asess"], ["admin/audit", "audit"], ["admin/guardians", "guardians"], ["admin/guardian-review", "greview"], ["admin/groups", "agroups"], ["sessions/create", "scr"], ["sessions/list", "sls"], ["sessions/cancel", "scn"], ["sessions/code-put", "cput"], ["sessions/code-get", "cget"], ["groups/create", "gcr"], ["groups/list", "gls"], ["groups/join", "gjoin"], ["groups/review", "grev"], ["groups/remove", "grem"], ["groups/mute", "gmute"], ["groups/archive", "garch"], ["groups/post", "gpost"], ["groups/read", "gread"], ["groups/delete-msg", "gdel"], ["groups/report", "grep"], ["sessions/attend", "satt"], ["sessions/attendance", "sattl"], ["assignments/create", "acr"], ["assignments/list", "als"], ["assignments/mark", "amk"], ["assignments/delete", "adl"], ["trainers/list", "tls"], ["groups/co", "gco"], ["groups/delete", "gdelg"], ["competitions/list", "cmpl"], ["admin/competitions", "cmpa"], ["admin/competitions/save", "cmps"], ["admin/competitions/review", "cmpr"], ["admin/competitions/source", "cmpsrc"], ["admin/competitions/source-delete", "cmpsrd"], ["metrics/ping", "mping"], ["admin/metrics", "mread"], ["admin/activity", "activity"], ["admin/purge", "purge"], ["admin/notice-test", "noticetest"], ["admin/feedback", "feedback"], ["admin/users", "users"], ["admin/user", "user"]].map(([p, a]) => ["/api/academy/" + p, a]);
     for (const [path, act] of [...ACADEMY_EXTRA, ["/api/academy/instructor-application", "submit"], ["/api/academy/my-status", "status"], ["/api/academy/admin/applications", "list"], ["/api/academy/admin/review", "review"]]) {
       if (url.pathname === path && request.method === "POST") return handleAcademy(request, env, origin, act);
     }
@@ -2042,6 +2085,36 @@ export class StudentProgress {
         const out = readActivity((state.activity = state.activity || emptyActivity()), Date.now(), { day: body.day, limit: body.limit });
         await tx.put("state", state);
         return { status: 200, data: out };
+      }
+      // Owner-only summaries for the admin console: what this account last did, and one page of its newest events.
+      if (action === "asummary" || action === "auser") {
+        const act = (state.activity = state.activity || emptyActivity());
+        const out = summarizeActivity(act);
+        const wallet = walletOf(state);
+        const lessonsDone = Object.keys(state.lessons || {}).length;
+        const examsPassed = Object.values(state.exams || {}).filter(v => v && v.passed === true).length;
+        if (action === "asummary") return { status: 200, data: { success: true, ...out, wallet, lessonsDone, examsPassed } };
+        const recent = readRecent(act, { limit: body.limit });
+        // Everything the console shows for one learner, from the record the site already keeps.
+        const lessons = Object.entries(state.lessons || {}).map(([id, rec]) => ({
+          id,
+          language: String(id).split("-")[0],
+          at: Number(rec && (rec.recordedAt || rec.at)) || 0
+        })).sort((a, b) => b.at - a.at);
+        const byLanguage = {};
+        for (const l of lessons) byLanguage[l.language] = (byLanguage[l.language] || 0) + 1;
+        const exams = Object.entries(state.exams || {}).map(([key, rec]) => ({
+          key,
+          percent: Number(rec && rec.percent) || 0,
+          passed: !!(rec && rec.passed === true),
+          at: Number(rec && rec.at) || 0
+        })).sort((a, b) => b.at - a.at);
+        const certs = Object.entries(state.certs || {}).map(([track, c]) => ({
+          track,
+          issuedAt: String((c && c.issuedAt) || ""),
+          recordId: String((c && c.recordId) || "")
+        }));
+        return { status: 200, data: { success: true, ...out, wallet, lessonsDone, examsPassed, recent: recent.items, keptDays: recent.days, lessons, byLanguage, exams, certs } };
       }
       if (action === "gamespoints") {
         // Legacy device points are added to the wallet once per account, then the flag blocks every later attempt.
