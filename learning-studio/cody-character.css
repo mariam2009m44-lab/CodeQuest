@@ -241,3 +241,45 @@
 .msg.student .avatar .anime-avatar{width:100%;height:100%}
 .msg.student .avatar .anime-character{position:absolute;inset:0;width:100%;height:100%}
 .msg.student .avatar img{width:100%;height:100%;object-fit:cover;object-position:50% 18%}
+
+/* Cody talks. A short burst of mouth movement with a rest between bursts reads
+   as mid-sentence; a looping flap reads as a broken GIF. The eyes keep their
+   own blink, so the two never fire together. */
+@keyframes cody-mouth-talk {
+  0%   { scale: 1 1; }
+  5%   { scale: 1.06 1.8; }
+  10%  { scale: 1 1.1; }
+  16%  { scale: 1.04 1.5; }
+  21%  { scale: 1 1; }
+  27%  { scale: 1.08 1.9; }
+  33%  { scale: 1 1.06; }
+  39%  { scale: 1 1; }
+  100% { scale: 1 1; }
+}
+@keyframes cody-head-talk {
+  0%, 100% { rotate: 0deg; }
+  22%      { rotate: -1.4deg; }
+  58%      { rotate: 1.1deg; }
+  80%      { rotate: -.5deg; }
+}
+@keyframes cody-laugh-mouth {
+  0%, 100% { scale: 1 1; }
+  35%      { scale: 1.05 1.45; }
+  70%      { scale: .97 .82; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .cody-character.is-talking .cody-character__mouth {
+    transform-origin: 50% 0;
+    animation: cody-mouth-talk 5.6s ease-in-out infinite;
+  }
+  .cody-character.is-talking .cody-character__head {
+    transform-origin: 50% 100%;
+    animation: cody-head-talk 2.8s ease-in-out infinite;
+  }
+  .cody-character.is-happy .cody-character__mouth,
+  .cody-character.is-celebrating .cody-character__mouth {
+    transform-origin: 50% 0;
+    animation: cody-laugh-mouth .3s ease-in-out 6;
+  }
+}

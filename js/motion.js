@@ -139,16 +139,50 @@
   /* ---- Cody comes alive ---- */
   var CODY_SELECTOR = [
     "img.cody-hero-image", ".cq-cody-intro__mascot", ".cq-live-academy__cody",
+    "video#startHereVideo",
     ".cody-character", "img[src*='cody']", "img[alt*='كودي']", "img[alt*='Cody']"
   ].join(",");
 
+  function react(el, cls, ms) {
+    el.classList.remove(cls);
+    void el.offsetWidth;
+    el.classList.add(cls);
+    window.setTimeout(function () { el.classList.remove(cls); }, ms);
+  }
+
   function bringCodyToLife() {
     var codies = document.querySelectorAll(CODY_SELECTOR);
+    var seen = 0;
     Array.prototype.forEach.call(codies, function (el) {
+      // The live-academy tile drives its own Cody from CSS (mouth, head, bob),
+      // so the generic float never moves him out of the 54px frame.
+      if (el.closest(".cq-live-academy__cody")) return;
       var cs = window.getComputedStyle(el);
       if (cs.animationName && cs.animationName !== "none") return;
       if (!el.getClientRects().length) return;
       el.classList.add("cq-cody-alive");
+      // Staggered durations and offsets: the Codys on one page never breathe
+      // and hop in unison.
+      el.style.setProperty("--cq-bob", (6.2 + (seen % 4) * 0.9).toFixed(1) + "s");
+      el.style.setProperty("--cq-glow", (7 + (seen % 3) * 0.8).toFixed(1) + "s");
+      el.style.setProperty("--cq-delay", (-(seen * 1.7)).toFixed(1) + "s");
+      seen++;
+    });
+
+    // The CSS-drawn Cody in the LIVE LEARNING SPACE tile laughs when tapped.
+    var tile = document.querySelector(".cq-live-academy__cody");
+    if (tile) {
+      var tileCody = tile.querySelector(".cody-character");
+      if (tileCody) tile.addEventListener("click", function () { react(tileCody, "is-happy", 1900); });
+    }
+
+    // Every other Cody answers its own tap: a hop and a wave-like wiggle.
+    Array.prototype.forEach.call(document.querySelectorAll(".cq-cody-alive"), function (art) {
+      if (art.tagName === "VIDEO") return;
+      if (art.closest(".character-area")) return; // the hero stage has its own tap
+      var host = art.closest(".cq-cody-intro__visual") || art.parentElement || art;
+      host.addEventListener("click", function () { react(art, "cq-cody-happy", 1000); });
+      host.style.cursor = "pointer";
     });
 
     var stage = document.querySelector(".character-area");
@@ -179,10 +213,7 @@
     stage.addEventListener("click", function (ev) {
       var art = stage.querySelector(".cq-cody-alive");
       if (!art) return;
-      art.classList.remove("cq-cody-happy");
-      void art.offsetWidth;
-      art.classList.add("cq-cody-happy");
-      window.setTimeout(function () { art.classList.remove("cq-cody-happy"); }, 760);
+      react(art, "cq-cody-happy", 1000);
 
       var box = stage.getBoundingClientRect();
       var cx = ev.clientX ? ev.clientX - box.left : box.width / 2;

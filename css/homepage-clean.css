@@ -895,3 +895,28 @@ html[data-theme="light"] .cq-start-here__media{background:#fff;border-color:#8da
 @media (max-width: 700px) {
   .hero-cta-note { text-align: center; }
 }
+
+/* The live-academy Cody lives inside a 54px tile, so his life happens inside the
+   tile: a soft bob, the talking mouth and head from cody-character.css, and a
+   short laugh on tap. Moving the tile itself would push him out of the frame. */
+@keyframes cody-live-bob {
+  0%, 100% { translate: 0 0; }
+  50%      { translate: 0 -1.5px; }
+}
+@keyframes cody-live-laugh {
+  0%, 100% { translate: 0 0; rotate: 0deg; }
+  30%      { translate: 0 -3px; rotate: -3deg; }
+  62%      { translate: 0 -1px; rotate: 3deg; }
+}
+.cq-live-academy__cody { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+@media (prefers-reduced-motion: no-preference) {
+  .cq-live-academy__cody .cody-character.is-talking {
+    animation: cody-live-bob 4.4s ease-in-out infinite;
+  }
+  .cq-live-academy__cody .cody-character.is-talking .cody-character__mouth {
+    animation-duration: 4.8s;
+  }
+  .cq-live-academy__cody .cody-character.is-happy {
+    animation: cody-live-laugh .5s ease-in-out 4;
+  }
+}

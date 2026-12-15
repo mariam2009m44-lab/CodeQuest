@@ -178,9 +178,11 @@
   .space-main {
     width: 100%;
     margin-inline: 0;
-    padding: 20px 16px calc(104px + env(safe-area-inset-bottom));
+    padding: 12px 16px calc(104px + env(safe-area-inset-bottom));
   }
-  .space-topbar { padding-bottom: 17px; margin-bottom: 17px; }
+  /* The account row is the first thing on a phone now, so it sits close to the
+     top edge instead of under a page's worth of padding. */
+  .space-topbar { padding-top: 0; padding-bottom: 17px; margin-bottom: 17px; }
   .space-hero { border-radius: 24px; }
   .section-heading { align-items: flex-start; }
   .wallet-row { gap: 12px; }
