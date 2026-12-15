@@ -13,7 +13,8 @@ const types={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript
   const c=await b.newContext({viewport:{width:390,height:844}});
   await c.route(/^https?:\/\/(?!localhost)/,r=>r.abort());
   // No `stars` on the profile doc: that is exactly the shape of the reported account.
-  await c.route('**/js/auth.js',r=>r.fulfill({contentType:'text/javascript',body:'const user={uid:"u1",getIdToken:async()=>"t"};export function getCurrentUser(){return user}export async function requireUser(){return user}export async function getUserProfile(){return {uid:"u1",username:"learner"}}export async function logoutUser(){}export async function updateCurrentUserName(){return {}}export async function completeGoogleSignIn(){}'}));
+  const authBody='const user={uid:"u1",getIdToken:async()=>"t"};export function getCurrentUser(){return user}export async function requireUser(){return user}export async function getUserProfile(){return {uid:"u1",username:"learner"}}export async function logoutUser(){}export async function updateCurrentUserName(){return {}}export async function completeGoogleSignIn(){}';
+  await c.route('**/js/auth.js',r=>r.fulfill({contentType:'text/javascript',body:authBody}));
   await c.route('**/js/account-progress.js',r=>r.fulfill({contentType:'text/javascript',body:'export async function loadAccountProgress(){return '+JSON.stringify(wallet)+'}export async function mirrorAccountLessons(){}'}));
   const p=await c.newPage();const errs=[];p.on('pageerror',e=>errs.push(String(e)));
   await p.goto(L+'/settings.html');
@@ -32,6 +33,7 @@ const types={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript
  assert.equal(r.text,'—','an unknown balance keeps the dash: '+JSON.stringify(r));
  r=await open({ok:false,reason:'network'});
  assert.equal(r.text,'—','a failed read keeps the dash: '+JSON.stringify(r));
+
  await b.close();srv.close();
  console.log('settings gem balance ok (fixtures: wallet 2, wallet 0, unknown, failed)');
 })().catch(e=>{console.error(e);process.exit(1)});
