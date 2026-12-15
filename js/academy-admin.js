@@ -38,11 +38,15 @@ function userRow(u){
   details.append(node("p","","البريد: "+(u.email||"غير متاح")));
   details.append(node("p","","آخر دخول: "+(u.lastSigninAt?when(u.lastSigninAt):"لا يوجد بعد")));
   details.append(node("p","","آخر نشاط: "+(u.lastAt?when(u.lastAt):"لا يوجد بعد")));
-  details.append(node("p","","دروس مكتملة: "+u.lessonsDone+" · اختبارات وحدات ناجحة: "+u.examsPassed+" · أحداث مسجلة: "+u.events));
-  if(u.wallet)details.append(node("p","","المستوى "+u.wallet.level+" · "+u.wallet.xp+" نقطة · "+u.wallet.stars+" نجمة"));
+  // One segment per fact, and the separator travels with the segment so a narrow card never starts a line with "·".
+  const facts=node("p","");
+  [["دروس "+u.lessonsDone],["وحدات ناجحة "+u.examsPassed],["أحداث "+u.events]].forEach(([text],i)=>{const span=node("span","",(i?" · ":"")+text);span.style.whiteSpace="nowrap";facts.append(span);});
+  details.append(facts);
+  if(u.wallet){const wallet=node("p","");[["المستوى "+u.wallet.level],[u.wallet.xp+" نقطة"],[u.wallet.stars+" نجمة"]].forEach(([text],i)=>{const span=node("span","",(i?" · ":"")+text);span.style.whiteSpace="nowrap";wallet.append(span);});details.append(wallet);}
   const open=node("button","admin-refresh","تفاصيل المستخدم");open.type="button";
   open.addEventListener("click",()=>openUser(u.uid,open));
-  card.append(head,details,node("div","admin-actions",open));
+  const actions=node("div","admin-actions");actions.append(open);
+  card.append(head,details,actions);
   return card;
 }
 function renderUsers(items){
@@ -61,39 +65,39 @@ async function loadUsers(){
     if(userCount)userCount.textContent=(r.data.items||[]).length+" مستخدم من "+(r.data.total||0)+" · الأحداث محفوظة "+(r.data.keptDays||30)+" يومًا";
   }catch{userList.replaceChildren(node("p","admin-empty","تعذّر تحميل قائمة المستخدمين الآن."));}
 }
+function line(text){const el=node("p","",text);el.style.textAlign="start";el.style.margin="4px 0";return el;}
 function renderUserDetail(d){
   if(!userDetail)return;
   userDetail.replaceChildren();
   const p=d.profile||{};
+  const card=node("article","admin-application");
   const title=node("div","admin-application-head");
-  title.append(node("h3","",p.displayName||p.email||"مستخدم"),node("span","admin-status","تفاصيل المستخدم"));
+  title.append(node("h3","",p.displayName||p.email||"مستخدم"));
   const box=node("div","admin-details");
-  box.append(node("p","","البريد: "+(p.email||"غير متاح")));
-  box.append(node("p","","انضم: "+(p.createdAt?when(p.createdAt):"غير مسجّل")));
-  box.append(node("p","","آخر ظهور: "+when(d.lastAt)+" — آخر خطوة: "+(d.lastKind?what({kind:d.lastKind,page:d.lastPage}):"لا يوجد")));
-  box.append(node("p","","آخر دخول: "+when(d.lastSigninAt)));
-  if(d.wallet)box.append(node("p","","المستوى "+d.wallet.level+" · "+d.wallet.xp+" نقطة · "+d.wallet.stars+" نجمة"));
-  box.append(node("p","","دروس مكتملة: "+d.lessonsDone+" · وحدات ناجحة: "+d.examsPassed));
-  const langs=Object.entries(d.byLanguage||{}).filter(([,n])=>n>0).map(([k,n])=>TRACK_AR[k]||k).map((name,i)=>name).join("، ");
-  box.append(node("p","","المسارات: "+(langs||"لا يوجد بعد")));
-  if((d.certs||[]).length)box.append(node("p","","الشهادات: "+d.certs.map(c=>(TRACK_AR[c.track]||c.track)+" ("+c.issuedAt+")").join("، ")));
-  userDetail.append(title,box);
-  const finished=(d.lessons||[]).slice(0,20);
-  if(finished.length){
-    const lh=node("h3","","آخر الدروس المكتملة");
-    userDetail.append(lh);
-    for(const l of finished)userDetail.append(node("p","",""+(TRACK_AR[l.language]||l.language)+" · "+l.id+" — "+when(l.at)));
-  }
-  const exams=(d.exams||[]).filter(e=>e.passed);
-  if(exams.length){
-    userDetail.append(node("h3","","اختبارات الوحدات"));
-    for(const e of exams)userDetail.append(node("p","",e.key+" — "+e.percent+"% — "+(e.at?when(e.at):"تاريخ غير مسجل")));
-  }
+  const head=node("div","");
+  head.append(line("البريد: "+(p.email||"غير متاح")));
+  head.append(line("انضم: "+(p.createdAt?when(p.createdAt):"غير مسجل")));
+  head.append(line("آخر ظهور: "+when(d.lastAt)+" — آخر خطوة: "+(d.lastKind?what({kind:d.lastKind,page:d.lastPage}):"لا يوجد")));
+  head.append(line("آخر دخول: "+when(d.lastSigninAt)));
+  if(d.wallet)head.append(line("المستوى "+d.wallet.level+" · "+d.wallet.xp+" نقطة · "+d.wallet.stars+" نجمة"));
+  head.append(line("دروس مكتملة: "+d.lessonsDone+" · وحدات ناجحة: "+d.examsPassed));
+  const tracks=Object.keys(d.byLanguage||{}).filter(k=>d.byLanguage[k]>0).map(k=>TRACK_AR[k]||k).join("، ");
+  head.append(line("المسارات: "+(tracks||"لا يوجد بعد")));
+  if((d.certs||[]).length)head.append(line("الشهادات: "+d.certs.map(c=>(TRACK_AR[c.track]||c.track)+" ("+c.issuedAt+")").join("، ")));
+  box.append(head);
+  card.append(title,box);
+  userDetail.append(card);
+
+  const section=(heading,rows)=>{if(!rows.length)return;const sec=node("article","admin-application");sec.append(node("h3","",heading));const wrap=node("div","admin-details");for(const r of rows)wrap.append(line(r));sec.append(wrap);userDetail.append(sec);};
+
+  section("آخر الدروس المكتملة",(d.lessons||[]).slice(0,20).map(l=>(TRACK_AR[l.language]||l.language)+" · "+l.id+" — "+when(l.at)));
+  section("اختبارات الوحدات",(d.exams||[]).filter(e=>e.passed).map(e=>e.key+" — "+e.percent+"% — "+(e.at?when(e.at):"تاريخ غير مسجل")));
   const events=(d.recent||[]).slice(0,40);
-  userDetail.append(node("h3","","آخر ما فعله"));
-  if(!events.length)userDetail.append(node("p","admin-empty","لا أحداث مسجلة."));
-  for(const ev of events)userDetail.append(node("p","",when(ev.t)+" — "+(KIND_ICON[ev.kind]||"•")+" "+what(ev)));
+  section("آخر ما فعله",events.map(ev=>(KIND_ICON[ev.kind]||"•")+" "+what(ev)+" — "+when(ev.t)));
+  if(!events.length){const sec=node("article","admin-application");sec.append(node("h3","","آخر ما فعله"),node("p","admin-empty","لا أحداث مسجلة."));userDetail.append(sec);}
   userDetail.hidden=false;
+  // Clear the sticky tab bar, or the card title lands underneath it.
+  userDetail.style.scrollMarginTop="84px";
   userDetail.scrollIntoView({block:"start"});
 }
 async function openUser(uid,button){
@@ -298,7 +302,7 @@ function renderStudents(items){
  if(studentCount)studentCount.textContent=studentItems.length?("المعروض: "+shown.length+" من "+studentItems.length+" ملف طالب"):"لا توجد ملفات طلاب بعد.";
  if(!shown.length){students.append(node("p","admin-empty",studentItems.length?"مفيش طالب مطابق للبحث.":"لا توجد ملفات طلاب حتى الآن."));return;}
  for(const item of shown){
-  const card=node("article","admin-student");
+  const card=node("article","admin-application");
   const head=node("div","admin-application-head");
   head.append(node("h3","",item.displayName),node("span","admin-status",item.ageBand||"الفئة العمرية غير محددة"));
   const details=node("div","admin-details");
@@ -337,7 +341,7 @@ function renderStudents(items){
  }
 }
 if(studentSearch&&!studentSearch.dataset.bound){studentSearch.dataset.bound="1";studentSearch.addEventListener("input",()=>renderStudents(studentItems))}
-function renderInstructors(items){items=applySectionFilter("instructors",items,item=>[item.fullName,item.email,(item.specialties||[]).join(" "),item.status].join(" "),item=>item.submittedAt||item.updatedAt);instructors.replaceChildren();if(!items.length){instructors.append(node("p","admin-empty","لا توجد طلبات مدربين حتى الآن."));return;}const labels={pending:"قيد المراجعة",approved:"معتمد",rejected:"مرفوض"};for(const item of items){const card=node("article","admin-student");const head=node("div","admin-application-head");head.append(node("h3","",item.fullName||"مدرب بدون اسم"),node("span","admin-status",labels[item.status]||item.status));const details=node("div","admin-details");details.append(node("p","","البريد الإلكتروني: "+(item.email||"غير متاح")),node("p","","توثيق البريد: "+(item.emailVerified?"موثّق":"غير موثّق")),node("p","","التخصصات: "+(item.specialties||[]).join("، ")),node("p","","الخبرة أو المؤهل: "+(item.experience||"غير محدد")),node("p","","نبذة المدرب: "+(item.bio||"غير متاحة")),node("p","","المواعيد المتاحة: "+(item.availability||"غير محددة")),node("p","","المؤهلات: "+(item.qualifications||"غير محددة")),node("p","","الخبرة التعليمية: "+(item.teachingExperience||"غير محددة")),node("p","","أساليب التدريس: "+(item.teachingStyles||[]).join("، ")),node("p","","الفئات العمرية: "+(item.ageGroups||[]).join("، ")),node("p","","المستويات: "+(item.teachingLevels||[]).join("، ")),node("p","","تاريخ التقديم: "+dateLabel(item.submittedAt)),node("p","","آخر تحديث: "+dateLabel(item.updatedAt)));for(const [label,value] of [["Portfolio",item.portfolioUrl],["LinkedIn",item.linkedinUrl],["الفيديو التعريفي",item.introVideoUrl],["عينة الدرس",item.teachingDemoUrl],...((item.sampleWorkLinks||[]).map((url,index)=>["عينة عمل "+(index+1),url]))])if(value){const a=node("a","admin-link","فتح "+label);a.href=value;a.target="_blank";a.rel="noopener noreferrer";details.append(a);}card.append(head,details,node("div","admin-actions",purgeButton(item.uid,item.fullName||"مدرب بدون اسم")));instructors.append(card);}}
+function renderInstructors(items){items=applySectionFilter("instructors",items,item=>[item.fullName,item.email,(item.specialties||[]).join(" "),item.status].join(" "),item=>item.submittedAt||item.updatedAt);instructors.replaceChildren();if(!items.length){instructors.append(node("p","admin-empty","لا توجد طلبات مدربين حتى الآن."));return;}const labels={pending:"قيد المراجعة",approved:"معتمد",rejected:"مرفوض"};for(const item of items){const card=node("article","admin-application");const head=node("div","admin-application-head");head.append(node("h3","",item.fullName||"مدرب بدون اسم"),node("span","admin-status",labels[item.status]||item.status));const details=node("div","admin-details");details.append(node("p","","البريد الإلكتروني: "+(item.email||"غير متاح")),node("p","","توثيق البريد: "+(item.emailVerified?"موثّق":"غير موثّق")),node("p","","التخصصات: "+(item.specialties||[]).join("، ")),node("p","","الخبرة أو المؤهل: "+(item.experience||"غير محدد")),node("p","","نبذة المدرب: "+(item.bio||"غير متاحة")),node("p","","المواعيد المتاحة: "+(item.availability||"غير محددة")),node("p","","المؤهلات: "+(item.qualifications||"غير محددة")),node("p","","الخبرة التعليمية: "+(item.teachingExperience||"غير محددة")),node("p","","أساليب التدريس: "+(item.teachingStyles||[]).join("، ")),node("p","","الفئات العمرية: "+(item.ageGroups||[]).join("، ")),node("p","","المستويات: "+(item.teachingLevels||[]).join("، ")),node("p","","تاريخ التقديم: "+dateLabel(item.submittedAt)),node("p","","آخر تحديث: "+dateLabel(item.updatedAt)));for(const [label,value] of [["Portfolio",item.portfolioUrl],["LinkedIn",item.linkedinUrl],["الفيديو التعريفي",item.introVideoUrl],["عينة الدرس",item.teachingDemoUrl],...((item.sampleWorkLinks||[]).map((url,index)=>["عينة عمل "+(index+1),url]))])if(value){const a=node("a","admin-link","فتح "+label);a.href=value;a.target="_blank";a.rel="noopener noreferrer";details.append(a);}card.append(head,details,node("div","admin-actions",purgeButton(item.uid,item.fullName||"مدرب بدون اسم")));instructors.append(card);}}
 function localDateTime(value){if(!value)return "";const date=new Date(value);const offset=date.getTimezoneOffset();return new Date(date.getTime()-offset*60000).toISOString().slice(0,16);}
 function renderClasses(items){
  classes.replaceChildren();
@@ -386,8 +390,8 @@ function renderClasses(items){
  }
 }
 function moderationButton(type,item,decision,label){const button=node("button","admin-action",label);button.type="button";button.addEventListener("click",async()=>{const enteredReason=window.prompt("سبب الإجراء (اختياري):");if(enteredReason===null)return;const reason=enteredReason.trim();button.disabled=true;try{await moderate({type,contentId:item.id,decision,reason});await load();}catch(error){message(errText(error,"تعذر تنفيذ إجراء الإشراف."),true);button.disabled=false;}});return button;}
-function renderGroups(items){groups.replaceChildren();if(!items.length){groups.append(node("p","admin-empty","لا توجد مجموعات حتى الآن."));return;}for(const item of items){const card=node("article","admin-student");const head=node("div","admin-application-head");head.append(node("h3","",item.name),node("span","admin-status",item.status));const details=node("div","admin-details");details.append(node("p","","المدرّس: "+item.instructorName),node("p","","الموضوع: "+(item.topic||"غير محدد")),node("p","","عدد الأعضاء: "+item.memberCount),node("p","","تاريخ الإنشاء: "+dateLabel(item.createdAt)),node("p","","معرّف المجموعة: "+item.id));const actions=node("div","admin-actions");actions.append(item.status==="active"?moderationButton("group",item,"hide","إيقاف ظهور المجموعة"):moderationButton("group",item,"restore","إعادة نشر المجموعة"));card.append(head,details,actions);groups.append(card);}}
-function renderPosts(items){posts.replaceChildren();if(!items.length){posts.append(node("p","admin-empty","لا توجد منشورات حتى الآن."));return;}for(const item of items){const card=node("article","admin-student");card.append(node("h3","",item.instructorName),node("p","",""+item.text),node("p","admin-class-meta","الحالة: "+item.status+" · "+dateLabel(item.createdAt)),node("p","admin-class-meta","معرّف المنشور: "+item.id));const actions=node("div","admin-actions");actions.append(item.status==="published"?moderationButton("post",item,"hide","إخفاء المنشور"):moderationButton("post",item,"restore","إعادة نشر المنشور"));card.append(actions);posts.append(card);}}
+function renderGroups(items){groups.replaceChildren();if(!items.length){groups.append(node("p","admin-empty","لا توجد مجموعات حتى الآن."));return;}for(const item of items){const card=node("article","admin-application");const head=node("div","admin-application-head");head.append(node("h3","",item.name),node("span","admin-status",item.status));const details=node("div","admin-details");details.append(node("p","","المدرّس: "+item.instructorName),node("p","","الموضوع: "+(item.topic||"غير محدد")),node("p","","عدد الأعضاء: "+item.memberCount),node("p","","تاريخ الإنشاء: "+dateLabel(item.createdAt)),node("p","","معرّف المجموعة: "+item.id));const actions=node("div","admin-actions");actions.append(item.status==="active"?moderationButton("group",item,"hide","إيقاف ظهور المجموعة"):moderationButton("group",item,"restore","إعادة نشر المجموعة"));card.append(head,details,actions);groups.append(card);}}
+function renderPosts(items){posts.replaceChildren();if(!items.length){posts.append(node("p","admin-empty","لا توجد منشورات حتى الآن."));return;}for(const item of items){const card=node("article","admin-application");card.append(node("h3","",item.instructorName),node("p","",""+item.text),node("p","admin-class-meta","الحالة: "+item.status+" · "+dateLabel(item.createdAt)),node("p","admin-class-meta","معرّف المنشور: "+item.id));const actions=node("div","admin-actions");actions.append(item.status==="published"?moderationButton("post",item,"hide","إخفاء المنشور"):moderationButton("post",item,"restore","إعادة نشر المنشور"));card.append(actions);posts.append(card);}}
 // The audit trail can be narrowed to one account: every operation that touched that learner, or that the
 // account itself performed. Search and the date keep working on top of it.
 function auditAccountUid(){return sectionFilters.auditLogs?.account?.value||""}
@@ -404,13 +408,13 @@ function renderGroupsList(items){
  const list=applySectionFilter("groups",items,x=>[x.name,x.ownerName].join(" "),x=>x.createdAt);
  groups.replaceChildren();
  if(!list.length){groups.append(node("p","admin-empty",items.length?"مفيش مجموعة مطابقة للبحث.":"لا توجد مجموعات بعد."));return;}
- for(const x of list){const card=node("article","admin-student");card.append(node("h3","",x.name),node("p","","المدرب: "+(x.ownerName||"—")+" · الأعضاء: "+x.members+(x.archived?" · مؤرشفة":"")));groups.append(card);}
+ for(const x of list){const card=node("article","admin-application");card.append(node("h3","",x.name),node("p","","المدرب: "+(x.ownerName||"—")+" · الأعضاء: "+x.members+(x.archived?" · مؤرشفة":"")));groups.append(card);}
 }
 function renderReports(items){
  const reps=applySectionFilter("posts",items,r=>[r.group,r.nick,r.text].join(" "),r=>r.createdAt);
  posts.replaceChildren();
  if(!reps.length){posts.append(node("p","admin-empty",items.length?"مفيش بلاغ مطابق للبحث.":"لا توجد بلاغات."));return;}
- for(const r of reps){const card=node("article","admin-student");card.append(node("h3","","بلاغ في: "+r.group),node("p","",r.nick+": "+r.text));posts.append(card);}
+ for(const r of reps){const card=node("article","admin-application");card.append(node("h3","","بلاغ في: "+r.group),node("p","",r.nick+": "+r.text));posts.append(card);}
 }
 async function loadWorker(){const [p1,p2]=await Promise.all([academyWorker(currentUser,"admin/applications",{status:"pending",limit:pageTargets.pendingInstructors.initialSize}),academyWorker(currentUser,"admin/applications",{limit:pageTargets.instructors.initialSize})]);if(!p1.ok||!p2.ok)throw new Error("تعذر تحميل الطلبات.");if(p1.data.probeOnly){stats.replaceChildren();for(const id of ["pendingInstructors","adminInstructors"]){const el=document.getElementById(id);if(el)el.replaceChildren(node("p","admin-empty","تم التحقق من حساب الإدارة. عرض السجلات مغلق في وضع الفحص."));}message("تم التحقق من هويتك كمسؤول الأكاديمية. عرض السجلات مغلق حاليًا.");return;}const pend=p1.data.applications||[],all=p2.data.applications||[];stats.replaceChildren();for(const [label,value] of [["طلبات قيد المراجعة"+(p1.data.hasMore?" (50+)":""),pend.length],["الطلبات المعروضة",all.length]]){const card=node("article","admin-stat");card.append(node("strong","",String(value)),node("span","",label));stats.append(card);}
  initializePage("pendingInstructors",pend);initializePage("instructors",all);
@@ -464,7 +468,7 @@ async function loadHubExtras(){
  let guardianBox=document.getElementById("pendingGuardianBox");
  if(!guardianBox){guardianBox=node("div","admin-students");guardianBox.id="pendingGuardianBox";students.after(guardianBox)}
  guardianBox.replaceChildren();
- if(g.ok){const items=g.data.items||[];if(items.length)guardianBox.append(node("h3","","موافقات أولياء أمور معلقة"));for(const it of items){const card=node("article","admin-student");card.append(node("h3","",it.email||"طالب بدون بريد"),node("p","","الفئة العمرية: "+it.ageBand));const act=node("div","admin-class-actions");for(const [lab,dec] of [["تأكيد ولي الأمر","verified"],["رفض","rejected"]]){const b=node("button","",lab);b.type="button";b.addEventListener("click",async()=>{b.disabled=true;const r=await academyWorker(currentUser,"admin/guardian-review",{target:it.uid,decision:dec});if(r.ok){card.remove();loadHubExtras();}else{b.disabled=false;message("تعذر حفظ القرار.",true);}});act.append(b);}card.append(act);guardianBox.append(card);}}
+ if(g.ok){const items=g.data.items||[];if(items.length)guardianBox.append(node("h3","","موافقات أولياء أمور معلقة"));for(const it of items){const card=node("article","admin-application");card.append(node("h3","",it.email||"طالب بدون بريد"),node("p","","الفئة العمرية: "+it.ageBand));const act=node("div","admin-class-actions");for(const [lab,dec] of [["تأكيد ولي الأمر","verified"],["رفض","rejected"]]){const b=node("button","",lab);b.type="button";b.addEventListener("click",async()=>{b.disabled=true;const r=await academyWorker(currentUser,"admin/guardian-review",{target:it.uid,decision:dec});if(r.ok){card.remove();loadHubExtras();}else{b.disabled=false;message("تعذر حفظ القرار.",true);}});act.append(b);}card.append(act);guardianBox.append(card);}}
  // Audit trail: the owner decisions recorded in the Worker store, newest first.
  let aud={ok:false};
  try{aud=await academyWorker(currentUser,"admin/audit",{});}catch{}
