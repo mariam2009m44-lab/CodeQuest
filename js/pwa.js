@@ -92,16 +92,13 @@
     btn.type = "button";
     btn.setAttribute("aria-label", "ثبّت تطبيق CodeQuest على جهازك");
     btn.title = "ثبّت تطبيق CodeQuest على جهازك";
-    btn.innerHTML = compact
-      ? '<i class="ri-rocket-2-line" aria-hidden="true"></i>'
-      : '<i class="ri-rocket-2-line" aria-hidden="true"></i><span>ثبّت التطبيق</span>';
+    // The label stays on phones: it is the only thing that always renders, whatever the icon font does.
+    btn.innerHTML = '<i class="ri-rocket-2-line" aria-hidden="true"></i><span>ثبّت التطبيق</span>';
     btn.style.cssText = [
-      "display:inline-flex", "align-items:center", "gap:8px",
-      compact ? "justify-content:center" : "padding:9px 14px",
-      compact ? "width:44px" : "",
-      compact ? "height:44px" : "",
-      compact ? "padding:0" : "",
-      compact ? "font-size:16px" : "font-size:13px",
+      "display:inline-flex", "align-items:center", "gap:6px",
+      compact ? "padding:7px 12px" : "padding:9px 14px",
+      compact ? "min-height:36px" : "",
+      compact ? "font-size:12px" : "font-size:13px",
       "border:none", "border-radius:999px", "cursor:pointer",
       "font-family:Cairo,system-ui,sans-serif", "font-weight:800",
       "color:#fff", "background:linear-gradient(135deg,#5b55cf,#8a5cf6)",
@@ -112,7 +109,7 @@
     x.type = "button";
     x.setAttribute("aria-label", "إخفاء زر التثبيت");
     x.textContent = "×";
-    x.style.cssText = "width:28px;height:28px;border-radius:50%;border:1px solid rgba(255,255,255,.25);background:rgba(18,26,58,.9);color:#fff;font-size:16px;line-height:1;cursor:pointer";
+    x.style.cssText = "width:" + (compact ? 24 : 28) + "px;height:" + (compact ? 24 : 28) + "px;border-radius:50%;border:1px solid rgba(255,255,255,.25);background:rgba(18,26,58,.9);color:#fff;font-size:15px;line-height:1;cursor:pointer";
     x.addEventListener("click", function () { try { localStorage.setItem(DISMISS_KEY, String(Date.now())); } catch (e) {} removeEntry(); });
     box.appendChild(btn); box.appendChild(x);
     document.body.appendChild(box);
