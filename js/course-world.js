@@ -21,6 +21,15 @@ const cfg=CONFIG[language],map=document.getElementById("cwMap");
 const escapeHTML=value=>String(value??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
 const CODY='<span class="cody-character is-waving"><span class="cody-character__antenna"></span><span class="cody-character__head"><span class="cody-character__eye cody-character__eye--left"></span><span class="cody-character__eye cody-character__eye--right"></span><span class="cody-character__mouth"></span></span><span class="cody-character__body"><span class="cody-character__core">✦</span></span><span class="cody-character__arm cody-character__arm--left"></span><span class="cody-character__arm cody-character__arm--right"></span><span class="cody-character__leg cody-character__leg--left"></span><span class="cody-character__leg cody-character__leg--right"></span></span>';
 let studioUnits=[],uid=null,curriculumChapters=[],lastRecords=[],lastLocal=[],courseStats={completed:0,total:0,percent:0,firstIndex:0};
+// While a signed-in learner's account is still being read, the header says it is loading instead
+// of showing a 0% that would read as "your progress is gone". A visitor with no session never
+// sees it, and a fast answer replaces it before anyone notices.
+const PROGRESS_PENDING_TEXT="جارٍ تحميل تقدمك…";
+let accountAnswered=false;
+function hasSessionHint(){try{return Object.keys(localStorage).some(key=>key.indexOf("firebase:authUser:")===0)}catch{return false}}
+function progressLabel(percent){
+ return (!accountAnswered&&hasSessionHint())?PROGRESS_PENDING_TEXT:percent+"% مكتمل";
+}
 // Progress on the account is read only when the site's features say it lives there. With both
 // flags off the map stays on this device's records and never calls the Worker.
 let accountProgressOn=false;
@@ -200,7 +209,11 @@ function render(chapters,records,local){
  courseStats={completed,total,percent,firstIndex:first};
  document.getElementById("cwTitle").textContent="رحلة "+cfg.name;
  document.getElementById("cwDescription").textContent=cfg.description;
- document.getElementById("cwProgressText").textContent=percent+"% مكتمل";
+ // A signed-in learner whose account has not answered yet keeps the block hidden rather than
+ // showing a 0% that is not true; the message below reveals it only if the answer is slow.
+ const pendingLabel=!accountAnswered&&hasSessionHint();
+ const meta=document.querySelector(".cw-progress-meta");if(meta&&!pendingLabel)meta.style.visibility="visible";
+ document.getElementById("cwProgressText").textContent=progressLabel(percent);
  document.getElementById("cwLessonCount").textContent=completed+" من "+total+" محطة";
  document.getElementById("cwProgressBar").style.width=percent+"%";
  {const old=document.getElementById("cwExamGate");if(old)old.remove();
@@ -418,8 +431,21 @@ async function init(){
   // cannot be read as the "before" value: it still holds the previous paint's numbers.
   const paintedCompleted=courseStats.completed;
   const paintedStations=lastRecords.length+paintedLocalStations(lastLocal);
+  // Only a slow answer ever shows the loading line: a fast one replaces the block before this fires.
+  let pendingTimer=null;
+  if(!accountAnswered&&hasSessionHint()){
+   pendingTimer=setTimeout(()=>{
+    if(accountAnswered)return;
+    const meta=document.querySelector(".cw-progress-meta");
+    const label=document.getElementById("cwProgressText");
+    if(meta)meta.style.visibility="visible";
+    if(label)label.textContent=PROGRESS_PENDING_TEXT;
+   },300);
+  }
 
   const user=await authPromise;
+  accountAnswered=true;
+  if(pendingTimer)clearTimeout(pendingTimer);
   uid=user?.uid||null;
 
   // The account's record comes first: it is what follows the learner to another device.
@@ -451,6 +477,10 @@ async function init(){
   // account. So the map is painted again once the learner is known, and again if the merged
   // records brought stations the first paint did not have.
   if(uid||stations!==paintedStations||courseStats.completed!==paintedCompleted)render(curriculumChapters,lastRecords,lastLocal);
+  // The answer is in: the header says the real number now, even when the figures did not change
+  // and render() had no reason to run again.
+  {const meta=document.querySelector(".cw-progress-meta");if(meta)meta.style.visibility="visible";
+   const label=document.getElementById("cwProgressText");if(label)label.textContent=progressLabel(courseStats.percent)}
   setAccountNote(accountOk);
   if(!accountOk)loadServerPasses().then(ok=>{if(ok){lastLocal=getLocalDone();render(curriculumChapters,lastRecords,lastLocal)}});
   try{const wallet=await getWallet(uid);paintWallet(wallet,{xp:"cwXp",stars:"cwStars",wrap:"cwWallet"})}
