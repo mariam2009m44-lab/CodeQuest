@@ -31,18 +31,27 @@ export function dayOnly(ms) {
   if (Number.isNaN(d.getTime())) return NOT_RECORDED;
   return d.toLocaleDateString("ar-EG", { day: "numeric", month: "long", year: "numeric" }).replace(/\s/g, "\u00A0");
 }
-function ago(ms, now) {
+// Arabic counts change shape with the number: one, two, a few (3-10), and the rest.
+function counted(n, one, two, few, many) {
+  if (n === 1) return one;
+  if (n === 2) return two;
+  if (n >= 3 && n <= 10) return few.replace("%n", String(n));
+  return many.replace("%n", String(n));
+}
+// One preposition for every span ("قبل ..."), so the badge and the line under it always read the same way.
+export function ago(ms, now) {
   const n = num(ms);
   if (!n) return NOT_RECORDED;
-  const diff = Math.max(0, now - n), min = Math.round(diff / 60000);
-  if (min < 1) return "دلوقتي";
-  if (min < 60) return "من " + min + " دقيقة";
+  const min = Math.round(Math.max(0, now - n) / 60000);
+  if (min < 1) return "قبل لحظات";
+  if (min < 60) return counted(min, "قبل دقيقة", "قبل دقيقتين", "قبل %n دقائق", "قبل %n دقيقة");
   const hr = Math.round(min / 60);
-  if (hr < 24) return "من " + hr + " ساعة";
+  if (hr < 24) return counted(hr, "قبل ساعة", "قبل ساعتين", "قبل %n ساعات", "قبل %n ساعة");
   const day = Math.round(hr / 24);
-  if (day < 30) return "من " + day + " يوم";
+  if (day < 30) return counted(day, "قبل يوم", "قبل يومين", "قبل %n أيام", "قبل %n يوم");
   const mo = Math.round(day / 30);
-  return "من " + mo + " شهر";
+  if (mo < 12) return counted(mo, "قبل شهر", "قبل شهرين", "قبل %n شهور", "قبل %n شهر");
+  return counted(Math.round(mo / 12), "قبل سنة", "قبل سنتين", "قبل %n سنين", "قبل %n سنة");
 }
 function track(lang) { return TRACK_AR[lang] || String(lang || ""); }
 function line(text) { const p = el("p", "", text); p.style.textAlign = "start"; p.style.margin = "4px 0"; return p; }
@@ -59,10 +68,19 @@ function chip(text, tone) {
   const s = el("span", "admin-status" + (tone ? " is-" + tone : ""), text);
   return s;
 }
-function unitLabel(key) {
-  const m = String(key || "").match(/^([a-z+]+)-(\d+)$/i);
-  if (!m) return String(key || "");
-  return track(m[1].toLowerCase()) + " · وحدة " + m[2];
+// Lesson and unit names come from the site's own curriculum index; the id is never shown as text.
+function lessonName(id, titles) {
+  const t = titles && titles.lessons ? titles.lessons[String(id || "")] : "";
+  return t || "";
+}
+function unitLabel(key, titles) {
+  const raw = String(key || "");
+  const named = titles && titles.units ? titles.units[raw] : "";
+  const m = raw.match(/^([a-z+]+)-(\d+)$/i);
+  const lang = m ? track(m[1].toLowerCase()) : "";
+  if (named) return lang ? lang + " · " + named : named;
+  if (m) return lang + " · وحدة " + m[2];
+  return raw;
 }
 
 // ---- the directory: every account that exists, newest activity first, no typing needed ----
@@ -91,7 +109,6 @@ export function renderLearnerList(target, items, opts) {
     details.append(parts([["انضم: ", false], [dayOnly(u.joinedAt), true]]));
     if (u.summary) {
       details.append(parts([["آخر دخول: ", false], [when(u.lastSigninAt), true]]));
-      details.append(parts([["آخر نشاط: ", false], [when(u.lastAt), true]]));
       if (u.lastKind) details.append(line("آخر خطوة: " + (KIND_AR[u.lastKind] || u.lastKind) + (u.lastPage ? " · " + u.lastPage : "")));
       const facts = el("p", "");
       [["دروس " + (num(u.lessonsDone) || 0)], ["وحدات ناجحة " + (num(u.examsPassed) || 0)], ["أحداث " + (num(u.events) || 0)]].forEach(([text], i) => {
@@ -152,7 +169,7 @@ export function renderLearnerRecord(target, data, opts) {
   const card = el("div", "admin-details admin-facts");
   card.append(line("البريد: " + (p.email || NOT_RECORDED)));
   card.append(parts([["انضم: ", false], [when(p.createdAt || p.joinedAt), true]]));
-  card.append(parts([["آخر ظهور: ", false], [when(d.lastAt), true]]));
+  card.append(parts([["آخر نشاط: ", false], [when(d.lastAt), true], [num(d.lastAt) ? " · " + ago(d.lastAt, now) : "", true]]));
   card.append(line("آخر خطوة: " + (d.lastKind ? (KIND_AR[d.lastKind] || d.lastKind) + (d.lastPage ? " · " + d.lastPage : "") : NOT_RECORDED)));
   card.append(parts([["آخر دخول: ", false], [when(d.lastSigninAt), true]]));
   if (wallet) {
@@ -167,11 +184,13 @@ export function renderLearnerRecord(target, data, opts) {
   target.append(top);
 
   // Lessons completed, each with the date the server stamped.
+  const titles = options.titles || null;
   const lessons = Array.isArray(d.lessons) ? d.lessons.slice() : [];
   const lessonsWrap = section("الدروس المكتملة", lessons.length ? "مرتبة بالأحدث. التاريخ بيتسجل من ٩ ديسمبر ٢٠٢٦، وأي درس قبله بيظهر «غير مسجل»." : "");
   if (!lessons.length) lessonsWrap.append(el("p", "admin-empty", "مفيش دروس مكتملة مسجلة على الحساب."));
   for (const l of lessons) {
-    lessonsWrap.append(parts([[track(l.language) + " · " + String(l.id || ""), false], [" — ", false], [when(l.at), true]]));
+    const name = lessonName(l.id, titles);
+    lessonsWrap.append(parts([[name ? track(l.language) + " · " + name : track(l.language) + " · درس في وحدة " + (String(l.id || "").match(/-(\d+)-/) || [])[1], false], [" — ", false], [when(l.at), true]]));
   }
 
   // Unit exams: best result, pass or fail, and a date only when one was stored.
@@ -179,7 +198,7 @@ export function renderLearnerRecord(target, data, opts) {
   const examsWrap = section("اختبارات الوحدات", exams.length ? "أفضل نتيجة محفوظة لكل وحدة. تاريخ النجاح بيتسجل من ١٥ ديسمبر ٢٠٢٦." : "");
   if (!exams.length) examsWrap.append(el("p", "admin-empty", "مفيش اختبارات وحدات مسجلة."));
   for (const e of exams) {
-    examsWrap.append(parts([[unitLabel(e.key), false], [" — ", false], [(num(e.percent) || 0) + "% — ", false], [e.passed ? "ناجح" : "لم ينجح", false], [" — ", false], [when(e.at), true]]));
+    examsWrap.append(parts([[unitLabel(e.key, titles), false], [" — ", false], [(num(e.percent) || 0) + "% — ", false], [e.passed ? "ناجح" : "لم ينجح", false], [" — ", false], [when(e.at), true]]));
   }
 
   // Final exam per track: a percentage and a pass flag, and no date was ever stored.
@@ -192,7 +211,7 @@ export function renderLearnerRecord(target, data, opts) {
   const tests = Array.isArray(d.lessonTests) ? d.lessonTests.slice() : [];
   const testsWrap = section("اختبارات الدروس", tests.length ? "أفضل نتيجة لكل درس. الموقع مابيسجلش تاريخ لاختبارات الدروس." : "");
   if (!tests.length) testsWrap.append(el("p", "admin-empty", "مفيش اختبارات دروس مسجلة."));
-  for (const t of tests) testsWrap.append(parts([[String(t.id || ""), false], [" — ", false], [(num(t.percent) || 0) + "% — ", false], [t.passed ? "ناجح" : "لم ينجح", false], [" — ", false], [NOT_RECORDED, true]]));
+  for (const t of tests) testsWrap.append(parts([[lessonName(t.id, titles) ? track(String(t.id).split("-")[0]) + " · " + lessonName(t.id, titles) : String(t.id || ""), false], [" — ", false], [(num(t.percent) || 0) + "% — ", false], [t.passed ? "ناجح" : "لم ينجح", false], [" — ", false], [NOT_RECORDED, true]]));
 
   // Certificates keep their issue date.
   const certs = Array.isArray(d.certs) ? d.certs.slice() : [];

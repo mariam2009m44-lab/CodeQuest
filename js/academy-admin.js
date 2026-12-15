@@ -29,6 +29,13 @@ window.addEventListener("hashchange",()=>showTab((location.hash||"").replace("#s
 // Every account that exists, newest activity first, and one page per learner with all of their record.
 const userList=document.getElementById("adminUsers"), userDetail=document.getElementById("adminUserDetail"), userSearch=document.getElementById("userSearch"), userCount=document.getElementById("userCount");
 let learnersData=[];
+// Lesson and unit names for the panel come from the site's own curriculum index, fetched once.
+let lessonTitles=null;
+async function loadLessonTitles(){
+  if(lessonTitles)return lessonTitles;
+  try{const r=await fetch("js/lesson-titles.json");if(r.ok)lessonTitles=await r.json();}catch{/* names fall back to the unit, never to a raw id */}
+  return lessonTitles;
+}
 function applyUserFilter(){
   if(!userList)return;
   const q=(userSearch&&userSearch.value||"").trim().toLowerCase();
@@ -49,6 +56,7 @@ async function loadUsers(){
     const r=await academyWorker(currentUser,"admin/users",{});
     if(!r.ok||!r.data||!r.data.success){userList.replaceChildren(node("p","admin-empty","تعذّر تحميل قائمة المستخدمين الآن."));return;}
     learnersData=Array.isArray(r.data.items)?r.data.items:[];
+    void loadLessonTitles();
     drawLearners();
     if(userCount){
       userCount.textContent=learnersData.length+" حساب من "+(Number(r.data.total)||learnersData.length)+" · الأحداث محفوظة "+(Number(r.data.keptDays)||90)+" يومًا";
@@ -76,7 +84,8 @@ async function openUser(uid,button){
   if(button)button.disabled=true;
   try{
     const r=await academyWorker(currentUser,"admin/user",{uid,limit:200});
-    if(r.ok&&r.data&&r.data.success)renderLearnerRecord(userDetail,r.data);
+    const titles=await loadLessonTitles();
+    if(r.ok&&r.data&&r.data.success)renderLearnerRecord(userDetail,r.data,{titles});
     else if(userDetail){userDetail.hidden=false;userDetail.replaceChildren(node("p","admin-empty","تعذّر تحميل تفاصيل هذا المستخدم."));}
   }catch{if(userDetail){userDetail.hidden=false;userDetail.replaceChildren(node("p","admin-empty","تعذّر تحميل تفاصيل هذا المستخدم."));}}
   finally{if(button)button.disabled=false;}
