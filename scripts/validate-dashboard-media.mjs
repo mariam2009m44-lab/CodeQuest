@@ -168,8 +168,12 @@ if (!functionsSource.includes("exports.getMyParentLinks") ||
   throw new Error("Learner-side parent unlink callables are missing.");
 }
 const appController = fs.readFileSync("js/app.js", "utf8");
+// The dashboard aggregates the Java track from the account reader plus this device's
+// account-scoped java store. The store is read by lesson id, so a refactor that renames
+// the aggregation still has to register the track, read the key and parse the ids.
 if (!appController.includes('file: "./json/java_curriculum.json"') ||
-    !appController.includes("java: new Set()") ||
+    !appController.includes('from "./account-progress.js"') ||
+    !appController.includes("cody_java_progress_${uid}") ||
     !appController.includes(String.raw`const match = /^java-(\d+)-(\d+)$/.exec(lessonId);`)) {
   throw new Error("Dashboard must aggregate cloud and account-scoped local Java lesson progress.");
 }
