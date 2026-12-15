@@ -259,6 +259,19 @@ html.cq-motion[data-theme="light"] :is(.card, .game-card, .lang-card, .hub-card,
 }
 html.cq-motion[data-theme="light"] .cq-dust { background: #7c8cf8; box-shadow: 0 0 8px rgba(99, 102, 241, .6); }
 
+/* ---------- 8b. the admin space stays calm ---------- */
+html.cq-motion.cq-quiet .cq-r { transform: none; }
+html.cq-motion.cq-quiet :is(.card, .game-card, .lang-card, .hub-card, .academy-card,
+  .profile-stat-card, .stat-card, .unit-card, .activity-card, .store-card,
+  .article-card, .project-card, .cq-live-academy__feature, .cq-access-card,
+  .cw-card, .badge-card, .gem-chip, .legal-card):hover {
+  transform: none; box-shadow: none; border-color: inherit;
+}
+html.cq-motion.cq-quiet :is(.card, .game-card, .lang-card, .hub-card, .academy-card,
+  .profile-stat-card, .stat-card, .unit-card, .activity-card, .store-card):hover :is(.card-icon, .stat-icon) {
+  transform: none;
+}
+
 /* ---------- 9. mobile: keep it light ---------- */
 @media (max-width: 700px) {
   html.cq-motion .cq-r { transform: translate3d(0, 12px, 0); }

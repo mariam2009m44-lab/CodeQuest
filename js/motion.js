@@ -14,6 +14,10 @@
   if (reduce) return;
 
   root.classList.add("cq-motion");
+  // Her admin space stays calm: gentle fades only, no hover lifts or dust.
+  try {
+    if (/admin/i.test(location.pathname)) root.classList.add("cq-quiet");
+  } catch (e) {}
 
   var REVEAL_SELECTOR = [
     "main h2", "main .section-heading", "main .page-title",
