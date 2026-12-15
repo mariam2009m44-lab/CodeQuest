@@ -196,3 +196,5 @@ html[data-admin-console] .admin-student-tools{display:flex;flex-wrap:wrap;align-
 html[data-admin-console] .admin-student-tools .admin-search{flex:0 1 300px;max-width:300px;min-width:0}
 html[data-admin-console] .admin-student-tools .admin-search[type="search"]{flex:1 1 220px;max-width:320px}
 html[data-admin-console] .admin-student-tools .admin-count{flex:1 1 100%}
+/* A section with no count yet keeps no empty line. */
+.admin-count:empty{display:none}

@@ -6,7 +6,8 @@ const LANG = { python: "بايثون", js: "جافاسكريبت", javascript: "
 const GAME = { bug: "صائد الأخطاء", build: "ابنِ الكود", "image-puzzle": "أحجية الصورة", match: "مطابقة", memory: "الذاكرة", quiz: "الاختبار", speed: "السرعة" };
 const lessonLabel = n => { const p = n.split("-"); return (LANG[p[0]] || p[0]) + " · " + p.slice(1).join("-"); };
 const lbl = d => { const [, m, dd] = d.split("-"); return dd + "/" + m; };
-function stat(label, value, hint) { const c = el("div", "usage-stat"); c.append(el("span", "", label), el("strong", "", nf.format(value))); if (hint) c.append(el("small", "", hint)); return c; }
+// A counter the Worker did not send is shown as unrecorded, never as a made-up number.
+function stat(label, value, hint) { const c = el("div", "usage-stat"); const n = Number(value); const shown = Number.isFinite(n) ? nf.format(n) : "غير مسجل"; c.append(el("span", "", label), el("strong", "", shown)); if (hint) c.append(el("small", "", hint)); return c; }
 function chart(days) {
   const W = 600, H = 170, pad = 28, max = Math.max(1, ...days.map(d => d.active));
   const svg = document.createElementNS(NS, "svg"); svg.setAttribute("viewBox", `0 0 ${W} ${H}`); svg.setAttribute("class", "usage-chart"); svg.setAttribute("role", "img");
