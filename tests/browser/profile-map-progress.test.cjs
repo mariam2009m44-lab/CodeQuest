@@ -12,11 +12,15 @@ const b=await chromium.launch(process.env.CHROME_PATH?{executablePath:process.en
 const JS={'content-type':'text/javascript'};
 const c=await b.newContext({viewport:{width:390,height:844}}),p=await c.newPage();const errs=[];p.on('pageerror',e=>errs.push(String(e)));
 await c.addInitScript(r=>{localStorage.setItem('codequest_lesson_progress_fixture-u1_javascript',JSON.stringify(r))},recs);
-const stubs={'**/js/auth.js':'export async function requireUser(){return {uid:"fixture-u1"}};export function getCurrentUser(){return {uid:"fixture-u1",getIdToken:async()=>"t"}}',
- '**/js/firebase-config.js':'export const db={},auth={}','**/js/reminders.js':'',
- '**/js/app.js*':m[0],
- 'https://www.gstatic.com/**':'export const collection=()=>({}),onSnapshot=(q,ok)=>{setTimeout(()=>ok({forEach(){}}),50);return ()=>{}}'};
-for(const [g,body] of Object.entries(stubs))await p.route(g,r=>r.fulfill({status:200,headers:JS,body}));
+// Pairs, so the app.js entry can be a RegExp: profile.html asks for js/app.js?v=3002, and a
+// glob pattern left the real app.js in place, whose Firebase imports this stub layer lacks.
+const stubs=[['**/js/auth.js','export async function requireUser(){return {uid:"fixture-u1"}};export function getCurrentUser(){return {uid:"fixture-u1",getIdToken:async()=>"t"}}'],
+ ['**/js/firebase-config.js','export const db={},auth={}'],['**/js/reminders.js',''],
+ [u=>u.pathname.endsWith('/js/app.js'),m[0]],
+ // The page's whole module graph may ask for any of these; only collection/onSnapshot do
+ // anything, the rest exist so a real module can import them.
+ ['https://www.gstatic.com/**','export const collection=()=>({}),onSnapshot=(q,ok)=>{setTimeout(()=>ok({forEach(){}}),50);return ()=>{}},doc=()=>({}),query=x=>x,where=()=>({}),getDoc=async()=>({exists:()=>false}),getDocs=async()=>({forEach(){},docs:[]}),setDoc=async()=>{},addDoc=async()=>({id:"x"}),updateDoc=async()=>{},deleteDoc=async()=>{},serverTimestamp=()=>0,orderBy=x=>x,limit=x=>x,increment=n=>n,Timestamp={fromDate:d=>d},runTransaction=async()=>{},writeBatch=()=>({set(){},update(){},commit:async()=>{}})']];
+for(const [g,body] of stubs)await p.route(g,r=>r.fulfill({status:200,headers:JS,body}));
 await p.goto(L+'/profile.html');await p.waitForFunction(n=>document.getElementById('deviceLessons')?.textContent===String(n),recs.length,{timeout:8000});
 // The profile shows the account count and the device count as two labelled numbers, never one merged figure.
 const counts=await p.evaluate(()=>({account:document.getElementById('accountLessons').textContent,device:document.getElementById('deviceLessons').textContent,note:(document.body.innerText.match(/محفوظ في حسابك: \d+ درسًا[^\n]*/)||[''])[0]}));
