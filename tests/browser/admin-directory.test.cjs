@@ -28,18 +28,18 @@ const API="const S="+JSON.stringify(PEOPLE)+";const data={ok:true,data:{items:S,
     // The console shows one section at a time, so every read opens its own tab first.
     const openTab=async k=>{await p.locator('[data-tab="'+k+'"]').click({timeout:20000});await p.waitForTimeout(350)};
     await openTab('students');
-    await p.waitForSelector('#adminStudents .admin-student',{timeout:20000});
+    await p.waitForSelector('#adminStudents article',{timeout:20000});
     const count=await p.locator('#studentCount').textContent();
-    const names=await p.locator('#adminStudents .admin-student h3').allTextContents();
-    const first=await p.locator('#adminStudents .admin-student').first().innerText();
+    const names=await p.locator('#adminStudents article h3').allTextContents();
+    const first=await p.locator('#adminStudents article').first().innerText();
     await p.locator('#studentSearch').fill('omar');
     await p.waitForTimeout(200);
-    const filtered=await p.locator('#adminStudents .admin-student').count();
+    const filtered=await p.locator('#adminStudents article').count();
     const countAfter=await p.locator('#studentCount').textContent();
     await p.locator('#studentSearch').fill('سارة');
     await p.waitForTimeout(200);
-    assert.equal(await p.locator('#adminStudents .admin-student').count(),1,'searching by name finds the learner');
-    assert.equal(await p.locator('#pendingGuardianBox .admin-student').count(),1,'pending guardian approvals stay visible while filtering');
+    assert.equal(await p.locator('#adminStudents article').count(),1,'searching by name finds the learner');
+    assert.equal(await p.locator('#pendingGuardianBox article').count(),1,'pending guardian approvals stay visible while filtering');
     await p.locator('#studentSearch').fill('zzz');
     await p.waitForTimeout(200);
     const empty=await p.locator('#adminStudents .admin-empty').textContent().catch(()=>'');
@@ -63,7 +63,7 @@ const API="const S="+JSON.stringify(PEOPLE)+";const data={ok:true,data:{items:S,
     assert.match(classText,/أساسيات Python/);assert.match(classText,/مجدول/);assert.match(classText,/الحضور: 7/);assert.match(classText,/المدة: 60/);await p.locator('#sec-classes').screenshot({path:shotPath(`admin-classes-${w}.png`)});await openTab('students');assert.doesNotMatch(await p.locator('#adminStudents').innerText(),/pending_guardian/,'learner states are shown in Arabic, not as raw keys');
 
     await openTab('students');
-    const card=p.locator('#adminStudents .admin-student').first();
+    const card=p.locator('#adminStudents article').first();
     await card.locator('button',{hasText:'عرض التقدم'}).click();
     await p.waitForTimeout(400);
     const prog=await card.locator('.admin-progress').textContent();
@@ -77,7 +77,7 @@ const API="const S="+JSON.stringify(PEOPLE)+";const data={ok:true,data:{items:S,
     console.log(w,'count=',JSON.stringify(count),'names=',JSON.stringify(names),'filtered=',filtered,'after=',JSON.stringify(countAfter),'empty=',JSON.stringify(empty),'ov=',ov,'errs=',JSON.stringify(errs.slice(0,2)));
     assert.match(count,/من 3 ملف طالب/);
     assert.match(count,/إجمالي المسجلين: 3/);
-    assert.equal(await p.locator('#pendingGuardianBox .admin-student').count(),1,'the pending guardian sits in its own box');
+    assert.equal(await p.locator('#pendingGuardianBox article').count(),1,'the pending guardian sits in its own box');
     assert.equal(names.length,3,'three learners in the directory');
     assert.deepEqual(names.slice(0,3),['سارة أحمد','omar@example.invalid','mona@example.invalid'],'the account name when there is one, the email otherwise, newest first');
     assert.equal(filtered,1,'the search narrows the learners');
