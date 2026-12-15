@@ -5,6 +5,10 @@
   const MUSIC_KEY = "cq_music";
   const AudioContextClass = window.AudioContext || window.webkitAudioContext;
   const SCRIPT_URL = document.currentScript?.src || new URL("js/game-audio.js", location.href).href;
+  // This file is a classic script, so a bare "./x.js" import() resolves against the PAGE url,
+  // not this file: on /settings.html it asked for /auth.js and failed. Resolve against this
+  // script's own url instead.
+  const moduleUrl = path => new URL(path, SCRIPT_URL).href;
   let context = null, soundEnabled = false, musicEnabled = false, musicTimer = null;
   let soundVolume = 0.7;
   let musicVolume = 0.55;
@@ -413,11 +417,39 @@
     }
     return { sound: soundVolume, music: musicVolume };
   }
+  // The gem balance is the account's own record: the wallet the worker keeps for this account,
+  // with the profile's stars as the fallback for accounts that still carry them there. The saved
+  // session is restored asynchronously, so the row waits for that answer instead of printing the
+  // "not available" dash forever, and a real zero prints as 0.
+  async function accountGemBalance() {
+    let auth;
+    try { auth = await import(moduleUrl("./auth.js")); } catch { return null; }
+    let user = null;
+    try { user = auth.getCurrentUser?.() || null; } catch {}
+    if (!user?.uid) {
+      user = await Promise.race([
+        Promise.resolve(auth.requireUser?.()).catch(() => null),
+        new Promise(resolve => setTimeout(() => resolve(null), 8000))
+      ]);
+    }
+    if (!user?.uid) return null;
+    try {
+      const progress = await import(moduleUrl("./account-progress.js"));
+      const state = await progress.loadAccountProgress({ uid: user.uid });
+      if (state?.ok && state.wallet?.known && Number.isSafeInteger(state.wallet.stars)) {
+        return state.wallet.stars;
+      }
+    } catch {}
+    try {
+      const profile = await auth.getUserProfile();
+      if (Number.isSafeInteger(profile?.stars)) return profile.stars;
+    } catch {}
+    return null;
+  }
   async function refreshGemBalance() {
     try {
-      const module = await import("./auth.js");
-      const profile = await module.getUserProfile();
-      if (Number.isFinite(Number(profile?.stars))) setGemBalance(profile.stars);
+      const stars = await accountGemBalance();
+      if (Number.isSafeInteger(stars)) setGemBalance(stars);
     } catch {}
   }
   function closeReward(overlay) {
