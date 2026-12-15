@@ -171,3 +171,23 @@ html[data-admin-console] #adminStats[hidden]{display:none!important}
 html[data-admin-console] .admin-stat:after{content:none!important}
 html[data-admin-console] .admin-stat{background:#fff;border:1px solid #e6e9f0;border-radius:16px;box-shadow:0 10px 24px rgba(24,32,64,.05)}
 html[data-admin-console] .admin-stat strong{color:#5a3fd0}
+
+/* ---- One card language across every tab: same radius, same border, same quiet shadow ---- */
+html[data-admin-console] .admin-application{border-radius:16px;border:1px solid #e6e9f0;background:#fff;box-shadow:0 10px 24px rgba(24,32,64,.05);padding:16px}
+html[data-admin-console] .admin-application h3{font-size:15px;font-weight:800;color:#1d2940}
+html[data-admin-console] .admin-details{color:#475569}
+html[data-admin-console] .admin-status{background:#efeafe;color:#5a3fd0;font-weight:800;border-radius:999px}
+html[data-admin-console] .admin-refresh,html[data-admin-console] .admin-action{min-height:38px;border-radius:11px;font-weight:800}
+html[data-admin-console] .admin-search{border-radius:11px;border-color:#e6e9f0;min-height:38px;color:#1d2940}
+html[data-admin-console] .admin-search-label{font-size:11.5px;font-weight:800;color:#61708a}
+html[data-admin-console] .admin-count{font-size:11.5px;color:#61708a;font-weight:700}
+html[data-admin-console] .admin-section-title h2{font-size:20px;color:#1d2940}
+html[data-admin-console] .academy-eyebrow{color:#7c6ee6;font-weight:800;letter-spacing:.08em}
+html[data-admin-console] .admin-student-tools,html[data-admin-console] .ln-tools{gap:8px;align-items:center}
+html[data-admin-console] .admin-list{display:grid;gap:12px}
+html[data-admin-console] .admin-empty{background:#f8f9fd;border:1px dashed #e2e7f0;border-radius:14px;padding:14px 16px;margin:0}
+html[data-admin-console] .admin-load-more{min-height:40px;border-radius:11px;font-weight:800}
+@media(max-width:700px){
+  html[data-admin-console] .admin-application{padding:14px;border-radius:14px}
+  html[data-admin-console] .admin-section-title h2{font-size:18px}
+}
