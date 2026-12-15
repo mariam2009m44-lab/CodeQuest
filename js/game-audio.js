@@ -417,40 +417,37 @@
     }
     return { sound: soundVolume, music: musicVolume };
   }
-  // The gem balance is the account's own record: the wallet the worker keeps for this account,
-  // with the profile's stars as the fallback for accounts that still carry them there. The saved
-  // session is restored asynchronously, so the row waits for that answer instead of printing the
-  // "not available" dash forever, and a real zero prints as 0.
-  async function accountGemBalance() {
-    let auth;
-    try { auth = await import(moduleUrl("./auth.js")); } catch { return null; }
-    let user = null;
-    try { user = auth.getCurrentUser?.() || null; } catch {}
-    if (!user?.uid) {
-      user = await Promise.race([
-        Promise.resolve(auth.requireUser?.()).catch(() => null),
-        new Promise(resolve => setTimeout(() => resolve(null), 8000))
-      ]);
-    }
-    if (!user?.uid) return null;
-    try {
-      const progress = await import(moduleUrl("./account-progress.js"));
-      const state = await progress.loadAccountProgress({ uid: user.uid });
-      if (state?.ok && state.wallet?.known && Number.isSafeInteger(state.wallet.stars)) {
-        return state.wallet.stars;
-      }
-    } catch {}
-    try {
-      const profile = await auth.getUserProfile();
-      if (Number.isSafeInteger(profile?.stars)) return profile.stars;
-    } catch {}
-    return null;
-  }
+  // The balance shown here is the account's own wallet record (js/gem-balance.js reads it, after
+  // the saved session resolves). A real zero prints as 0; the dash stays only when the read never
+  // answers.
   async function refreshGemBalance() {
     try {
-      const stars = await accountGemBalance();
+      const { readAccountGemBalance } = await import(moduleUrl("./gem-balance.js"));
+      const stars = await readAccountGemBalance();
       if (Number.isSafeInteger(stars)) setGemBalance(stars);
     } catch {}
+  }
+  function setVolumes(next = {}) {
+    if (Number.isFinite(Number(next.sound))) {
+      soundVolume = Math.min(1, Math.max(0, Number(next.sound)));
+      try { localStorage.setItem("cq_sound_volume", String(soundVolume)); } catch {}
+    }
+    if (Number.isFinite(Number(next.music))) {
+      musicVolume = Math.min(1, Math.max(0, Number(next.music)));
+      try { localStorage.setItem("cq_music_volume", String(musicVolume)); } catch {}
+    }
+    if (context?.state === "running") {
+      const now = context.currentTime;
+      if (soundBus) {
+        soundBus.gain.cancelScheduledValues(now);
+        soundBus.gain.setTargetAtTime(soundEnabled ? soundVolume * SOUND_TRIM : 0, now, 0.025);
+      }
+      if (musicBus) {
+        musicBus.gain.cancelScheduledValues(now);
+        musicBus.gain.setTargetAtTime(musicEnabled ? musicGain() : 0, now, 0.08);
+      }
+    }
+    return { sound: soundVolume, music: musicVolume };
   }
   function closeReward(overlay) {
     overlay.classList.remove("is-visible"); overlay.setAttribute("aria-hidden","true");
@@ -671,7 +668,8 @@
       setTimeout(() => toast.remove(), 1250);
     }
     window.CodeQuestExperience=Object.freeze({reward:showReward,collectible:showCollectible,refreshGemBalance,setGemBalance,setVolumes});
-    refreshGemBalance();
+    // No balance read on every page: the only row that shows it (settings) asks for it, and a reward
+    // carries the balance it just read. This keeps the map and the lessons to their own requests.
   }
   function onInteraction(event) {
     if(!event.isTrusted||(!soundEnabled&&!musicEnabled))return;

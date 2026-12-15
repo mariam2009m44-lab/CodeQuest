@@ -9,6 +9,7 @@ import {
   getLessonProgress,
   getUserProfile
 } from "./auth.js";
+import { gemReward, readAccountGemBalance } from "./gem-balance.js";
 
 
 const LANGUAGE_CONFIG = {
@@ -824,21 +825,21 @@ async function loadCurrentCompletion() {
   }
 }
 
+// The balance the reward compares against is the account's own wallet (see gem-balance.js).
+async function currentGemBalance() {
+  try { return await readAccountGemBalance(); } catch (error) { return null; }
+}
+
 async function completeCurrentLesson({ serverVerified = true } = {}) {
   if (lessonCompleted && !lessonNeedsServerVerification) {
     quizPassed = true;
     return true;
   }
 
+  // Only a balance that was actually read can prove a reward later: an unread balance stays null
+  // so a lesson that awards nothing (or a lesson finished twice) never celebrates.
   let previousStars = null;
-  if (serverVerified) {
-    try {
-      const previousProfile = await getUserProfile();
-      previousStars = Number.isSafeInteger(previousProfile.stars) ? previousProfile.stars : 0;
-    } catch (error) {
-      console.warn("تعذر قراءة رصيد الجواهر قبل إكمال الدرس:", error);
-    }
-  }
+  if (serverVerified) previousStars = await currentGemBalance();
 
   try {
     // Only server-verified completions may be written to the trusted cloud
@@ -941,12 +942,11 @@ async function completeCurrentLesson({ serverVerified = true } = {}) {
         for (let attempt = 0; attempt < 5; attempt++) {
           if (attempt > 0) await new Promise(resolve => setTimeout(resolve, 700));
           try {
-            const profile = await getUserProfile();
-            const nextStars = Number.isSafeInteger(profile.stars) ? profile.stars : 0;
-            if (nextStars > previousStars) {
+            const reward = gemReward(previousStars, await currentGemBalance());
+            if (reward) {
               window.CodeQuestExperience?.reward({
-                gems: nextStars - previousStars,
-                balance: nextStars,
+                gems: reward.gems,
+                balance: reward.balance,
                 title: "جوهرة جديدة!",
                 message: "كودي بيحتفل بيك! مكافأة الدرس اتضافت لرصيدك."
               });
