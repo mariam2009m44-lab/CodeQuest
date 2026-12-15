@@ -52,6 +52,7 @@ const types={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript
  assert.equal(r.rewards.length,1,'exactly one reward is shown');
  assert.equal(r.rewards[0].gems,1,'the reward carries the real delta: '+JSON.stringify(r.rewards[0]));
  assert.equal(r.rewards[0].balance,3,'the reward carries the new balance: '+JSON.stringify(r.rewards[0]));
+ await o.p.waitForTimeout(1600); // let the card settle before the evidence shot
  await o.p.screenshot({path:'/tmp/gem-reward-popup.png'});
  await o.c.close();
 
