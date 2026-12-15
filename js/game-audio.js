@@ -6,8 +6,14 @@
   const AudioContextClass = window.AudioContext || window.webkitAudioContext;
   const SCRIPT_URL = document.currentScript?.src || new URL("js/game-audio.js", location.href).href;
   let context = null, soundEnabled = false, musicEnabled = false, musicTimer = null;
-  let soundVolume = 0.65;
-  let musicVolume = 0.45;
+  let soundVolume = 0.7;
+  let musicVolume = 0.55;
+  // Bus trims: the loops are normalised to the same loudness, so one trim keeps music under speech.
+  const MUSIC_TRIM = 1.07;
+  const SOUND_TRIM = 1.6;
+  const DUCK_FACTOR = 0.32;
+  let duckFactor = 1;
+  function musicGain() { return musicVolume * MUSIC_TRIM * duckFactor; }
   try {
     const rawSoundVolume = localStorage.getItem("cq_sound_volume");
     const rawMusicVolume = localStorage.getItem("cq_music_volume");
@@ -30,17 +36,32 @@
   const ORBIT_URL = new URL("../assets/audio/orbit-loop.ogg", SCRIPT_URL).href;
   // Each place has its own original loop (all in the Orbit sound family). Pages are separate documents, so the track for the
   // current page loads on its own and fades in; Orbit stays the fallback for any other page or if a file cannot load.
+  // Where music is allowed. The public entry pages stay silent, so a remembered "on" setting never starts a track
+  // for someone browsing the marketing side of the site. Graded screens stay quiet too: music has no place in a quiz.
+  const PUBLIC_PAGES = /^(index|resources|projects-showcase|competitions|academy-hub|academy-community|academy-registration|academy-admin|instructor-portal|contact|privacy|terms|cookies|login|signup|placement|v|404|google[0-9a-f]+)$/;
+  const SILENT_PAGES = /^(python-exam|exam|quiz|final-exam|lesson-test)$/;
   const AREA_PAGES = {
-    lesson: /^(course-path|python-lesson|java-lessons|lecture|lang-intro|learning|levels|python-chapters|java-chapters|python-welcome|python-projects|playground|languages|projects|studio)$/,
-    exam: /^(python-exam|exam|quiz|final-exam)$/,
+    lesson: /^(course-path|python-lesson|java-lessons|lecture|lang-intro|learning|levels|python-chapters|java-chapters|python-welcome|python-projects|playground|languages|projects|studio|pilot)$/,
     games: /^(games|game-[a-z-]+)$/,
-    shop: /^(shop|store)$/,
-    home: /^(index|dashboard|achievements|profile|leaderboard|progress|avatar|settings|parent|live-academy)$/
+    shop: /^(shop|store)$/
   };
+  function pagePlace() {
+    const path = location.pathname.replace(/\/+$/, "");
+    const name = (path.split("/").pop() || "index").replace(/\.html?$/i, "") || "index";
+    if (path.includes("/articles/")) return { name, music: false };
+    if (path.includes("/learning-studio/")) {
+      if (/^(certificate|verify)$/.test(name)) return { name, music: false };
+      return { name, music: !SILENT_PAGES.test(name) };
+    }
+    if (PUBLIC_PAGES.test(name) || SILENT_PAGES.test(name)) return { name, music: false };
+    return { name, music: true };
+  }
+  const PLACE = pagePlace();
+  const MUSIC_ALLOWED = PLACE.music;
   function musicArea() {
-    const page = (location.pathname.split("/").pop() || "index").replace(/\.html?$/i, "") || "index";
-    for (const [area, rx] of Object.entries(AREA_PAGES)) if (rx.test(page)) return area;
-    return null;
+    if (!MUSIC_ALLOWED) return null;
+    for (const [area, rx] of Object.entries(AREA_PAGES)) if (rx.test(PLACE.name)) return area;
+    return "home";
   }
   const AREA = musicArea();
   const AREA_URL = AREA ? new URL(`../assets/audio/area-${AREA}.ogg`, SCRIPT_URL).href : ORBIT_URL;
@@ -98,11 +119,11 @@
     if (!context) {
       context = new AudioContextClass();
       masterBus = context.createGain();
-      masterBus.gain.value = 0.82;
+      masterBus.gain.value = 0.85;
       musicBus = context.createGain();
-      musicBus.gain.value = musicEnabled ? musicVolume * 0.72 : 0;
+      musicBus.gain.value = musicEnabled ? musicGain() : 0;
       soundBus = context.createGain();
-      soundBus.gain.value = soundEnabled ? soundVolume : 0;
+      soundBus.gain.value = soundEnabled ? soundVolume * SOUND_TRIM : 0;
       compressor = context.createDynamicsCompressor();
       compressor.threshold.value = -18;
       compressor.knee.value = 16;
@@ -148,10 +169,10 @@
     const ctx = getContext();
     if (!ctx || ctx.state !== "running") return;
     const patterns = {
-      tap: [[620, .045, .012]],
-      correct: [[523.25, .11, .018], [659.25, .13, .02], [783.99, .19, .018]],
-      wrong: [[246.94, .12, .014], [196, .17, .012]],
-      reward: [[523.25, .12, .022], [659.25, .12, .024], [783.99, .15, .024], [1046.5, .28, .025], [1318.5, .34, .018]]
+      tap: [[620, .045, .05]],
+      correct: [[523.25, .11, .07], [659.25, .13, .08], [783.99, .19, .07]],
+      wrong: [[246.94, .12, .06], [196, .17, .05]],
+      reward: [[523.25, .12, .085], [659.25, .12, .09], [783.99, .15, .09], [1046.5, .28, .095], [1318.5, .34, .07]]
     };
     (patterns[name] || patterns.tap).forEach((item, index) => note(item[0], item[1], item[2], index * .085, "sine", "sound"));
   }
@@ -299,10 +320,12 @@
   }
 
   async function startMusic() {
+    if (!MUSIC_ALLOWED) return;
+    // The stored switch is the only authority: music never plays while it reads off.
+    if (!read(MUSIC_KEY)) { stopMusic(); return; }
     const ctx = getContext();
     if (!ctx) return;
     musicEnabled = true;
-    save(MUSIC_KEY, true);
     const generation = ++musicGeneration;
     try {
       // Fetch and decode the track first (works while the context is still suspended), then wait for the browser to allow sound.
@@ -326,10 +349,11 @@
       const offset = resume ? resume.offset : 0;
       musicBus.gain.cancelScheduledValues(now);
       musicBus.gain.setValueAtTime(0, now);
-      musicBus.gain.linearRampToValueAtTime(musicVolume * 0.72, now + (resume ? 0.12 : 0.8));
+      musicBus.gain.linearRampToValueAtTime(musicGain(), now + (resume ? 0.12 : 0.8));
       source.start(now, offset);
       playStartedAt = now; playOffset = offset; playDuration = buffer.duration;
       startPositionSaver();
+      syncDock();
     } catch (error) {
       // Keep the stored preference and controls usable if an asset cannot load.
       console.warn("CodeQuest music could not start:", error);
@@ -357,6 +381,8 @@
       musicBus.gain.setValueAtTime(musicBus.gain.value, now);
       musicBus.gain.linearRampToValueAtTime(0, now + 0.45);
     }
+    syncDock();
+    notifyAudioChanged();
   }
 
   function setGemBalance(value) {
@@ -378,11 +404,11 @@
       const now = context.currentTime;
       if (soundBus) {
         soundBus.gain.cancelScheduledValues(now);
-        soundBus.gain.setTargetAtTime(soundEnabled ? soundVolume : 0, now, 0.025);
+        soundBus.gain.setTargetAtTime(soundEnabled ? soundVolume * SOUND_TRIM : 0, now, 0.025);
       }
       if (musicBus) {
         musicBus.gain.cancelScheduledValues(now);
-        musicBus.gain.setTargetAtTime(musicEnabled ? musicVolume * 0.72 : 0, now, 0.08);
+        musicBus.gain.setTargetAtTime(musicEnabled ? musicGain() : 0, now, 0.08);
       }
     }
     return { sound: soundVolume, music: musicVolume };
@@ -423,7 +449,284 @@
       }
     }
   }
+  // Music ducks under anything that carries speech: lesson videos, Cody's voice, the live classroom.
+  function applyMusicLevel(timeConstant = 0.05) {
+    if (!musicBus || context?.state !== "running") return;
+    const now = context.currentTime;
+    musicBus.gain.cancelScheduledValues(now);
+    musicBus.gain.setTargetAtTime(musicEnabled ? musicGain() : 0, now, timeConstant);
+  }
+  function setDuck(on) {
+    const next = on ? DUCK_FACTOR : 1;
+    if (Math.abs(next - duckFactor) < 0.001) return;
+    duckFactor = next;
+    applyMusicLevel(0.06);
+    syncDock();
+  }
+  let speechActive = false;
+  function bindDucking() {
+    const isMedia = element => element && (element.tagName === "VIDEO" || element.tagName === "AUDIO");
+    const sync = () => {
+      let speaking = speechActive;
+      if (!speaking && window.speechSynthesis) {
+        try { speaking = window.speechSynthesis.speaking || window.speechSynthesis.pending; } catch {}
+      }
+      let playing = false;
+      for (const media of document.querySelectorAll("video,audio")) {
+        if (!media.paused && !media.ended && !media.muted && media.volume > 0) { playing = true; break; }
+      }
+      setDuck(speaking || playing);
+    };
+    for (const type of ["play", "playing", "pause", "ended", "volumechange"]) {
+      document.addEventListener(type, event => { if (isMedia(event.target)) sync(); }, true);
+    }
+    document.addEventListener("cq:speech-start", () => { speechActive = true; sync(); });
+    document.addEventListener("cq:speech-end", () => { speechActive = false; sync(); });
+    const synth = window.speechSynthesis;
+    if (synth && typeof synth.speak === "function") {
+      const original = synth.speak.bind(synth);
+      synth.speak = utterance => {
+        try {
+          utterance.addEventListener("start", () => { speechActive = true; sync(); });
+          utterance.addEventListener("end", () => { speechActive = false; sync(); });
+          utterance.addEventListener("error", () => { speechActive = false; sync(); });
+        } catch {}
+        return original(utterance);
+      };
+    }
+  }
+  function notifyAudioChanged() {
+    try {
+      document.dispatchEvent(new CustomEvent("cq:audio-changed", { detail: { music: musicEnabled, sound: soundEnabled } }));
+    } catch {}
+  }
+  // A switch that reads off must mean silence: the stored value is re-checked while a track plays,
+  // and the same check brings the music back when the switch is on again.
+  let settingWatch = null;
+  function checkStoredSetting() {
+    if (document.hidden) return;
+    const wanted = read(MUSIC_KEY);
+    if (musicEnabled && !wanted) { stopMusic(); notifyAudioChanged(); return; }
+    if (!musicEnabled && wanted && MUSIC_ALLOWED && context?.state === "running" && !orbitSource) startMusic();
+  }
+  function startSettingWatch() {
+    if (settingWatch) return;
+    settingWatch = setInterval(checkStoredSetting, 3000);
+    window.addEventListener("focus", checkStoredSetting);
+    window.addEventListener("pageshow", checkStoredSetting);
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) checkStoredSetting(); });
+  }
+  function setMusicEnabled(on) {
+    musicEnabled = !!on;
+    save(MUSIC_KEY, musicEnabled);
+    if (musicEnabled) { if (MUSIC_ALLOWED) startMusic(); }
+    else stopMusic();
+    syncDock();
+    notifyAudioChanged();
+  }
+  function setSoundEnabled(on) {
+    soundEnabled = !!on;
+    save(SOUND_KEY, soundEnabled);
+    setVolumes({});
+    if (soundEnabled) play("tap");
+    syncDock();
+    notifyAudioChanged();
+  }
+  function audioState() {
+    return {
+      page: PLACE.name,
+      area: AREA,
+      musicAllowed: MUSIC_ALLOWED,
+      musicEnabled,
+      soundEnabled,
+      playing: !!orbitSource,
+      ducked: duckFactor < 1,
+      position: currentPosition(),
+      musicVolume,
+      soundVolume,
+      gains: {
+        master: masterBus ? masterBus.gain.value : null,
+        music: musicBus ? musicBus.gain.value : null,
+        sound: soundBus ? soundBus.gain.value : null
+      },
+      context: context ? context.state : "none"
+    };
+  }
+  // Diagnostic tap after the compressor: real RMS and peak of everything the page is playing.
+  let meterNode = null;
+  function measure(ms = 400) {
+    const ctx = getContext();
+    if (!ctx || ctx.state !== "running") return Promise.resolve({ error: "context-" + (ctx ? ctx.state : "none") });
+    if (!meterNode) {
+      meterNode = ctx.createAnalyser();
+      meterNode.fftSize = 2048;
+      compressor.connect(meterNode);
+    }
+    const data = new Float32Array(meterNode.fftSize);
+    return new Promise(resolve => {
+      let sum = 0, count = 0, peak = 0;
+      const started = performance.now();
+      const tick = () => {
+        meterNode.getFloatTimeDomainData(data);
+        for (let i = 0; i < data.length; i++) { const v = data[i]; sum += v * v; if (Math.abs(v) > peak) peak = Math.abs(v); }
+        count += data.length;
+        if (performance.now() - started < ms) { requestAnimationFrame(tick); return; }
+        const rms = Math.sqrt(sum / count);
+        resolve({ rms: Number(rms.toFixed(4)), peak: Number(peak.toFixed(4)), db: Number((20 * Math.log10(Math.max(1e-6, rms))).toFixed(1)) });
+      };
+      requestAnimationFrame(tick);
+    });
+  }
+  const SOUND_ICON_ON = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 9.6h3.1L12 5.3v13.4l-4.9-4.3H4z" fill="currentColor"/><path d="M15.3 8.7a4.7 4.7 0 0 1 0 6.6M17.9 6.1a8.3 8.3 0 0 1 0 11.8" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>';
+  const SOUND_ICON_OFF = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 9.6h3.1L12 5.3v13.4l-4.9-4.3H4z" fill="currentColor"/><path d="M15.8 9.7l4.4 4.6M20.2 9.7l-4.4 4.6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>';
+  function syncDock() {
+    const dock = document.getElementById("cqSoundDock");
+    if (!dock) return;
+    const playing = !!orbitSource && musicEnabled;
+    dock.dataset.state = musicEnabled ? (playing ? "playing" : "on") : "off";
+    const button = dock.querySelector(".cq-sound-button");
+    if (button) {
+      button.setAttribute("aria-label", musicEnabled ? "الصوت مفعّل، اضغط للإعدادات" : "الصوت متوقف، اضغط للإعدادات");
+      button.setAttribute("aria-pressed", String(musicEnabled));
+    }
+    const musicSwitch = dock.querySelector('[data-cq-audio="music"]');
+    if (musicSwitch) musicSwitch.checked = musicEnabled;
+    const soundSwitch = dock.querySelector('[data-cq-audio="sound"]');
+    if (soundSwitch) soundSwitch.checked = soundEnabled;
+    const slider = dock.querySelector('[data-cq-audio="music-volume"]');
+    if (slider && document.activeElement !== slider) slider.value = String(Math.round(musicVolume * 100));
+    const output = dock.querySelector('[data-cq-audio="level"]');
+    if (output) output.textContent = Math.round(musicVolume * 100) + "%";
+  }
+  function dockLift() {
+    let lift = 0;
+    const vh = window.innerHeight, vw = window.innerWidth;
+    if (!document.body) return 0;
+    const candidates = document.body.querySelectorAll('nav, footer, [class*="nav"], [class*="bar"], [class*="dock"], [class*="toolbar"], [class*="install"]');
+    for (const element of candidates) {
+      if (element.id === "cqSoundDock" || element.closest("#cqSoundDock")) continue;
+      const style = getComputedStyle(element);
+      if (style.position !== "fixed" || style.display === "none" || style.visibility === "hidden") continue;
+      const rect = element.getBoundingClientRect();
+      if (!rect.width || !rect.height) continue;
+      if (Math.abs(vh - rect.bottom) > 40) continue;
+      const wide = rect.width > vw * 0.55;
+      const tall = rect.height > 52 && rect.width > vw * 0.25;
+      if (!wide && !tall) continue;
+      lift = Math.max(lift, rect.height + (vh - rect.bottom));
+    }
+    return Math.round(lift);
+  }
+  function placeDock(dock) {
+    dock.style.setProperty("--cq-lift", dockLift() + "px");
+    const sidebar = document.querySelector(".space-sidebar");
+    if (sidebar && window.innerWidth > 820) {
+      const rect = sidebar.getBoundingClientRect();
+      if (getComputedStyle(sidebar).position === "fixed" && rect.width > 120) {
+        dock.style.setProperty("--cq-sidebar", Math.round(rect.width) + "px");
+        dock.classList.add("is-beside-sidebar");
+        return;
+      }
+    }
+    dock.classList.remove("is-beside-sidebar");
+  }
+  function mountSoundDock() {
+    if (!document.body || !MUSIC_ALLOWED || document.getElementById("cqSoundDock")) return;
+    const style = document.createElement("style");
+    style.id = "cqSoundDockStyles";
+    style.textContent = `
+      .cq-sound-dock{position:fixed;z-index:950;left:16px;bottom:calc(16px + var(--cq-lift,0px));display:flex;flex-direction:column;align-items:flex-end;gap:10px;direction:rtl;font-family:Cairo,"Cairo",system-ui,-apple-system,"Segoe UI",sans-serif}
+      .cq-sound-dock.is-beside-sidebar{left:calc(var(--cq-sidebar,250px) + 16px)}
+      @media (max-width:820px){.cq-sound-dock,.cq-sound-dock.is-beside-sidebar{left:auto;right:12px;align-items:flex-start;bottom:calc(12px + var(--cq-lift,0px))}}
+      .cq-sound-button{position:relative;width:48px;height:48px;display:grid;place-items:center;padding:0;border-radius:50%;border:1px solid rgba(167,139,250,.5);background:radial-gradient(circle at 32% 26%,rgba(34,211,238,.26),rgba(17,24,43,.94) 62%),linear-gradient(145deg,#1a2240,#0a1022);color:#e9ecff;cursor:pointer;box-shadow:0 10px 26px rgba(0,0,0,.42),0 0 18px rgba(167,139,250,.24);transition:transform .18s ease,box-shadow .2s ease,border-color .2s ease}
+      .cq-sound-button:hover{transform:translateY(-1px)}
+      .cq-sound-button:focus-visible{outline:2px solid #22d3ee;outline-offset:3px}
+      .cq-sound-button svg{width:22px;height:22px;display:block}
+      .cq-sound-icon{display:none;place-items:center}
+      .cq-sound-dock[data-state="off"] .cq-sound-icon--off{display:grid}
+      .cq-sound-dock[data-state="on"] .cq-sound-icon--on,.cq-sound-dock[data-state="playing"] .cq-sound-icon--on{display:grid}
+      .cq-sound-dock[data-state="playing"] .cq-sound-button{border-color:rgba(34,211,238,.7);box-shadow:0 10px 26px rgba(0,0,0,.42),0 0 22px rgba(34,211,238,.42)}
+      .cq-sound-wave{position:absolute;inset-block-end:-7px;inset-inline-start:50%;transform:translateX(50%);display:none;align-items:flex-end;gap:2px;height:10px}
+      .cq-sound-dock[data-state="playing"] .cq-sound-wave{display:flex}
+      .cq-sound-wave i{display:block;width:3px;border-radius:2px;background:#5ee7f5;box-shadow:0 0 8px rgba(94,231,245,.8);animation:cqSoundWave 1.1s ease-in-out infinite}
+      .cq-sound-wave i:nth-child(1){height:5px;animation-delay:0s}
+      .cq-sound-wave i:nth-child(2){height:9px;animation-delay:.18s}
+      .cq-sound-wave i:nth-child(3){height:6px;animation-delay:.36s}
+      @keyframes cqSoundWave{50%{transform:scaleY(.4)}}
+      .cq-sound-panel{width:min(274px,calc(100vw - 32px));padding:14px;border-radius:20px;border:1px solid rgba(167,139,250,.34);background:linear-gradient(160deg,rgba(24,32,58,.98),rgba(9,14,32,.98));color:#eef1ff;box-shadow:0 20px 50px rgba(0,0,0,.5);display:grid;gap:12px}
+      .cq-sound-panel[hidden]{display:none}
+      .cq-sound-panel__head{display:flex;align-items:center;justify-content:space-between;gap:10px;font-weight:900;font-size:14px}
+      .cq-sound-close{width:30px;height:30px;display:grid;place-items:center;padding:0;border:0;border-radius:10px;background:rgba(255,255,255,.08);color:inherit;cursor:pointer}
+      .cq-sound-close svg{width:15px;height:15px}
+      .cq-sound-row{display:flex;align-items:center;justify-content:space-between;gap:12px;cursor:pointer}
+      .cq-sound-row__text{display:block;min-width:0}
+      .cq-sound-row b,.cq-sound-slider b{display:block;font-size:13.5px;font-weight:800}
+      .cq-sound-row small{display:block;margin-top:2px;font-size:11.5px;line-height:1.6;color:#a9b3c9}
+      .cq-sound-switch{appearance:none;-webkit-appearance:none;direction:ltr;flex:none;width:44px;height:25px;border-radius:999px;border:1px solid rgba(255,255,255,.14);background:#2a3352;position:relative;cursor:pointer;transition:background .2s ease}
+      .cq-sound-switch:checked{background:linear-gradient(100deg,#22d3ee,#a78bfa)}
+      .cq-sound-switch:before{content:"";position:absolute;top:2px;left:2px;width:19px;height:19px;border-radius:50%;background:#fff;transition:transform .2s ease}
+      .cq-sound-switch:checked:before{transform:translateX(19px)}
+      .cq-sound-switch:focus-visible{outline:2px solid #22d3ee;outline-offset:2px}
+      .cq-sound-slider{display:grid;gap:7px}
+      .cq-sound-slider>span{display:flex;align-items:center;justify-content:space-between;gap:8px}
+      .cq-sound-slider output{font-size:12px;font-weight:800;color:#8fe9f6}
+      .cq-sound-slider input[type="range"]{width:100%;height:22px;accent-color:#22d3ee;cursor:pointer}
+      html[data-theme="light"] .cq-sound-button{background:linear-gradient(145deg,#ffffff,#eef1fb);border-color:rgba(122,92,214,.34);color:#3b2d6b;box-shadow:0 8px 20px rgba(35,30,80,.16)}
+      html[data-theme="light"] .cq-sound-panel{background:#fff;color:#241c46;border-color:rgba(122,92,214,.22);box-shadow:0 18px 44px rgba(30,25,70,.18)}
+      html[data-theme="light"] .cq-sound-row small{color:#5b6480}
+      html[data-theme="light"] .cq-sound-close{background:rgba(30,25,70,.08)}
+      html[data-theme="light"] .cq-sound-switch{background:#cfd4e6;border-color:rgba(30,25,70,.14)}
+      @media (prefers-reduced-motion:reduce){.cq-sound-wave i{animation:none}.cq-sound-button{transition:none}}
+    `;
+    document.head.append(style);
+    const dock = document.createElement("div");
+    dock.id = "cqSoundDock";
+    dock.className = "cq-sound-dock";
+    dock.innerHTML = '<button class="cq-sound-button" type="button" aria-expanded="false" aria-controls="cqSoundPanel" aria-label="إعدادات الصوت"><span class="cq-sound-icon cq-sound-icon--on">' + SOUND_ICON_ON + '</span><span class="cq-sound-icon cq-sound-icon--off">' + SOUND_ICON_OFF + '</span><span class="cq-sound-wave" aria-hidden="true"><i></i><i></i><i></i></span></button>' +
+      '<div class="cq-sound-panel" id="cqSoundPanel" role="dialog" aria-label="إعدادات الصوت" hidden>' +
+      '<div class="cq-sound-panel__head"><span>الصوت</span><button class="cq-sound-close" type="button" aria-label="إغلاق"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></div>' +
+      '<label class="cq-sound-row"><span class="cq-sound-row__text"><b>موسيقى كودي</b><small>تعمل داخل المنصة، وتتوقف في صفحات الاختبارات.</small></span><input class="cq-sound-switch" type="checkbox" data-cq-audio="music" aria-label="موسيقى كودي"></label>' +
+      '<label class="cq-sound-row"><span class="cq-sound-row__text"><b>المؤثرات الصوتية</b><small>أصوات الأزرار والإجابات والمكافآت.</small></span><input class="cq-sound-switch" type="checkbox" data-cq-audio="sound" aria-label="المؤثرات الصوتية"></label>' +
+      '<label class="cq-sound-slider"><span><b>مستوى الموسيقى</b><output data-cq-audio="level">55%</output></span><input type="range" min="0" max="100" step="5" data-cq-audio="music-volume" aria-label="مستوى صوت الموسيقى"></label>' +
+      '</div>';
+    document.body.append(dock);
+    const button = dock.querySelector(".cq-sound-button");
+    const panel = dock.querySelector(".cq-sound-panel");
+    const openPanel = open => {
+      panel.hidden = !open;
+      button.setAttribute("aria-expanded", String(open));
+      if (open) {
+        const first = panel.querySelector("input");
+        if (first) first.focus({ preventScroll: true });
+      }
+    };
+    button.addEventListener("click", event => {
+      event.stopPropagation();
+      openPanel(panel.hidden);
+    });
+    dock.querySelector(".cq-sound-close").addEventListener("click", () => { openPanel(false); button.focus({ preventScroll: true }); });
+    dock.querySelector('[data-cq-audio="music"]').addEventListener("change", event => setMusicEnabled(event.target.checked));
+    dock.querySelector('[data-cq-audio="sound"]').addEventListener("change", event => setSoundEnabled(event.target.checked));
+    const slider = dock.querySelector('[data-cq-audio="music-volume"]');
+    slider.addEventListener("input", event => {
+      setVolumes({ music: Number(event.target.value) / 100 });
+      syncDock();
+    });
+    document.addEventListener("pointerdown", event => {
+      if (!panel.hidden && !dock.contains(event.target)) openPanel(false);
+    }, true);
+    document.addEventListener("keydown", event => { if (event.key === "Escape" && !panel.hidden) openPanel(false); });
+    syncDock();
+    placeDock(dock);
+    let resizeTimer = null;
+    window.addEventListener("resize", () => {
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(() => placeDock(dock), 180);
+    });
+    setTimeout(() => placeDock(dock), 700);
+  }
   function mountControls() {
+    mountSoundDock();
     if (!document.body || document.getElementById("cqRewardOverlay")) return;
     const style=document.createElement("style");
     style.id="cqExperienceStyles";
@@ -492,18 +795,21 @@
     const target=event.target;
     if(!(target instanceof Element)||!target.closest("button,a[href],[role=\"button\"],.mobile-nav-item,.activity-card,.course-card,.choice-btn,.piece,.code-block,.match-item,.bug-line,.drag-piece,input,select,summary"))return;
     const ctx=getContext();
-    if(ctx?.state==="suspended")ctx.resume().then(()=>{if(soundEnabled)play("tap");if(musicEnabled&&!orbitSource)startMusic()}).catch(()=>{});else {if(soundEnabled)play("tap");if(musicEnabled&&!orbitSource)startMusic();}
+    if(ctx?.state==="suspended")ctx.resume().then(()=>{if(soundEnabled)play("tap");if(musicEnabled&&MUSIC_ALLOWED&&!orbitSource)startMusic()}).catch(()=>{});else {if(soundEnabled)play("tap");if(musicEnabled&&MUSIC_ALLOWED&&!orbitSource)startMusic();}
   }
   document.addEventListener("pointerdown",onInteraction,{passive:true});
   document.addEventListener("keydown",onInteraction);
   document.addEventListener("DOMContentLoaded",mountControls,{once:true});
   if(document.readyState!=="loading")mountControls();
-  window.addEventListener("storage",event=>{if(event.key===SOUND_KEY){soundEnabled=read(SOUND_KEY);setVolumes({sound:soundVolume})}if(event.key===MUSIC_KEY){if(read(MUSIC_KEY)){musicEnabled=true;if(context?.state==="running")startMusic()}else stopMusic()}if(event.key==="cq_sound_volume"||event.key==="cq_music_volume"){const value=Number(event.newValue);if(event.newValue!==null&&Number.isFinite(value))setVolumes(event.key==="cq_sound_volume"?{sound:value}:{music:value})}});
-  document.addEventListener("cq:audio-settings-change",()=>{soundEnabled=read(SOUND_KEY);setVolumes({});if(read(MUSIC_KEY))startMusic();else stopMusic();});
-  document.addEventListener("visibilitychange",()=>{if(document.hidden){if(musicTimer)clearInterval(musicTimer);musicTimer=null;++musicGeneration;if(orbitSource){try{orbitSource.stop()}catch{}orbitSource=null}if(context?.state==="running")context.suspend().catch(()=>{})}else if(musicEnabled&&context?.state==="suspended")startMusic()});
+  window.addEventListener("storage",event=>{if(event.key===SOUND_KEY){soundEnabled=read(SOUND_KEY);setVolumes({sound:soundVolume});syncDock()}if(event.key===MUSIC_KEY){if(read(MUSIC_KEY)){musicEnabled=true;if(MUSIC_ALLOWED&&context?.state==="running")startMusic()}else stopMusic();syncDock()}if(event.key==="cq_sound_volume"||event.key==="cq_music_volume"){const value=Number(event.newValue);if(event.newValue!==null&&Number.isFinite(value))setVolumes(event.key==="cq_sound_volume"?{sound:value}:{music:value});syncDock()}});
+  document.addEventListener("cq:audio-settings-change",()=>{soundEnabled=read(SOUND_KEY);setVolumes({});if(read(MUSIC_KEY)&&MUSIC_ALLOWED)startMusic();else if(!read(MUSIC_KEY))stopMusic();syncDock();});
+  document.addEventListener("visibilitychange",()=>{if(document.hidden){if(musicTimer)clearInterval(musicTimer);musicTimer=null;++musicGeneration;if(orbitSource){try{orbitSource.stop()}catch{}orbitSource=null}if(context?.state==="running")context.suspend().catch(()=>{})}else if(musicEnabled&&MUSIC_ALLOWED&&context?.state==="suspended")startMusic()});
   soundEnabled=read(SOUND_KEY);
   musicEnabled=read(MUSIC_KEY);
-  // Remembered music: start loading and playing as soon as the page is ready; if the browser blocks sound until a tap, the same call finishes on the first tap.
-  if(musicEnabled&&!document.hidden)startMusic();
-  window.CodeQuestAudio=Object.freeze({play,refreshGemBalance,setGemBalance,setVolumes});
+  // A remembered "on" only plays where music belongs: inside the platform, never on the public entry pages,
+  // never in a quiz or an exam. If the browser holds sound back until a tap, the first interaction finishes the same start.
+  if(musicEnabled&&MUSIC_ALLOWED&&!document.hidden)startMusic();
+  bindDucking();
+  startSettingWatch();
+  window.CodeQuestAudio=Object.freeze({play,refreshGemBalance,setGemBalance,setVolumes,setMusic:setMusicEnabled,setSound:setSoundEnabled,state:audioState,measure});
 })();
