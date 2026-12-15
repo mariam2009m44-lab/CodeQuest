@@ -10,7 +10,7 @@ try{for(const lang of Object.keys(LANGS)){
  const c=await b.newContext({viewport:{width:390,height:844}});await c.route(/^https?:\/\/(?!localhost)/,r=>r.abort());
  await c.route('**/js/auth.js',r=>r.fulfill({contentType:'text/javascript',body:`export const requireUser=async()=>({uid:'u1'});export const getLessonProgress=async()=>[{chapter:0,lesson:0,completed:true}];export const getUserProfile=async()=>({xp:0,stars:0});`}));
  const p=await c.newPage();p.on('pageerror',e=>console.log('PE',e.message.slice(0,100)));
- await p.addInitScript(([lang])=>{localStorage.setItem('cq_cody_intro_u1'ang,'1');localStorage.setItem('cq_map_celebrate',JSON.stringify({uid:'u1',language:lang,unit:1,index:0,at:Date.now()}))},[lang]);
+ await p.addInitScript(([lang])=>{localStorage.setItem('cq_cody_intro_u1','1');localStorage.setItem('cq_map_celebrate',JSON.stringify({uid:'u1',language:lang,unit:1,index:0,at:Date.now()}))},[lang]);
  await p.goto(L+'/course-path.html?lang='+lang);await p.waitForSelector('.cw-road-node.is-current');
  await p.waitForTimeout(350);
  const s1=await p.evaluate(()=>{const n=document.querySelector('.cw-road-node.unlocking');return {unlocking:!!n,lock:!!n?.querySelector('.cw-lock-fx'),anim:(n?.querySelector('.cw-cody--node')?.getAnimations()||[]).length,li:n?.dataset.li,just:!!document.querySelector('.cw-road-node.just-done')}});

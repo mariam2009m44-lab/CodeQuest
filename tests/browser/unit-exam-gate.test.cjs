@@ -27,10 +27,29 @@ for(const lang of ['python','javascript','cpp','java']){
 // unit 2 needs unit 1 exam too
 {const lang='python';const all=passes(lang,2,'u1');let o=await open(lang,2,'u1',all);assert.equal(o.r.locked,true,'unit 2 exam locked without unit 1 exam pass');await o.c.close();
  o=await open(lang,2,'u1',{...all,codequest_studio_quiz_u1_python_1:JSON.stringify({passed:true})});assert.equal(o.r.locked,false);await o.c.close()}
-// lesson page: link to the exam stays hidden until every lesson test of the unit is passed
+// lesson page: the exam entry is always visible, but locked and unable to open the quiz until every lesson test of the unit is passed on this account
 {const c=await b.newContext({viewport:{width:390,height:844}});await c.route(/^https?:\/\/(?!localhost)/,r=>r.abort());const p=await c.newPage();
  await p.goto(L+'/learning-studio/index.html?lang=python&unit=1&uid=u1');await p.waitForSelector('#unitQuiz',{state:'attached'});await p.waitForTimeout(600);
- assert.equal(await p.evaluate(()=>document.getElementById('unitQuiz').hidden),true,'exam link hidden at lesson 1');await c.close()}
+ const locked=await p.evaluate(()=>({hidden:document.getElementById('unitQuiz').hidden,aria:document.getElementById('unitQuiz').getAttribute('aria-disabled'),cls:document.getElementById('unitQuiz').classList.contains('is-locked'),text:document.getElementById('unitQuiz').textContent}));
+ assert.equal(locked.hidden,false,'the exam entry is visible, not hidden');
+ assert.equal(locked.aria,'true','exam entry is aria-disabled at lesson 1: '+JSON.stringify(locked));
+ assert.equal(locked.cls,true,'exam entry is marked locked at lesson 1');
+ // aria-disabled is not the same as a dead link: force the tap a real thumb would make and prove it cannot navigate
+ await p.click('#unitQuiz',{force:true});await p.waitForTimeout(300);
+ assert.ok(!/quiz\.html/.test(p.url()),'clicking the locked exam entry never opens the quiz: '+p.url());
+ assert.ok(/امتحان الوحدة/.test(await p.evaluate(()=>document.getElementById('feedback')?.textContent||'')),'a locked exam entry explains itself');
+ await c.close()}
+// and once every lesson test of the unit is passed, the same entry is unlocked and opens the quiz
+{const c=await b.newContext({viewport:{width:390,height:844}});await c.route(/^https?:\/\/(?!localhost)/,r=>r.abort());const p=await c.newPage();
+ // this fixture has no signed-in user (auth is offline), so the page's own identity is "anon" and its
+ // device records are keyed by it: every lesson of unit 1 done on this device unlocks the entry.
+ const done={'codequest_lesson_progress_anon_python':JSON.stringify([0,1,2,3].map(i=>({chapter:0,lesson:i,completed:true})))};
+ await p.goto(L+'/learning-studio/index.html?lang=python&unit=1&uid=u1');await p.evaluate(s=>{for(const [k,v] of Object.entries(s))localStorage.setItem(k,v)},done);
+ await p.goto(L+'/learning-studio/index.html?lang=python&unit=1&uid=u1');await p.waitForSelector('#unitQuiz',{state:'attached'});await p.waitForTimeout(600);
+ assert.equal(await p.evaluate(()=>document.getElementById('unitQuiz').getAttribute('aria-disabled')),null,'exam entry unlocked once every lesson test passed');
+ await p.click('#unitQuiz');await p.waitForTimeout(600);
+ assert.ok(/quiz\.html/.test(p.url()),'unlocked exam entry opens the quiz: '+p.url());
+ await c.close()}
 // journey box shows the real Cody (not an emoji)
 {const c=await b.newContext({viewport:{width:390,height:844}});await c.route(/^https?:\/\/(?!localhost)/,r=>r.abort());const p=await c.newPage();await p.goto(L+'/learning-studio/index.html?lang=python&unit=1&uid=u1');await p.waitForTimeout(600);
  const r=await p.evaluate(async()=>{const {startJourney}=await import('/learning-studio/journey.mjs');const packs=await (await fetch('/learning-studio/units.json')).json();const pack=packs.find(x=>x.language==='python'&&x.unit===1);const a=document.getElementById('completion')||document.body.firstElementChild;a.hidden=false;startJourney({anchor:a,pack,lesson:pack.lessons[0],next:{pack,lesson:pack.lessons[1]},goNext(){},quizUrl:'quiz.html',testUrl:'lesson-test.html?lang=python&lesson=py-1-1'});const av=document.querySelector('#journey .journey-cody-avatar');document.getElementById('journey').scrollIntoView();return {cody:!!av?.querySelector('.cody-character'),emoji:/🤖/.test(av?.textContent||'')}});

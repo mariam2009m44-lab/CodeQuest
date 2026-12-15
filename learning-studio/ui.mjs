@@ -14,6 +14,8 @@ const [packsData,featuresData,lessonBankData,manifestData,askedUnitData]=await P
 ]);
 const preloadedUnits=new Map();if(Array.isArray(askedUnitData?.lessons))preloadedUnits.set(askedUnit,askedUnitData);
 const packs=Array.isArray(packsData)?packsData:[],features=featuresData||{},lessonBank=lessonBankData||{},manifest=manifestData||{version:''};
+// A curriculum that did not arrive is not an empty studio: the learner is told the lesson could not load.
+if(!packs.length)throw new Error('curriculum index unavailable');
 // The explanation answers are only read when the learner reaches that step, so the lesson opens without them.
 let explanationsCache=null;
 const explanations=async()=>{if(!explanationsCache)explanationsCache=await jsonOf(du('explanations.json'))||{};return explanationsCache};

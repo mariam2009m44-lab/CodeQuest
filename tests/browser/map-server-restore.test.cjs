@@ -17,7 +17,7 @@ async function scene({flag=true,uid='u1',authUid=uid,tokenSub=authUid,reply}){
  await c.route('**/js/auth.js',r=>r.fulfill({contentType:'text/javascript',body:`export const requireUser=async()=>({uid:'${uid}'});export const getLessonProgress=async()=>${JSON.stringify(recs)};export const getUserProfile=async()=>({xp:0,stars:0});`}));
  await c.route('**/js/firebase-config.js',r=>r.fulfill({contentType:'text/javascript',body:`export const auth={currentUser:{uid:'${authUid}',getIdToken:async()=>'${jwt(tokenSub)}'}};`}));
  const calls=[];await c.route('https://codequest.mariam2009m44.workers.dev/**',async r=>{calls.push(r.request().url()+' '+(r.request().headers().authorization?'auth':'noauth'));await reply(r)});
- const p=await c.newPage();p.on('pageerror',e=>console.log('PAGEERR',e.message.slice(0,80)));await p.addInitScript(u=>localStorage.setItem('cq_cody_intro_'+u+','1'),uid);
+ const p=await c.newPage();p.on('pageerror',e=>console.log('PAGEERR',e.message.slice(0,80)));await p.addInitScript(u=>localStorage.setItem('cq_cody_intro_'+u,'1'),uid);
  await p.goto(L+'/course-path.html?lang=python');await p.waitForSelector('.cw-unit');await p.waitForTimeout(1200);
  const r=await p.evaluate(()=>{
   const node=document.querySelector('.cw-road-node[data-ci="1"][data-li="0"]'),btn=node.querySelector('button');

@@ -14,9 +14,13 @@ const c=await b.newContext({viewport:{width:390,height:844}});await c.route(/^ht
 await c.route('**/learning-studio/features.json',r=>r.fulfill({contentType:'application/json',body:JSON.stringify({serverAssessment:false})}));
 let verifyOk=true;await c.route('**/__local_verify',r=>r.fulfill({contentType:'application/json',body:JSON.stringify({ok:true,stdout:verifyOk?quiz.code[0].tests[0].expected:'wrong'})}));
 const recs=[0,1,2,3].map(li=>({chapter:0,lesson:li,completed:true}));
-const as=async uidv=>{await c.unroute('**/js/auth.js').catch(()=>{});await c.route('**/js/auth.js',r=>r.fulfill({contentType:'text/javascript',body:`export const authError=null;export const requireUser=async()=>(${JSON.stringify(uidv?{uid:uidv}:null)});export const getLessonProgress=async()=>${JSON.stringify(uidv?recs:[])};export const getUserProfile=async()=>({xp:0,stars:0});`}))};
-const map=async()=>{const p=await c.newPage();p.on('pageerror',e=>console.log('PAGEERR',e.message.slice(0,80)));await p.addInitScript(()=>{for(const u of ['u1','u2'])localStorage.setItem('cq_cody_intro_'+u+','1')});await p.goto(L+'/course-path.html?lang=python');await p.waitForSelector('.cw-unit');await p.waitForTimeout(400);
- const r=await p.evaluate(()=>({exam:document.querySelector('.cw-road-node[data-ci="0"][data-li="4"]').className,next:document.querySelector('.cw-road-node[data-ci="1"][data-li="0"]').className,nextDisabled:document.querySelector('.cw-road-node[data-ci="1"][data-li="0"] button').disabled}));await p.close();return r};
+const as=async uidv=>{await c.unroute('**/js/auth.js').catch(()=>{});await c.route('**/js/auth.js',r=>r.fulfill({contentType:'text/javascript',body:`export const authError=null;export const requireUser=async()=>(${JSON.stringify(uidv?{uid:uidv}:null)});export const getLessonProgress=async()=>${JSON.stringify(uidv?recs:[])};export const getUserProfile=async()=>({xp:0,stars:0});export async function completeGoogleSignIn(){}`}))};
+const map=async()=>{const p=await c.newPage();p.on('pageerror',e=>console.log('PAGEERR',e.message.slice(0,80)));await p.addInitScript(()=>{for(const u of ['u1','u2'])localStorage.setItem('cq_cody_intro_'+u,'1')});await p.goto(L+'/course-path.html?lang=python');await p.waitForSelector('.cw-unit');await p.waitForTimeout(400);
+ // A locked station is not a disabled button: it carries data-locked="1", aria-disabled and no data-href, and tapping it never navigates.
+ const r=await p.evaluate(()=>{const node=q=>{const e=document.querySelector(q),b=e.querySelector('button,a');return {cls:e.className,locked:e.getAttribute('data-locked')||b?.getAttribute('data-locked')||null,aria:e.getAttribute('aria-disabled')||b?.getAttribute('aria-disabled')||null,href:e.getAttribute('data-href')||b?.getAttribute('data-href')||null,text:(e.textContent||'').trim().slice(0,40)}};
+  return {exam:node('.cw-road-node[data-ci="0"][data-li="4"]'),next:node('.cw-road-node[data-ci="1"][data-li="0"]')}});await p.close();return r};
+const isLocked=n=>/is-locked/.test(n.cls)&&(n.locked==='1'||n.aria==='true')&&!n.href;
+const isOpen=n=>!/is-locked/.test(n.cls)&&!n.locked&&n.aria!=='true';
 const take=async(uid,correct)=>{const p=await c.newPage();await p.goto(L+'/learning-studio/quiz.html?lang=python&unit=1&uid='+uid);await p.waitForSelector('.quiz-item');
  for(let i=0;i<quiz.mcq.length;i++){const item=p.locator('.quiz-item').nth(i);const want=quiz.mcq[i].options[quiz.mcq[i].answer];const bs=item.locator('.choices button');const n=await bs.count();let pick;for(let k=0;k<n;k++){const t=(await bs.nth(k).innerText()).replace(/[\s\u200e\u200f\u2060\u2066-\u2069]+/g,' ').trim();const w=want.replace(/[\s\u200e\u200f\u2060\u2066-\u2069]+/g,' ').trim();if(correct?t===w:t!==w){pick=bs.nth(k);break}}await pick.click()}
  await p.locator('.quiz-item').nth(quiz.mcq.length).locator('button.primary').click();await p.waitForSelector('#quizResult:not([hidden]) .quiz-status',{timeout:8000});await p.waitForTimeout(300);
@@ -26,17 +30,17 @@ verifyOk=false;await as('u1');await take('u1',false);
 assert.equal(await c.pages().length>=0,true);
 let keys=await (async()=>{const p=await c.newPage();await p.goto(L+'/learning-studio/index.html');const k=await p.evaluate(()=>Object.keys(localStorage).filter(x=>x.startsWith('codequest_studio_quiz_')));await p.close();return k})();
 {const flag=await (async()=>{const p=await c.newPage();await p.goto(L+'/learning-studio/index.html');const v=await p.evaluate(()=>JSON.parse(localStorage.getItem('codequest_studio_quiz_u1_python_1')||'null'));await p.close();return v})();assert.ok(!flag||flag.passed===false,'failed exam does not pass')}
-let m=await map();assert.match(m.exam,/is-current/);assert.equal(m.nextDisabled,true);
+let m=await map();assert.match(m.exam.cls,/is-current/);assert.ok(isLocked(m.next),'unit 2 locked while the unit 1 exam is not passed: '+JSON.stringify(m.next));
 // 2. exam passed: flag is stored under the account, survives reload, unit 2 opens
 verifyOk=true;await take('u1',true);keys=await (async()=>{const p=await c.newPage();await p.goto(L+'/learning-studio/index.html');const k=await p.evaluate(()=>Object.keys(localStorage).filter(x=>x.startsWith('codequest_studio_quiz_')));await p.close();return k})();
 assert.deepEqual(keys,['codequest_studio_quiz_u1_python_1'],'scoped key only');
-m=await map();assert.match(m.exam,/is-done/);assert.match(m.next,/is-current/);assert.equal(m.nextDisabled,false);m=await map();assert.match(m.exam,/is-done/,'still done after another reload');
+m=await map();assert.match(m.exam.cls,/is-done/);assert.match(m.next.cls,/is-current/);assert.ok(isOpen(m.next),'unit 2 opens once the unit 1 exam passed: '+JSON.stringify(m.next));m=await map();assert.match(m.exam.cls,/is-done/,'still done after another reload');
 // 3. another account on the same device does not inherit the pass; signed-out does not either
-await as('u2');m=await map();assert.match(m.exam,/is-current/,'u2 exam not done');assert.equal(m.nextDisabled,true,'u2 unit 2 locked');
+await as('u2');m=await map();assert.match(m.exam.cls,/is-current/,'u2 exam not done');assert.ok(isLocked(m.next),'u2 unit 2 locked');
 await as(null);m=await map().catch(()=>null);
 // 4. an old unscoped flag from before this change unlocks nobody
 {const p=await c.newPage();await p.goto(L+'/learning-studio/index.html');await p.evaluate(()=>{localStorage.removeItem('codequest_studio_quiz_u1_python_1');localStorage.setItem('codequest_studio_quiz_python_1',JSON.stringify({passed:true}))});await p.close()}
-await as('u1');m=await map();assert.match(m.exam,/is-current/,'legacy unscoped flag does not unlock u1');assert.equal(m.nextDisabled,true);
-await as('u2');m=await map();assert.equal(m.nextDisabled,true,'legacy unscoped flag does not unlock u2');
+await as('u1');m=await map();assert.match(m.exam.cls,/is-current/,'legacy unscoped flag does not unlock u1');assert.ok(isLocked(m.next));
+await as('u2');m=await map();assert.ok(isLocked(m.next),'legacy unscoped flag does not unlock u2');
 console.log('unit exam flag per account ok (stubbed sign-in and execution)');
 await b.close();srv.close()})().catch(e=>{console.error(e);process.exit(1)});
