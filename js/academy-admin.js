@@ -3,7 +3,7 @@ import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.8.1/fi
 import { httpsCallable } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-functions.js";
 import { renderUsage } from "./admin-usage.js";
 import { renderOverview } from "./admin-overview.js";
-import { renderLearnerList, renderLearnerRecord } from "./admin-learners.js";
+import { renderLearnerList, renderLearnerRecord, filterLearners } from "./admin-learners.js";
 // Never print a raw English service error in the admin panel: keep the page's own Arabic sentence instead.
 function errText(error, fallback) { const m = String(error?.message || "").trim(); return /[\u0600-\u06FF]/.test(m) ? m : fallback; }
 let workerMode=false,currentUser=null,auditNames={};
@@ -29,6 +29,7 @@ window.addEventListener("hashchange",()=>showTab((location.hash||"").replace("#s
 // Every account that exists, newest activity first, and one page per learner with all of their record.
 const userList=document.getElementById("adminUsers"), userDetail=document.getElementById("adminUserDetail"), userSearch=document.getElementById("userSearch"), userCount=document.getElementById("userCount");
 let learnersData=[];
+let learnerFilter="all",learnerSort="activity",learnerKeptDays=90;
 // Lesson and unit names for the panel come from the site's own curriculum index, fetched once.
 let lessonTitles=null;
 async function loadLessonTitles(){
@@ -36,18 +37,41 @@ async function loadLessonTitles(){
   try{const r=await fetch("js/lesson-titles.json");if(r.ok)lessonTitles=await r.json();}catch{/* names fall back to the unit, never to a raw id */}
   return lessonTitles;
 }
-function applyUserFilter(){
-  if(!userList)return;
-  const q=(userSearch&&userSearch.value||"").trim().toLowerCase();
-  for(const row of userList.children){
-    if(row.classList.contains("admin-empty"))continue;
-    row.hidden=!!q&&!row.textContent.toLowerCase().includes(q);
-  }
+function shownLearners(){return filterLearners(learnersData,{filter:learnerFilter,term:userSearch?userSearch.value:""});}
+function updateUserCount(){
+  if(!userCount)return;
+  const shown=shownLearners().length;
+  userCount.textContent=shown+" حساب معروض من "+learnersData.length+" · الأحداث محفوظة "+learnerKeptDays+" يومًا";
+  userCount.style.overflowWrap="anywhere";userCount.style.whiteSpace="normal";
 }
 function drawLearners(){
   if(!userList)return;
-  renderLearnerList(userList,learnersData,{onOpen:(uid,button)=>openUser(uid,button)});
-  applyUserFilter();
+  renderLearnerList(userList,learnersData,{onOpen:(uid,button)=>openUser(uid,button),filter:learnerFilter,sort:learnerSort,term:userSearch?userSearch.value:""});
+  updateUserCount();
+}
+function csvCell(value){
+  const t=String(value===undefined||value===null?"":value);
+  return /[",\n]/.test(t)?'"'+t.replace(/"/g,'""')+'"':t;
+}
+function isoMinute(ms){
+  const n=Number(ms);
+  if(!n)return "";
+  const d=new Date(n);
+  return Number.isNaN(d.getTime())?"":d.toISOString().slice(0,16).replace("T"," ");
+}
+// The same rows she is looking at, as a file she can open in Excel or send on.
+function exportLearners(){
+  const rows=shownLearners();
+  if(!rows.length)return;
+  const head=["الاسم","البريد","تاريخ الانضمام","آخر نشاط","آخر دخول","دروس مكتملة","وحدات ناجحة","المستوى","النقاط","الجواهر","عدد الأحداث"];
+  const lines=[head.join(",")];
+  for(const u of rows)lines.push([u.displayName||"",u.email||"",isoMinute(u.joinedAt),isoMinute(u.lastAt),isoMinute(u.lastSigninAt),Number(u.lessonsDone)||0,Number(u.examsPassed)||0,u.wallet?Number(u.wallet.level)||1:"",u.wallet?Number(u.wallet.xp)||0:"",u.wallet?Number(u.wallet.stars)||0:"",Number(u.events)||0].map(csvCell).join(","));
+  const blob=new Blob(["\uFEFF"+lines.join("\r\n")],{type:"text/csv;charset=utf-8"});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement("a");
+  a.href=url;a.download="codequest-learners-"+new Date().toISOString().slice(0,10)+".csv";
+  document.body.append(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),3000);
 }
 async function loadUsers(){
   if(!userList)return;
@@ -56,12 +80,9 @@ async function loadUsers(){
     const r=await academyWorker(currentUser,"admin/users",{});
     if(!r.ok||!r.data||!r.data.success){userList.replaceChildren(node("p","admin-empty","تعذّر تحميل قائمة المستخدمين الآن."));return;}
     learnersData=Array.isArray(r.data.items)?r.data.items:[];
+    learnerKeptDays=Number(r.data.keptDays)||90;
     void loadLessonTitles();
     drawLearners();
-    if(userCount){
-      userCount.textContent=learnersData.length+" حساب من "+(Number(r.data.total)||learnersData.length)+" · الأحداث محفوظة "+(Number(r.data.keptDays)||90)+" يومًا";
-      userCount.style.overflowWrap="anywhere";userCount.style.whiteSpace="normal";
-    }
     // The accounts past the first page get their summary in small batches, so every row fills in
     // without one request per learner.
     void fillLearnerSummaries();
@@ -92,7 +113,20 @@ async function openUser(uid,button){
 }
 let usersLoaded=false;
 function ensureUsers(){if(usersLoaded)return;usersLoaded=true;loadUsers();}
-if(userSearch)userSearch.addEventListener("input",applyUserFilter);
+let searchTimer=null;
+if(userSearch)userSearch.addEventListener("input",()=>{clearTimeout(searchTimer);searchTimer=setTimeout(drawLearners,150)});
+const userChips=document.getElementById("userChips");
+if(userChips)userChips.addEventListener("click",event=>{
+  const button=event.target.closest(".ln-chip");
+  if(!button)return;
+  learnerFilter=button.dataset.filter||"all";
+  for(const chip of userChips.querySelectorAll(".ln-chip"))chip.classList.toggle("is-on",chip===button);
+  drawLearners();
+});
+const userSort=document.getElementById("userSort");
+if(userSort)userSort.addEventListener("change",()=>{learnerSort=userSort.value||"activity";drawLearners()});
+const exportUsers=document.getElementById("exportUsers");
+if(exportUsers)exportUsers.addEventListener("click",exportLearners);
 const refreshUsers=document.getElementById("refreshUsers");
 if(refreshUsers)refreshUsers.addEventListener("click",()=>{usersLoaded=true;loadUsers();});
 
