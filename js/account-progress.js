@@ -337,13 +337,13 @@ function enqueue(uid, storage, payload) {
   writeQueue(uid, storage, list);
 }
 
-export async function flushQueue({ uid, storage = localStorage, fetchFn, endpoint } = {}) {
+export async function flushQueue({ uid, storage = localStorage, fetchFn, endpoint, token } = {}) {
   const list = readQueue(uid, storage);
   if (!list.length) return { pending: 0, sent: 0 };
   const keep = [];
   let sent = 0;
   for (const item of list) {
-    const r = await postLesson({ uid, payload: item, fetchFn, endpoint });
+    const r = await postLesson({ uid, payload: item, fetchFn, endpoint, token });
     if (r.ok) { sent++; continue; }
     keep.push(item);
     if (r.retry) break;
@@ -402,7 +402,16 @@ async function legacyFirestoreRecords(uid) {
 // A run that could not finish leaves the flag unset so the next visit tries again.
 export async function migrateToAccount({ uid, storage = localStorage, fetchFn, endpoint, token, packs: givenPacks, version: givenVersion, legacy } = {}) {
   if (!uid) return { ok: false, reason: "no-account", imported: 0 };
-  if (migrated(uid, storage)) return { ok: true, already: true, imported: 0 };
+
+  // A lesson a page could not send last time goes now, on whichever screen is open.
+  let flushed = { pending: 0, sent: 0 };
+  try {
+    flushed = await flushQueue({ uid, storage, fetchFn, endpoint, token });
+  } catch {
+    flushed = { pending: readQueue(uid, storage).length, sent: 0 };
+  }
+
+  if (migrated(uid, storage)) return { ok: true, already: true, imported: 0, flushed };
   const packs = givenPacks || await loadPacks();
   const version = givenVersion || await loadCurriculumVersion();
   const records = mergeRecords([deviceRecords({ uid, storage }), legacy || await legacyFirestoreRecords(uid)]);
@@ -420,7 +429,7 @@ export async function migrateToAccount({ uid, storage = localStorage, fetchFn, e
     }
   }
   if (!failed) markMigrated(uid, storage);
-  return { ok: failed === 0, imported, failed };
+  return { ok: failed === 0, imported, failed, flushed };
 }
 
 // What every screen calls: the account's record, this device's cache and the exam passes,

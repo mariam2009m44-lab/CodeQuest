@@ -195,7 +195,30 @@ test('a migration that could not reach the account runs again next time', async 
   const sent = [];
   const retry = await migrateToAccount({ uid: 'u1', storage, packs, version: 'v1', token: 't', legacy: [], fetchFn: async (u, o) => { sent.push(JSON.parse(o.body)); return okResponse({ success: true }); } });
   assert.equal(retry.ok, true);
-  assert.equal(sent.length, 1);
+  // The queued copy and the migration both name the same lesson; the server treats the
+  // second as a replay, so nothing is counted twice.
+  assert.deepEqual([...new Set(sent.map(p => p.lessonId))], ['py-1-1']);
+  assert.equal(readQueue('u1', storage).length, 0);
+});
+
+test('a lesson that could not be sent last time goes on the next screen that opens', async () => {
+  const storage = fakeStorage({
+    'cq_acct_migrated_v1_u1': '1',
+    'cq_acct_queue_v1_u1': JSON.stringify([{ language: 'python', lessonId: 'py-1-1', version: 'v1' }])
+  });
+  const sent = [];
+  const out = await migrateToAccount({
+    uid: 'u1',
+    storage,
+    packs,
+    version: 'v1',
+    token: 't',
+    legacy: [],
+    fetchFn: async (url, options) => { sent.push(JSON.parse(options.body)); return okResponse({ success: true }); }
+  });
+  assert.equal(out.already, true);
+  assert.deepEqual(sent.map(p => p.lessonId), ['py-1-1']);
+  assert.equal(readQueue('u1', storage).length, 0);
 });
 
 test('a screen sees the account record and this device together, and knows when the account failed', async () => {
