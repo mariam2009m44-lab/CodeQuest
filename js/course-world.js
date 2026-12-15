@@ -21,6 +21,9 @@ const cfg=CONFIG[language],map=document.getElementById("cwMap");
 const escapeHTML=value=>String(value??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
 const CODY='<span class="cody-character is-waving"><span class="cody-character__antenna"></span><span class="cody-character__head"><span class="cody-character__eye cody-character__eye--left"></span><span class="cody-character__eye cody-character__eye--right"></span><span class="cody-character__mouth"></span></span><span class="cody-character__body"><span class="cody-character__core">✦</span></span><span class="cody-character__arm cody-character__arm--left"></span><span class="cody-character__arm cody-character__arm--right"></span><span class="cody-character__leg cody-character__leg--left"></span><span class="cody-character__leg cody-character__leg--right"></span></span>';
 let studioUnits=[],uid=null,curriculumChapters=[],lastRecords=[],lastLocal=[],courseStats={completed:0,total:0,percent:0,firstIndex:0};
+// Progress on the account is read only when the site's features say it lives there. With both
+// flags off the map stays on this device's records and never calls the Worker.
+let accountProgressOn=false;
 
 function setCody(mood,message){
  const host=document.getElementById("cwCody");if(!host)return;
@@ -292,7 +295,7 @@ async function refreshProgress(){
  try{
   let records=[];
   try{if(authMod)records=await authMod.getLessonProgress(language)}catch(error){console.warn(error)}
-  try{
+  if(accountProgressOn)try{
    const acct=await loadAccountProgress({uid});
    if(acct.ok){records=mergeRecords([acct.records,records]);serverPasses={uid,units:acct.examUnits[language]||new Set()};mirrorAccountLessons({uid,storage:localStorage,records:acct.records})}
    setAccountNote(acct.ok);
@@ -303,6 +306,11 @@ async function refreshProgress(){
  try{const wallet=await getWallet(uid);paintWallet(wallet,{xp:"cwXp",stars:"cwStars",wrap:"cwWallet"})}catch(error){console.warn("Wallet refresh skipped",error)}
 }
 // Says plainly when the account could not be read, so the map's number is never mistaken for the account's.
+// How many stations this device's own list contributes, so a redraw is decided on the data
+// the map would draw rather than on a counter only render() updates.
+function paintedLocalStations(list){
+ return (list||[]).filter(x=>x&&x.completed===true&&Number.isInteger(Number(x.chapter))&&Number.isInteger(Number(x.lesson))).length;
+}
 function setAccountNote(ok){
  const el=document.getElementById("cwAccountNote");if(!el)return;
  el.hidden=ok!==false;
@@ -378,6 +386,7 @@ async function init(){
  const authPromise=(async()=>{authMod=await import("./auth.js");return authMod.requireUser()})().catch(error=>{console.warn("Account unavailable; showing the course map without cloud progress:",error);return null});
  const [ft,studio,chapters,videos]=await Promise.all([featuresPromise,studioPromise,chaptersPromise,unitVideosPromise]);
  finalLinkOn=ft?.serverAssessment===true;projectsOn=ft?.unitProjects===true;certOn=ft?.serverAssessment===true&&ft?.certificateIssue===true;
+ accountProgressOn=ft?.workerLessonProgress===true||ft?.serverAssessment===true;
  unitVideos=videos||{};
  if(!cfg){map.innerHTML='<div class="cw-empty">المسار المطلوب غير موجود. ارجع واختار لغة من المسارات.</div>';return}
  try{
@@ -405,7 +414,10 @@ async function init(){
   // only if it brings something this device did not have.
   lastLocal=getLocalDone();
   render(curriculumChapters,lastRecords,lastLocal);
+  // What the first paint actually shows. courseStats is only updated inside render(), so it
+  // cannot be read as the "before" value: it still holds the previous paint's numbers.
   const paintedCompleted=courseStats.completed;
+  const paintedStations=lastRecords.length+paintedLocalStations(lastLocal);
 
   const user=await authPromise;
   uid=user?.uid||null;
@@ -413,10 +425,10 @@ async function init(){
   // The account's record comes first: it is what follows the learner to another device.
   // This device's cache and the older Firestore records are merged in. A failed account
   // read is said out loud instead of leaving a number that looks like zero.
-  let accountOk=!uid;
+  let accountOk=!uid||!accountProgressOn;
   if(uid){
    const [acct,cloudProgress]=await Promise.all([
-    loadAccountProgress({uid,packs:studioUnits}).catch(error=>{console.warn("Account progress unavailable; using this device",error);return null}),
+    accountProgressOn?loadAccountProgress({uid,packs:studioUnits}).catch(error=>{console.warn("Account progress unavailable; using this device",error);return null}):Promise.resolve(null),
     (authMod?authMod.getLessonProgress(language):Promise.resolve(null)).catch(error=>{console.warn("Cloud progress unavailable; using local cache",error);return null})
    ]);
    if(acct&&acct.ok){
@@ -426,11 +438,15 @@ async function init(){
     mirrorAccountLessons({uid,storage:localStorage,records:acct.records});
    }
    lastRecords=mergeRecords([lastRecords,cloudProgress].filter(Boolean));
-   // This device's finished lessons go up to the account in the background; the map never waits on it.
-   migrateToAccount({uid,storage:localStorage,packs:studioUnits}).catch(error=>console.warn("Progress migration skipped",error));
+   // This device's finished lessons go up to the account in the background; the map never waits
+   // on it. It is a lesson-record write, so it follows the same flag as lesson recording.
+   if(ft?.workerLessonProgress===true)migrateToAccount({uid,storage:localStorage,packs:studioUnits}).catch(error=>console.warn("Progress migration skipped",error));
   }
   lastLocal=getLocalDone();
-  if(courseStats.completed!==paintedCompleted)render(curriculumChapters,lastRecords,lastLocal);
+  // Redraw when the account answered (it is the record, so its arrival is exactly when the
+  // map may change) or when the merged records brought stations this paint did not have.
+  const stations=lastRecords.length+paintedLocalStations(lastLocal);
+  if((accountProgressOn&&accountOk)||stations!==paintedStations||courseStats.completed!==paintedCompleted)render(curriculumChapters,lastRecords,lastLocal);
   setAccountNote(accountOk);
   if(!accountOk)loadServerPasses().then(ok=>{if(ok){lastLocal=getLocalDone();render(curriculumChapters,lastRecords,lastLocal)}});
   try{const wallet=await getWallet(uid);paintWallet(wallet,{xp:"cwXp",stars:"cwStars",wrap:"cwWallet"})}

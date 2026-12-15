@@ -10,7 +10,7 @@ try{
   // No external requests: a slow third-party font or script host must not stall the load event (CI timed out on page.goto waiting for load).
   if(!process.env.BASE)await c.route(/^https?:\/\/(?!localhost)/,r=>r.abort());
   await c.route('**/js/auth.js',r=>r.fulfill({contentType:'text/javascript',body:`export const requireUser=async()=>({uid:${JSON.stringify(uid)}});export const getLessonProgress=async()=>[];export const getUserProfile=async()=>({xp:0,stars:0});`}));
-  const p=await c.newPage();await p.addInitScript(()=>{for(const l of['javascript','python','cpp','java'])sessionStorage.setItem('cq_cody_intro_u1_'+l,'1')});
+  const p=await c.newPage();await p.addInitScript(()=>{for(const l of['javascript','python','cpp','java'])localStorage.setItem('cq_cody_intro_u1','1')});
   await p.goto(L+'/learning-studio/index.html');await p.evaluate(s=>{for(const[k,v]of Object.entries(s))localStorage.setItem(k,v)},seed);
   await p.goto(L+'/course-path.html?lang=javascript');await p.waitForSelector('.cw-road-node.is-current .cw-cody--node');await p.waitForTimeout(wait||2600);
   const r=await p.evaluate(()=>{const cody=document.querySelector('.cw-road-node.is-current .cw-cody--node .cody-character')||document.querySelector('.cw-road-node.is-current .cw-cody--node');const cb=cody.getBoundingClientRect();

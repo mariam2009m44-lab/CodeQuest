@@ -71,7 +71,9 @@ async function openFixture(t, pageName, viewport, { uid = 'learner-a', failProfi
     if (path === 'js/auth.js') return js(authFixture);
     if (path === 'js/firebase-config.js') return js('export const db = {};');
     const ext = extname(path);
-    if (ext === '.js' && !['js/app.js', 'js/avatars.js', 'js/theme.js', 'js/wallet.js'].includes(path)) return route.abort();
+    // app.js now reads lesson progress through the shared account reader, so it is served
+    // like app.js itself; every other script stays blocked.
+    if (ext === '.js' && !['js/app.js', 'js/account-progress.js', 'js/avatars.js', 'js/theme.js', 'js/wallet.js'].includes(path)) return route.abort();
     const contentType = ({ '.html': 'text/html; charset=utf-8', '.js': 'application/javascript', '.json': 'application/json', '.css': 'text/css' })[ext];
     const file = resolve(root, path);
     if (!contentType || !file.startsWith(root + sep)) return route.abort();
@@ -128,7 +130,9 @@ test('desktop dashboard: pending profile does not block progress; cached and rem
   await page.evaluate(records => window.fixture.send(records, { fromCache: false, hasPendingWrites: true }), [python(0, 0)]);
   await expectText(page, status, 'عرض آخر بيانات متاحة على الجهاز؛ المزامنة غير مؤكدة.');
   await page.evaluate(records => window.fixture.send(records, { fromCache: false }), [python(0, 0), python(0, 1), python(0, 104), python(12, 105)]);
-  await expectText(page, status, '');
+  // The account record is the source this page reads first, and this fixture cannot reach the
+  // Worker, so the page says so instead of pretending the number is the account's.
+  await expectText(page, status, 'تعذر تحميل تقدم الحساب؛ المعروض من هذا الجهاز.');
   await expectText(page, count, '2');
   assert.equal(new URL(page.url()).pathname, '/CodeQuest/dashboard.html');
 });

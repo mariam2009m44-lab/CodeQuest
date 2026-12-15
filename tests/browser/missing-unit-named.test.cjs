@@ -14,7 +14,7 @@ async function scene({flags,complete=true,reply,shot}){
  await c.route('**/js/firebase-config.js',r=>r.fulfill({contentType:'text/javascript',body:`export const auth={currentUser:{uid:'u1',getIdToken:async()=>'${jwt}'}};`}));
  const calls=[];await c.route('https://codequest.mariam2009m44.workers.dev/**',async r=>{const u=r.request().url();calls.push(u.split('.dev')[1]);await reply(r)});
  const p=await c.newPage();p.on('pageerror',e=>console.log('PAGEERR',e.message.slice(0,80)));
- await p.addInitScript(()=>sessionStorage.setItem('cq_cody_intro_u1_python','1'));
+ await p.addInitScript(()=>localStorage.setItem('cq_cody_intro_u1','1'));
  await p.addInitScript(n=>{for(let u=1;u<=n;u++)localStorage.setItem('codequest_studio_quiz_u1_python_'+u,JSON.stringify({passed:true,percent:90}))},cur.chapters.length);
  await p.goto(L+'/course-path.html?lang=python');await p.waitForSelector('.cw-unit');await p.waitForTimeout(1500);
  const r=await p.evaluate(()=>({finish:!document.getElementById('cwFinish').hidden,box:!!document.getElementById('cwCertBox'),text:document.getElementById('cwCertBox')?.textContent||'',href:document.getElementById('cwCertificate')?.getAttribute('href')||null,missing:[...document.querySelectorAll('.cw-cert-missing a')].map(a=>[a.textContent,a.getAttribute('href')]),banner:[document.getElementById('cwExamGate')?.textContent||'',document.getElementById('cwExamGate')?.getAttribute('href')||'']}));

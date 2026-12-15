@@ -17,21 +17,29 @@ async function scene({flag=true,uid='u1',authUid=uid,tokenSub=authUid,reply}){
  await c.route('**/js/auth.js',r=>r.fulfill({contentType:'text/javascript',body:`export const requireUser=async()=>({uid:'${uid}'});export const getLessonProgress=async()=>${JSON.stringify(recs)};export const getUserProfile=async()=>({xp:0,stars:0});`}));
  await c.route('**/js/firebase-config.js',r=>r.fulfill({contentType:'text/javascript',body:`export const auth={currentUser:{uid:'${authUid}',getIdToken:async()=>'${jwt(tokenSub)}'}};`}));
  const calls=[];await c.route('https://codequest.mariam2009m44.workers.dev/**',async r=>{calls.push(r.request().url()+' '+(r.request().headers().authorization?'auth':'noauth'));await reply(r)});
- const p=await c.newPage();p.on('pageerror',e=>console.log('PAGEERR',e.message.slice(0,80)));await p.addInitScript(u=>sessionStorage.setItem('cq_cody_intro_'+u+'_python','1'),uid);
+ const p=await c.newPage();p.on('pageerror',e=>console.log('PAGEERR',e.message.slice(0,80)));await p.addInitScript(u=>localStorage.setItem('cq_cody_intro_'+u+','1'),uid);
  await p.goto(L+'/course-path.html?lang=python');await p.waitForSelector('.cw-unit');await p.waitForTimeout(1200);
- const r=await p.evaluate(()=>({exam:document.querySelector('.cw-road-node[data-ci="0"][data-li="4"]').className,next:document.querySelector('.cw-road-node[data-ci="1"][data-li="0"]').className,dis:document.querySelector('.cw-road-node[data-ci="1"][data-li="0"] button').disabled,local:Object.keys(localStorage).filter(k=>k.startsWith('codequest_studio_quiz_'))}));
+ const r=await p.evaluate(()=>{
+  const node=document.querySelector('.cw-road-node[data-ci="1"][data-li="0"]'),btn=node.querySelector('button');
+  return {exam:document.querySelector('.cw-road-node[data-ci="0"][data-li="4"]').className,next:node.className,dis:btn.disabled,
+   locked:btn.getAttribute('data-locked'),aria:btn.getAttribute('aria-disabled'),href:btn.getAttribute('data-href'),
+   local:Object.keys(localStorage).filter(k=>k.startsWith('codequest_studio_quiz_'))};});
  await c.close();return {...r,calls}}
 const ok=(extra={})=>({status:200,contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:JSON.stringify({success:true,exams:{'python-1':{passed:true,percent:80}},...extra})});
 const send=o=>r=>r.fulfill(o);
-let r=await scene({reply:send(ok())});assert.match(r.exam,/is-done/);assert.match(r.next,/is-current/);assert.equal(r.dis,false);assert.deepEqual(r.local,[],'restore does not write a device flag');assert.equal(r.calls.length,2,'wallet read plus the account progress read');assert.match(r.calls.find(x=>/progress\/get auth$/.test(x))||'',/progress\/get/);
-r=await scene({flag:false,reply:send(ok())});assert.match(r.exam,/is-current/,'flag OFF: account record ignored');assert.equal(r.dis,true);assert.equal(r.calls.length,1,'flag OFF: only the wallet read, no account-progress request');
-r=await scene({reply:send({status:500,headers:{'access-control-allow-origin':'*'},body:'x'})});assert.match(r.exam,/is-current/,'Worker 500: unknown, locked');assert.equal(r.dis,true);
-r=await scene({reply:r=>r.abort()});assert.equal(r.dis,true,'Worker unreachable: locked');
-r=await scene({reply:send(ok({success:false}))});assert.equal(r.dis,true,'success:false ignored');
-r=await scene({reply:send({status:200,contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:JSON.stringify({success:true,exams:{'javascript-1':{passed:true}}})})});assert.equal(r.dis,true,'other language record ignored');
-r=await scene({reply:send({status:200,contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:JSON.stringify({success:true,exams:{'python-1':{passed:false,percent:40}}})})});assert.equal(r.dis,true,'failed attempt does not unlock');
-r=await scene({uid:'u2',tokenSub:'u1',reply:send(ok())});assert.equal(r.dis,true,'token of another account never unlocks the next unit');
-r=await scene({uid:'u2',authUid:'u1',reply:send(ok())});assert.equal(r.dis,true,'signed-in account differs from page owner: next unit stays locked');
-r=await scene({uid:'u2',reply:send(ok({exams:{}}))});assert.equal(r.dis,true,'second account on the device: its own record has no pass');
+// A station that is not open carries the lock contract the map uses since the locked-station
+// change: no link, aria-disabled, and a note when it is tapped. It is never a dead <button disabled>.
+const lockedStation=r=>{assert.match(r.next,/is-locked/);assert.equal(r.locked,'1');assert.equal(r.aria,'true');assert.equal(r.href,null)};
+const openStation=r=>{assert.match(r.next,/is-current/);assert.equal(r.locked,null);assert.ok(r.href,'the current station opens')};
+let r=await scene({reply:send(ok())});assert.match(r.exam,/is-done/);openStation(r);assert.deepEqual(r.local,[],'restore does not write a device flag');assert.equal(r.calls.length,2,'wallet read plus the account progress read');assert.match(r.calls.find(x=>/progress\/get auth$/.test(x))||'',/progress\/get/);
+r=await scene({flag:false,reply:send(ok())});assert.match(r.exam,/is-current/,'flag OFF: account record ignored');lockedStation(r);assert.equal(r.calls.length,1,'flag OFF: only the wallet read, no account-progress request');
+r=await scene({reply:send({status:500,headers:{'access-control-allow-origin':'*'},body:'x'})});assert.match(r.exam,/is-current/,'Worker 500: unknown, locked');lockedStation(r);
+r=await scene({reply:r=>r.abort()});lockedStation(r);
+r=await scene({reply:send(ok({success:false}))});lockedStation(r);
+r=await scene({reply:send({status:200,contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:JSON.stringify({success:true,exams:{'javascript-1':{passed:true}}})})});lockedStation(r);
+r=await scene({reply:send({status:200,contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:JSON.stringify({success:true,exams:{'python-1':{passed:false,percent:40}}})})});lockedStation(r);
+r=await scene({uid:'u2',tokenSub:'u1',reply:send(ok())});lockedStation(r);
+r=await scene({uid:'u2',authUid:'u1',reply:send(ok())});lockedStation(r);
+r=await scene({uid:'u2',reply:send(ok({exams:{}}))});lockedStation(r);
 console.log('server unit-exam restore ok (stubbed Worker and sign-in; not production)');
 await b.close();srv.close()})().catch(e=>{console.error(e);process.exit(1)});

@@ -30,7 +30,7 @@ try{
  r=await exam({server:false,worker:'net',legacy:true});assert.equal(r.content,true,'legacy mode (server assessment OFF) keeps its existing behaviour');assert.equal(r.hits,0,'legacy mode does not call the Worker gate');
  // map: after the last lesson the end link appears (last unit exam, then the Python final)
  for(const [passed,re,flag] of [[false,/quiz\.html\?lang=python&unit=12/,true],[true,/\/python-exam\.html$/,true],[true,/^$/,false]]){
-  const c=await ctx();await c.route('**/learning-studio/features.json',r=>r.fulfill({contentType:'application/json',body:JSON.stringify({serverAssessment:flag})}));const p=await c.newPage();await p.addInitScript(()=>{sessionStorage.setItem('cq_cody_intro_u1_python','1')});await p.goto(L+'/learning-studio/index.html');
+  const c=await ctx();await c.route('**/learning-studio/features.json',r=>r.fulfill({contentType:'application/json',body:JSON.stringify({serverAssessment:flag})}));const p=await c.newPage();await p.addInitScript(()=>{localStorage.setItem('cq_cody_intro_u1','1')});await p.goto(L+'/learning-studio/index.html');
   await p.evaluate(ps=>{if(ps)localStorage.setItem('codequest_studio_quiz_u1_python_'+ps,JSON.stringify({passed:true}))},passed?'12':null);
   await p.goto(L+'/course-path.html?lang=python');await p.waitForSelector('.cw-unit',{timeout:8000});await p.waitForTimeout(500);
   const href=await p.evaluate(()=>document.getElementById('cwExamGate')?.getAttribute('href')||null);

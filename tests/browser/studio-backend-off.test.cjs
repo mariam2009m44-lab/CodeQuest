@@ -8,6 +8,9 @@ if(u.pathname==='/js/firebase-config.js')return r.fulfill({contentType:'text/jav
 if(u.pathname.endsWith('firebase-auth.js'))return r.fulfill({contentType:'text/javascript',body:'export const onAuthStateChanged=()=>()=>{}'});
 if(u.pathname.endsWith('firebase-functions.js')){proofCalls++;return r.fulfill({contentType:'text/javascript',body:'export const httpsCallable=()=>async()=>{throw Error("called")}'})}
 if(u.pathname.endsWith('execution.mjs'))return r.fulfill({contentType:'text/javascript',body:'export const selectExecutor=async()=>async()=>({ok:true,stdout:"Ready\\n"})'});
+// This test is the "no backend" state: the site's flags are off, so the studio must not claim
+// an account save and must not call the proof endpoint.
+if(u.pathname.endsWith('/learning-studio/features.json'))return r.fulfill({contentType:'application/json',body:JSON.stringify({accountEvidence:false,workerLessonProgress:false,serverAssessment:false,certificateIssue:false,unitProjects:false,resumeSync:false})});
 try{const file=path.join(root,u.pathname);return r.fulfill({contentType:({'.html':'text/html','.mjs':'text/javascript','.json':'application/json','.css':'text/css','.webp':'image/webp'})[path.extname(file)]||'application/octet-stream',body:await fs.readFile(file)})}catch{return r.fulfill({status:404,body:'missing'})}});
 await p.addInitScript(()=>{window.studioAccountUser={uid:'a'}});
 await p.goto('https://studio.test/learning.html?lang=python');

@@ -44,8 +44,29 @@ export function loadCurriculumVersion() {
   return versionPromise;
 }
 
+// The account a Firebase ID token was issued for, when the token says so.
+export function tokenOwner(token) {
+  try {
+    const parts = String(token || "").split(".");
+    if (parts.length !== 3) return null;
+    const payload = JSON.parse(atob(parts[1].replace(/-/g, "+").replace(/_/g, "/")));
+    return payload.user_id || payload.sub || null;
+  } catch {
+    return null;
+  }
+}
+
+// A token may only be used for the account it was issued to. A token that does not name
+// its account is left to the Worker, which verifies it itself.
+export function tokenBelongsTo(uid, token) {
+  if (!uid || !token) return false;
+  const owner = tokenOwner(token);
+  return !owner || owner === uid;
+}
+
 // A token for the account this record belongs to, or null. Checked before and after
-// the async token call so a sign-in change mid-read never mixes two accounts.
+// the async token call, and against the token's own account, so a sign-in change
+// mid-read never mixes two accounts.
 export async function idTokenFor(uid) {
   if (!uid) return null;
   try {
@@ -53,6 +74,7 @@ export async function idTokenFor(uid) {
     if (auth.currentUser?.uid !== uid) return null;
     const token = await auth.currentUser.getIdToken();
     if (auth.currentUser?.uid !== uid) return null;
+    if (!tokenBelongsTo(uid, token)) return null;
     return token || null;
   } catch {
     return null;
@@ -70,6 +92,7 @@ function withTimeout(promise, ms) {
 export async function readAccountState({ uid, token: givenToken, fetchFn = (u, o) => fetch(u, o), endpoint = ENDPOINT, timeoutMs = READ_TIMEOUT_MS } = {}) {
   const token = givenToken || await idTokenFor(uid);
   if (!token) return { ok: false, reason: "no-token" };
+  if (!tokenBelongsTo(uid, token)) return { ok: false, reason: "wrong-account" };
   try {
     const r = await withTimeout(
       Promise.resolve(fetchFn(endpoint + "/api/progress/get", {
@@ -325,6 +348,9 @@ function writeQueue(uid, storage, list) {
 async function postLesson({ uid, payload, token: givenToken, fetchFn = (u, o) => fetch(u, o), endpoint = ENDPOINT }) {
   const token = givenToken || await idTokenFor(uid);
   if (!token) return { ok: false, retry: true, reason: "no-token" };
+  // Another account's token never carries this account's record; the lesson waits for the
+  // right account instead of being written to the wrong one.
+  if (!tokenBelongsTo(uid, token)) return { ok: false, retry: true, reason: "wrong-account" };
   try {
     const r = await fetchFn(endpoint + "/api/progress/lesson", {
       method: "POST",
@@ -401,6 +427,8 @@ async function legacyFirestoreRecords(uid) {
       try { records = await getLessonProgress(language); } catch { records = []; }
       for (const item of records) {
         if (!item || item.completed !== true) continue;
+        // The old reader is asked per language; a record that names another track is not ours.
+        if (item.language && item.language !== language) continue;
         out.push({ language, chapter: Number(item.chapter), lesson: Number(item.lesson), completed: true, source: "legacy" });
       }
     }
