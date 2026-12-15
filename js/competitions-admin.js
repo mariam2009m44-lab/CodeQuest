@@ -97,7 +97,7 @@ const imp = el("button", "cmp-btn cmp-ghost", "استيراد المسابقات
 imp.addEventListener("click", async () => {
   let seed; try { seed = await (await fetch("data/competitions-verified.json", { cache: "no-store" })).json(); } catch { msg.textContent = "تعذر قراءة ملف المسابقات الموثقة."; return; }
   const have = await call("admin/competitions"); if (!have) return;
-  const byKey = new Map(have.items.flatMap(c => [[c.sourceUrl, c], [c.title, c]])); let added = 0;
+  const byKey = new Map((Array.isArray(have.items) ? have.items : []).flatMap(c => [[c.sourceUrl, c], [c.title, c]])); let added = 0;
   for (const it of seed.items || []) { const ex = byKey.get(it.sourceUrl) || byKey.get(it.title); if (ex && ex.status !== "draft") continue; if (await call("admin/competitions/save", ex ? { ...it, id: ex.id } : it)) added++; }
   msg.textContent = added ? "تمت إضافة أو تحديث " + added + " كمسودة. راجع المصدر وتاريخ التحقق ثم اعتمد." : "لا توجد مسابقات موثقة جديدة للاستيراد."; load();
 });
@@ -107,7 +107,8 @@ sForm.addEventListener("submit", async e => { e.preventDefault(); if (await call
 async function load() {
   const d = await call("admin/competitions"); if (!d) return;
   cmpItems = d.items || []; renderList();
-  srcList.replaceChildren(...(d.sources.length ? d.sources.map(srcRow) : [el("p", "cmp-meta", "لا توجد مصادر مضافة.")]));
+  const sources = Array.isArray(d.sources) ? d.sources : [];
+  srcList.replaceChildren(...(sources.length ? sources.map(srcRow) : [el("p", "cmp-meta", "لا توجد مصادر مضافة.")]));
 }
 if (root) {
   root.append(msg, el("h3", "", "مسابقات موثقة من صفحات المنظمين"), el("p", "cmp-meta", "تُضاف كمسودات بمصدرها وتاريخ التحقق، ولا تظهر للمتعلمين قبل الاعتماد."), imp, el("h3", "", "إضافة أو تعديل مسابقة"), form, el("h3", "", "المسابقات"), cmpTools, list, el("h3", "", "مصادر المتابعة"), el("p", "cmp-meta", "صفحات رسمية للمنظمين تُضاف من هنا. أي اقتراح مستخرج يظهر كمسودة ولا يُنشر ولا يُرسل لأحد قبل الموافقة."), srcList, sForm);

@@ -555,7 +555,12 @@ async function loadHubExtras(){
  if(sess.ok){sectionSource.classes=sess.data.sessions||[];renderSessions(sectionSource.classes);}
  else classes.replaceChildren(node("p","admin-empty","تعذّر تحميل الفصول الآن."));
  if(gr.ok){sectionSource.groups=gr.data.groups||[];renderGroupsList(sectionSource.groups);
-  sectionSource.posts=gr.data.reports||[];renderReports(sectionSource.posts);}
+  // This tab is labelled للمنشورات, and what the Worker can give it is the reports on those posts.
+  // The heading says that out loud so the label and the list agree.
+  sectionSource.posts=gr.data.reports||[];
+  const postsTitle=document.querySelector('#sec-posts .admin-section-title p');
+  if(postsTitle)postsTitle.textContent="البلاغات على منشورات المجتمع، الأحدث أولًا. المنشور نفسه بيتدار من صفحة المجموعة.";
+  renderReports(sectionSource.posts);}
 }
 async function load(){if(!allowed)return;if(workerMode){refresh.disabled=true;try{await loadWorker();}catch(error){message(errText(error,"تعذر تحميل بيانات الإدارة."),true);}finally{refresh.disabled=false;}return;}refresh.disabled=true;message("جارٍ تحميل بيانات الأكاديمية…");try{const response=await getOverview({});const data=response.data||{};renderStats(data.stats||{});initializePage("pendingInstructors",data.pendingInstructors||[]);initializePage("students",data.students||[]);initializePage("instructors",data.instructors||[]);initializePage("classes",data.classes||[]);initializePage("groups",data.groups||[]);initializePage("posts",data.posts||[]);initializePage("auditLogs",data.auditLogs||[]);message("تم تحديث بيانات الأكاديمية.");}catch(error){message(errText(error,"تعذر تحميل بيانات الإدارة."),true);}finally{refresh.disabled=false;}}
 refresh.addEventListener("click",load);
