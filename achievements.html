@@ -299,6 +299,13 @@
       line-height: 1.9;
     }
 
+    .status--prompt {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 12px;
+    }
+
     .status.error {
       border-color: rgba(251,113,133,.4);
       color: #fda4af;
@@ -432,8 +439,9 @@
       </p>
     </section>
 
-    <div id="pageStatus" class="status" role="status" aria-live="polite">
-      جارٍ تحميل إنجازاتك...
+    <div id="pageStatus" class="status status--prompt" role="status" aria-live="polite">
+      <span>سجّل الدخول عشان تشوف إنجازاتك وجواهرك.</span>
+      <a class="primary-link" id="signInLink" href="login.html?next=achievements.html">تسجيل الدخول</a>
     </div>
 
     <section class="vault" id="vault" aria-label="كنز الجواهر">
@@ -457,11 +465,7 @@
         <span>من حسابك وعلى هذا الجهاز</span>
       </div>
 
-      <div class="language-grid" id="languageGrid">
-        <article class="language-card">
-          جارٍ تحميل التقدم...
-        </article>
-      </div>
+      <div class="language-grid" id="languageGrid"></div>
     </section>
 
     <section>
@@ -611,8 +615,19 @@
 
     function showStatus(message, type = "info") {
       const status = $("pageStatus");
+      status.classList.remove("status--prompt");
       status.textContent = message;
       status.classList.toggle("error", type === "error");
+      status.hidden = false;
+    }
+
+    // The first paint already asks for sign-in, so a visitor without an account is never
+    // left looking at a loading line that never finishes.
+    function showLoadingStatus() {
+      const status = $("pageStatus");
+      status.classList.remove("status--prompt");
+      status.textContent = "جارٍ تحميل إنجازاتك...";
+      status.classList.remove("error");
       status.hidden = false;
     }
 
@@ -798,9 +813,24 @@
         : "كودي ينتظر جوهرتك الأولى. أكمل درسًا واحدًا لتفتحها.";
       $("vaultCta").hidden = completed > 0;
     }
+    function showSignInPrompt() {
+      const status = $("pageStatus");
+      status.classList.add("status--prompt");
+      status.classList.remove("error");
+      status.hidden = false;
+      const text = document.createElement("span");
+      text.textContent = "سجّل الدخول عشان تشوف إنجازاتك وجواهرك.";
+      const link = document.createElement("a");
+      link.className = "primary-link";
+      link.href = "login.html?next=achievements.html";
+      link.textContent = "تسجيل الدخول";
+      status.replaceChildren(text, link);
+    }
+
     async function start() {
       try {
         const user = await requireUser();
+        showLoadingStatus();
         // Lessons finished on the map are stored per account on this device; cloud records may be empty. Count both, like the profile does.
         let localRecords = [];
         try { const appModule = await import("./js/app.js?v=3002");
@@ -865,10 +895,15 @@
       } catch (error) {
         console.error("Achievements loading error:", error);
 
-        showStatus(
-          error?.message || "تعذر تحميل الإنجازات. حاول تسجيل الدخول مرة أخرى.",
-          "error"
-        );
+        // Not signed in is not a failure: the page keeps asking for sign-in.
+        if (String(error?.message || "").includes("تسجيل الدخول")) {
+          showSignInPrompt();
+        } else {
+          showStatus(
+            error?.message || "تعذر تحميل الإنجازات. حاول تسجيل الدخول مرة أخرى.",
+            "error"
+          );
+        }
 
         $("languageGrid").replaceChildren();
         $("badgesGrid").replaceChildren();

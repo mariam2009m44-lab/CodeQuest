@@ -83,18 +83,30 @@
     if (!onInstallPage()) return;
     var box = document.createElement("div");
     box.id = "cqInstallEntry";
-    box.style.cssText = "position:fixed;right:14px;bottom:14px;z-index:900;display:inline-flex;align-items:center;gap:6px;direction:rtl;max-width:calc(100vw - 28px)";
+    // On a phone the entry is a small round button in the bottom corner, so it never sits on top of text.
+    var compact = innerWidth <= 600;
+    box.style.cssText = compact
+      ? "position:fixed;left:12px;right:auto;bottom:14px;z-index:900;display:inline-flex;align-items:center;gap:6px;direction:rtl;"
+      : "position:fixed;right:14px;bottom:14px;z-index:900;display:inline-flex;align-items:center;gap:6px;direction:rtl;max-width:calc(100vw - 28px)";
     var btn = document.createElement("button");
     btn.type = "button";
     btn.setAttribute("aria-label", "ثبّت تطبيق CodeQuest على جهازك");
-    btn.innerHTML = '<i class="ri-rocket-2-line" aria-hidden="true"></i><span>ثبّت التطبيق</span>';
+    btn.title = "ثبّت تطبيق CodeQuest على جهازك";
+    btn.innerHTML = compact
+      ? '<i class="ri-rocket-2-line" aria-hidden="true"></i>'
+      : '<i class="ri-rocket-2-line" aria-hidden="true"></i><span>ثبّت التطبيق</span>';
     btn.style.cssText = [
       "display:inline-flex", "align-items:center", "gap:8px",
-      "padding:9px 14px", "border:none", "border-radius:999px", "cursor:pointer",
-      "font-family:Cairo,system-ui,sans-serif", "font-size:13px", "font-weight:800",
+      compact ? "justify-content:center" : "padding:9px 14px",
+      compact ? "width:44px" : "",
+      compact ? "height:44px" : "",
+      compact ? "padding:0" : "",
+      compact ? "font-size:16px" : "font-size:13px",
+      "border:none", "border-radius:999px", "cursor:pointer",
+      "font-family:Cairo,system-ui,sans-serif", "font-weight:800",
       "color:#fff", "background:linear-gradient(135deg,#5b55cf,#8a5cf6)",
       "box-shadow:0 8px 20px rgba(91,85,207,.4)"
-    ].join(";");
+    ].filter(Boolean).join(";");
     btn.addEventListener("click", onInstallClick);
     var x = document.createElement("button");
     x.type = "button";

@@ -46,6 +46,13 @@ if (!form) {
     isSignup ? 'a[href="login.html"]' : 'a[href="signup.html"]'
   );
 
+  // A visitor sent here from a page that needs an account may not have one yet:
+  // the heading says both ways in instead of assuming a returning learner.
+  if (!isSignup && params.has("next")) {
+    const heading = document.getElementById("authHeading");
+    if (heading) heading.textContent = "سجّل دخولك أو أنشئ حسابًا";
+  }
+
   if (sibling && params.has("next")) {
     const target = new URL(sibling.href);
     target.searchParams.set("next", params.get("next"));
@@ -256,6 +263,13 @@ if (!form) {
     message.append(actions);
   }
 
+  const SIGNIN_CREDENTIAL_CODES = new Set([
+    "auth/invalid-credential",
+    "auth/invalid-login-credentials",
+    "auth/user-not-found",
+    "auth/wrong-password"
+  ]);
+
   function getErrorMessage(error) {
     const code = typeof error?.code === "string"
       ? ` (رمز الخطأ: ${error.code})`
@@ -274,11 +288,12 @@ if (!form) {
     }
 
     if (error?.code === "auth/account-exists-with-different-credential") {
-      return "هذا البريد مستخدم في حساب موجود بطريقة تسجيل دخول أخرى. ادخل أولًا بالطريقة التي أُنشئ بها الحساب حتى نحافظ على تقدمك؛ لا تنشئي حسابًا جديدًا.";
+      return "هذا البريد مستخدم في حساب موجود بطريقة تسجيل دخول أخرى. ادخل أولًا بالطريقة التي أُنشئ بها الحساب حتى نحافظ على تقدمك؛ لا تنشئ حسابًا جديدًا.";
     }
 
-    if (error?.code === "auth/invalid-credential") {
-      return `رفض Firebase بيانات تسجيل الدخول. تحقّق من أن مزوّد الحساب هو Email/Password، ثم استخدم خيار «نسيت كلمة المرور؟» إذا لزم الأمر. لا يحدد هذا الرمز وحده ما إذا كان السبب البريد الإلكتروني أم كلمة المرور.${code}`;
+    // A learner who mistypes a password gets one plain sentence, with no provider name and no error code.
+    if (SIGNIN_CREDENTIAL_CODES.has(error?.code)) {
+      return "البريد الإلكتروني أو كلمة المرور غير صحيحة. جرّب «نسيت كلمة المرور».";
     }
 
     if (error?.code) {

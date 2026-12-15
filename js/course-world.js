@@ -26,6 +26,25 @@ function setCody(mood,message){
  if(mood==="thinking")host.classList.add("cw-cody--thinking");
  const speech=document.getElementById("cwSpeech");if(speech)speech.textContent=message;
 }
+// A small note near the bottom of the screen. Used for locked stations, which no longer
+// look like dead buttons: they answer when they are tapped.
+function showMapToast(text){
+ if(!text)return;
+ let host=document.getElementById("cwToast");
+ if(!host){
+  host=document.createElement("div");
+  host.id="cwToast";
+  host.setAttribute("role","status");
+  host.setAttribute("aria-live","polite");
+  host.style.cssText="position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:80;max-width:calc(100vw - 32px);padding:11px 18px;border:1px solid #8ceaff55;border-radius:999px;background:#142b47;color:#d7f7ff;font:inherit;font-size:.82rem;font-weight:800;text-align:center;box-shadow:0 10px 30px #0006;opacity:0;transition:opacity .2s ease,transform .2s ease;pointer-events:none";
+  document.body.append(host);
+ }
+ host.textContent=text;
+ host.hidden=false;
+ requestAnimationFrame(()=>{host.style.opacity="1";host.style.transform="translateX(-50%) translateY(-6px)"});
+ clearTimeout(showMapToast._timer);
+ showMapToast._timer=setTimeout(()=>{host.style.opacity="0";host.style.transform="translateX(-50%)";setTimeout(()=>{if(host.style.opacity==="0")host.hidden=true},220)},2600);
+}
 function getLocalDone(){
  try{
   const generic=JSON.parse(localStorage.getItem("codequest_lesson_progress_"+uid+"_"+language)||"[]");
@@ -109,12 +128,14 @@ function scrollToCurrent(){
  target?.scrollIntoView({behavior:"smooth",block:"center",inline:"nearest"});
 }
 function showWelcome(){
- const overlay=document.getElementById("cwWelcome"),key="cq_cody_intro_"+uid+"_"+language;
+ // Once per account: the flag lives in this browser's storage, so the introduction
+ // greets a learner on their first map visit and never again on later visits.
+ const overlay=document.getElementById("cwWelcome"),key="cq_cody_intro_"+(uid||"guest");
  const hasSeenIntro=()=>{
-  try{return sessionStorage.getItem(key)==="1"}catch(error){console.warn("تعذر قراءة حالة الترحيب:",error);return false}
+  try{return localStorage.getItem(key)==="1"}catch(error){console.warn("تعذر قراءة حالة الترحيب:",error);return false}
  };
  const rememberIntro=()=>{
-  try{sessionStorage.setItem(key,"1")}catch(error){console.warn("تعذر حفظ حالة الترحيب:",error)}
+  try{localStorage.setItem(key,"1")}catch(error){console.warn("تعذر حفظ حالة الترحيب:",error)}
  };
  if(!overlay||hasSeenIntro()){scrollToCurrent();return}
  const next=document.getElementById("cwWelcomeNext"),skip=document.getElementById("cwWelcomeSkip"),mascot=document.getElementById("cwWelcomeMascot"),title=document.getElementById("cwWelcomeTitle"),copy=document.getElementById("cwWelcomeText"),dots=overlay.querySelectorAll(".cw-welcome-dots i");
@@ -199,7 +220,7 @@ function render(chapters,records,local){
    const icon=done?"ri-check-line":locked?"ri-lock-2-line":"ri-play-fill";
    const pt=pendingTest(),needsTest=current&&pt&&pt.lessonId===lesson.id&&pt.unit===ci+1&&pt.index===li;
    const title=lesson.title||("الدرس "+(li+1)),href=needsTest?"/learning-studio/lesson-test.html?lang="+encodeURIComponent(language)+"&lesson="+encodeURIComponent(lesson.id):li===examIndex(ci)?"/learning-studio/quiz.html?lang="+encodeURIComponent(language)+"&unit="+(ci+1):cfg.url(ci,li,lesson.id),{x,y}=points[li];
-   return `<div data-ci="${ci}" data-li="${li}" class="cw-road-node ${current?"is-current":done?"is-done":"is-locked"}${needsTest?" needs-test":""}" data-lesson-index="${globalIndex}" style="left:${x}%;top:${y}px">${current?'<div class="cw-cody cw-cody--node">'+CODY+'</div>':""}<button class="cw-node ${done?"is-done":current?"is-current":""}" type="button" ${locked?'disabled aria-label="درس مقفول"':'data-href="'+escapeHTML(href)+'" aria-label="'+escapeHTML(title)+'"'}><i class="${icon}"></i></button><span class="cw-node-label">${escapeHTML(title)}</span><span class="cw-node-sub">${done?"مكتمل":needsTest?"خلصت الدرس، فاضل الاختبار":current?"ابدأ هنا":"افتح بعد السابق"}</span></div>`;
+   return `<div data-ci="${ci}" data-li="${li}" class="cw-road-node ${current?"is-current":done?"is-done":"is-locked"}${needsTest?" needs-test":""}" data-lesson-index="${globalIndex}" style="left:${x}%;top:${y}px">${current?'<div class="cw-cody cw-cody--node">'+CODY+'</div>':""}<button class="cw-node ${done?"is-done":current?"is-current":""}" type="button" ${locked?'data-locked="1" aria-disabled="true" aria-label="'+escapeHTML(title)+'، مقفول"':'data-href="'+escapeHTML(href)+'" aria-label="'+escapeHTML(title)+'"'}><i class="${icon}"></i></button><span class="cw-node-label">${escapeHTML(title)}</span><span class="cw-node-sub">${done?"مكتمل":needsTest?"خلصت الدرس، فاضل الاختبار":current?"ابدأ هنا":"افتح بعد السابق"}</span></div>`;
   }).join("");
   const unitPercent=lessons.length?Math.round(unitDone/lessons.length*100):0;
   const projectId=UNIT_PROJECTS[language]?.[ci+1],projectLink=projectsOn&&unitPercent===100&&projectId?`<a class="cw-project-link" id="cwProject${ci+1}" href="/learning-studio/project.html?project=${projectId}" style="display:inline-block;margin-top:8px;padding:8px 14px;border-radius:10px;background:#674ac1;color:#fff;font-weight:700;text-decoration:none">مشروع الوحدة: ابنِ بنفسك</a>`:"";
@@ -212,6 +233,11 @@ function render(chapters,records,local){
  map.querySelectorAll("[data-href]").forEach(button=>button.addEventListener("click",()=>{
   const mascot=document.querySelector(".cw-cody:not(.cw-cody--node)");mascot?.classList.add("cw-cody--launching");
   setTimeout(()=>location.href=button.dataset.href,360);
+ }));
+ // A locked station answers with a short note instead of staying silent.
+ map.querySelectorAll("[data-locked]").forEach(button=>button.addEventListener("click",()=>{
+  showMapToast("اتفتح بعد ما تخلص الدرس اللي قبله");
+  setCody("thinking","المحطة دي لسه مقفولة. خلّص الدرس اللي قبلها وأنا أفتحهالك على طول.");
  }));
  const jump=document.getElementById("cwJumpCurrent");if(jump){jump.hidden=percent===100;jump.onclick=scrollToCurrent}
  map.querySelectorAll(".cw-road-node.is-done").forEach(node=>node.addEventListener("mouseenter",()=>setCody("happy","عاش! المحطة دي خلصتها بالفعل. كمل رحلتك!")));

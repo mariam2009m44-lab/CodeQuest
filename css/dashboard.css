@@ -2382,3 +2382,10 @@ html[data-theme="light"] .sidebar-mission {
     font-size: 2rem;
   }
 }
+
+/* Phones: the first action comes before the counters, so a new learner sees
+   "ابدأ رحلة التعلم" before the stars and XP numbers. */
+@media (max-width: 600px) {
+  .space-main > .dashboard-welcome-note { order: -2; }
+  .space-main > .space-hero { order: -1; }
+}

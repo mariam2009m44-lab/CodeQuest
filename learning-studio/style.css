@@ -187,3 +187,31 @@ html[data-theme=light] .unit-review__desc{color:#33415f}
 html[data-theme=light] .unit-review__badge{background:#e7edff;border-color:#9bb0e6;color:#22336b}
 @media(max-width:760px){.unit-review{padding:14px;border-radius:16px}.unit-review h2{font-size:17px}}
 .quiz-quota{margin:6px 0 0;font-size:.85rem;opacity:.8}
+
+/* The unit test stays visible while its unit is unfinished, and says so. */
+#unitQuiz.is-locked,
+#unitQuiz[aria-disabled="true"] {
+  opacity: .62;
+  cursor: not-allowed;
+  filter: saturate(.5);
+}
+
+/* The locked unit test names the lessons that are still open. */
+.exam-locked__lessons {
+  margin: 0 0 18px;
+  padding-inline-start: 22px;
+  text-align: start;
+  color: #dbe4ff;
+  font-size: .9rem;
+  line-height: 2;
+}
+.exam-locked__lessons li { margin: 0; }
+.exam-locked__btn--ghost,
+.exam-locked__btn--ghost:visited {
+  display: inline-block;
+  margin-top: 12px;
+  background: transparent;
+  border: 1px solid #6479ae;
+  color: #dbe4ff;
+  box-shadow: none;
+}

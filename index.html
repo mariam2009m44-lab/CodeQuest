@@ -87,12 +87,13 @@
 
         <div class="hero-actions">
           <a href="login.html?next=dashboard.html" class="primary-button">
-            ابدأ رحلتك <span aria-hidden="true">←</span>
+            أنشئ حسابك مجانًا وابدأ <span aria-hidden="true">←</span>
           </a>
           <a href="academy-hub.html" class="hero-secondary-button">
             استكشف مجتمع الأكاديمية
           </a>
         </div>
+        <p class="hero-cta-note" id="heroCtaNote">حساب مجاني، بدون بطاقة</p>
 
         <div class="trust-row">
           <div class="trust-item">
@@ -433,7 +434,9 @@
         const label = link.querySelector("span");
         if (label) label.textContent = user ? "←" : "←";
         const textNode = [...link.childNodes].find(node => node.nodeType === Node.TEXT_NODE && node.textContent.trim());
-        if (textNode) textNode.textContent = user ? " افتح المنصة " : " ابدأ رحلتك ";
+        if (textNode) textNode.textContent = user ? " افتح المنصة " : " أنشئ حسابك مجانًا وابدأ ";
+        const ctaNote = document.getElementById("heroCtaNote");
+        if (ctaNote) ctaNote.hidden = Boolean(user);
       });
 
       if (!authInitialized) {
@@ -486,6 +489,7 @@
 
 <footer class="cq-legal-footer">
   <a href="articles/index.html">المقالات</a>
+  <a href="parent.html">لأولياء الأمور</a>
   <a href="privacy.html">سياسة الخصوصية</a>
   <a href="terms.html">شروط الاستخدام</a>
   <a href="resources.html">ارفع مشروعك</a>

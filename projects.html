@@ -740,7 +740,7 @@
       
         </div>
 
-        <button class="primary-button" id="createButton" type="button">
+        <button class="primary-button" id="createButton" type="button" hidden>
           <i class="ri-add-line"></i>
           مشروع جديد
         </button>
@@ -763,9 +763,10 @@
 
       <div class="project-grid" id="projectsGrid" aria-live="polite">
         <div class="state-panel">
-          <div class="spinner"></div>
-          <h3>بنجهز مشروعاتك...</h3>
-          <p>لحظات ونكون جمعنا كل مشروعاتك في مكان واحد.</p>
+          <div class="state-icon"><i class="ri-lock-line"></i></div>
+          <h3>سجّل الدخول عشان تشوف مشروعاتك</h3>
+          <p>مشروعاتك مربوطة بحسابك. سجّل الدخول الأول وارجع تكمّل من حيث ما وقفت.</p>
+          <a class="primary-button" href="login.html?next=projects.html" style="text-decoration:none">تسجيل الدخول</a>
         </div>
       </div>
     </section>
@@ -1311,6 +1312,7 @@
     languageFilter.addEventListener("change", renderProjects);
 
     function renderGuestState() {
+      createButton.hidden = true;
       renderState(
         "ri-lock-line",
         "سجّل الدخول عشان تشوف مشروعاتك",
@@ -1318,6 +1320,21 @@
         "تسجيل الدخول",
         () => { window.location.href = "login.html?next=projects.html"; }
       );
+    }
+
+    // The list is only worth a loading state once we know the visitor has an account.
+    function renderLoadingState() {
+      grid.replaceChildren();
+      const panel = document.createElement("div");
+      panel.className = "state-panel";
+      const spinner = document.createElement("div");
+      spinner.className = "spinner";
+      const heading = document.createElement("h3");
+      heading.textContent = "بنجهز مشروعاتك...";
+      const description = document.createElement("p");
+      description.textContent = "لحظات ونكون جمعنا كل مشروعاتك في مكان واحد.";
+      panel.append(spinner, heading, description);
+      grid.appendChild(panel);
     }
 
     // Kept local and feature-checked so the page still loads where only requireUser exists.
@@ -1333,6 +1350,8 @@
       try {
         currentUser = await authApi.requireUser();
         if (!currentUser) return renderGuestState();
+        createButton.hidden = false;
+        renderLoadingState();
         await loadProjects();
       } catch (error) {
         // A visitor without an account is not a page failure: show the sign-in state.

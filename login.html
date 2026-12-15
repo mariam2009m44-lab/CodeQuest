@@ -153,8 +153,15 @@
       cursor: pointer;
     }
 
+    .auth-actions {
+      display: flex;
+      gap: 10px;
+      align-items: stretch;
+    }
+
     .btn-submit {
-      width: 100%;
+      flex: 1 1 0;
+      min-width: 0;
       min-height: 52px;
       display: flex;
       justify-content: center;
@@ -178,6 +185,32 @@
     .btn-submit:disabled {
       opacity: .65;
       cursor: wait;
+    }
+
+    .btn-secondary {
+      flex: 1 1 0;
+      min-width: 0;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 7px;
+      min-height: 52px;
+      padding: 10px;
+      border: 1px solid var(--theme-input-border, #d7dfeb);
+      border-radius: 12px;
+      background: transparent;
+      color: var(--primary);
+      font-size: .92rem;
+      font-weight: 800;
+      line-height: 1.5;
+      text-align: center;
+      text-decoration: none;
+      transition: background .2s, border-color .2s;
+    }
+
+    .btn-secondary:hover {
+      border-color: var(--primary);
+      background: rgba(79, 70, 229, .07);
     }
 
     .google-signin {
@@ -295,7 +328,7 @@
       </button>
     </div>
 
-    <h1>أهلًا بعودتك!</h1>
+    <h1 id="authHeading">أهلًا بعودتك!</h1>
     <p class="subtitle">سجّل دخولك وكمّل رحلتك في تعلّم البرمجة.</p>
 
     <form id="loginForm">
@@ -338,21 +371,22 @@
         </button>
       </div>
 
-      <button type="submit" class="btn-submit">
-        <i class="ri-login-box-line" aria-hidden="true"></i>
-        <span>تسجيل الدخول</span>
-      </button>
+      <div class="auth-actions">
+        <button type="submit" class="btn-submit">
+          <i class="ri-login-box-line" aria-hidden="true"></i>
+          <span>تسجيل الدخول</span>
+        </button>
+        <a class="btn-secondary" href="signup.html">
+          <i class="ri-user-add-line" aria-hidden="true"></i>
+          <span>أنشئ حسابًا جديدًا</span>
+        </a>
+      </div>
     </form>
 
     <button type="button" class="google-signin" id="googleSignIn">
       <span class="google-mark" aria-hidden="true">G</span>
       <span>المتابعة باستخدام Google</span>
     </button>
-
-    <div class="auth-links">
-      ليس لديك حساب؟
-      <a href="signup.html">أنشئ حسابًا جديدًا</a>
-    </div>
 
     <div class="back-home-wrap">
       <a href="index.html" class="back-home">
@@ -362,6 +396,7 @@
     </div>
   <footer class="cq-legal-footer">
   <a href="articles/index.html">المقالات</a>
+  <a href="parent.html">لأولياء الأمور</a>
   <a href="privacy.html">سياسة الخصوصية</a>
   <a href="terms.html">شروط الاستخدام</a>
   <a href="resources.html">ارفع مشروعك</a>

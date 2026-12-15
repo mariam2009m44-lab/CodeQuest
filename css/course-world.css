@@ -318,6 +318,10 @@
 .cw-node.is-current{border-color:#c8f7ff;background:linear-gradient(145deg,#8af0ff,#31b9df);color:#073c56;box-shadow:0 8px 0 #176f90,0 0 0 8px #36bfe526,0 0 35px #36bfe57a}
 .cw-node.is-done{border-color:#c7ffe7;background:linear-gradient(145deg,#aaf6d6,#3bc992);color:#07553a;box-shadow:0 8px 0 #19754f,0 12px 20px #43c99a44}
 .cw-node:disabled{opacity:.66;filter:saturate(.45);border-color:#8393a8;background:linear-gradient(145deg,#64758c,#3c4d65);color:#d4deeb;box-shadow:0 7px 0 #26364c}
+/* A locked station stays tappable so it can explain itself; it keeps the locked look. */
+.cw-node[aria-disabled="true"]{opacity:.66;filter:saturate(.45);border-color:#8393a8;background:linear-gradient(145deg,#64758c,#3c4d65);color:#d4deeb;box-shadow:0 7px 0 #26364c;cursor:not-allowed}
+.cw-node[aria-disabled="true"]:hover{transform:none}
+.cw-node[aria-disabled="true"]:focus-visible{outline:2px solid #8ceaff99;outline-offset:3px}
 .cw-node-label{max-width:150px;margin-top:14px;padding:5px 10px;border:1px solid #ffffff18;border-radius:12px;background:#0d1829eF;color:#e7efff;font-size:.72rem;font-weight:900;line-height:1.55;box-shadow:0 5px 14px #0003}
 .cw-road-node.is-current .cw-node-label{border-color:#36bfe566;color:#9aefff}
 .cw-node-sub{margin-top:4px;color:#91a6c2;font-size:.62rem;font-weight:700}
@@ -405,7 +409,8 @@ body.cw-welcome-open{overflow:hidden}
  .cw-finish-stats div{padding:11px 5px}
  .cw-finish-stats strong{font-size:1.25rem}
  .cw-finish-stats span{font-size:.64rem}
- .cw-jump-current{right:12px;bottom:14px;padding:10px 13px}
+ .cw-jump-current{left:12px;right:auto;bottom:14px;padding:0;width:46px;height:46px;justify-content:center;border-radius:50%}
+ .cw-jump-current .cw-jump-label{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 }
 @media(prefers-reduced-motion:reduce){
  .cw-welcome-card,.cw-welcome-mascot.is-launching .cody-character,.cw-cody--launching .cody-character,.cw-cody--node .cody-character,.cw-road-node.is-current .cw-cody--node,.cw-finish-card,.cw-finish-confetti{animation:none!important}

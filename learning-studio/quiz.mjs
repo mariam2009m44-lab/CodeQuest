@@ -26,6 +26,8 @@ const units=await (await fetch(du('units.json'))).json();const pack=units.find(u
 $('mapLink').href='/course-path.html?lang='+encodeURIComponent(lang);
 // The unit exam opens only after every lesson test of the unit is passed on this account (and, from unit 2, the previous unit exam). Pages on localhost skip this unless ?gate=1 (so fixture specs can open the exam directly).
 const lessonBankForGate=pack?await fetch(du('lesson-tests.json')).then(r=>r.json()).catch(()=>({})):{};
+// What is still standing between this account and the unit test, named for the learner.
+const gateMissing={lessons:[],prev:false};
 const gateOpen=await (async()=>{if(!pack)return true;if(localHost&&q.get('gate')!=='1')return true;if(!uid)return false;
  if(serverOn){
   try{
@@ -49,14 +51,40 @@ const gateOpen=await (async()=>{if(!pack)return true;if(localHost&&q.get('gate')
  const ok=k=>{try{return JSON.parse(localStorage.getItem(k)||'null')?.passed===true}catch{return false}};
  const rec=(()=>{try{const r=JSON.parse(localStorage.getItem('codequest_lesson_progress_'+uid+'_'+lang)||'[]');return Array.isArray(r)?r:[]}catch{return []}})();
  const py=(()=>{if(lang!=='python')return [];try{const r=JSON.parse(localStorage.getItem('codequest_'+uid+'_cody_python_completed_lessons')||'[]');return Array.isArray(r)?r.map(String):[]}catch{return []}})();
- const lessonsOk=pack.lessons.every((l,i)=>ok('codequest_studio_lessontest_'+uid+'_'+lang+'_'+l.id)||rec.some(x=>x?.completed===true&&x.chapter===unit-1&&x.lesson===i)||py.includes(unit+'_'+i));
+ const done=(l,i)=>ok('codequest_studio_lessontest_'+uid+'_'+lang+'_'+l.id)||rec.some(x=>x?.completed===true&&x.chapter===unit-1&&x.lesson===i)||py.includes(unit+'_'+i);
+ gateMissing.lessons=pack.lessons.map((l,i)=>done(l,i)?-1:i).filter(i=>i>=0);
+ const lessonsOk=gateMissing.lessons.length===0;
  const prevOk=unit<=1||ok('codequest_studio_quiz_'+uid+'_'+lang+'_'+(unit-1));
+ gateMissing.prev=!prevOk;
  return lessonsOk&&prevOk
 })();
 if(!gateOpen){document.head.append(Object.assign(document.createElement('link'),{rel:'stylesheet',href:'cody-character.css'}));
  $('quizTitle').textContent='اختبار الوحدة';$('quizIntro').hidden=true;
  const card=document.createElement('section');card.className='exam-locked';card.setAttribute('role','status');
- card.innerHTML='<div class="exam-locked__cody" aria-hidden="true">'+CODY_HTML+'</div><h2>اختبار الوحدة لسه مقفول</h2><p>خلّص دروس الوحدة بالترتيب، وبعدها يتفتح اختبار الوحدة.</p><a class="exam-locked__btn" id="examLockedMap" href="/course-path.html?lang='+encodeURIComponent(lang)+'">الرجوع للخريطة وإكمال الرحلة</a>';
+ const codyBox=document.createElement('div');codyBox.className='exam-locked__cody';codyBox.setAttribute('aria-hidden','true');codyBox.innerHTML=CODY_HTML;card.append(codyBox);
+ const lockedTitle=document.createElement('h2');lockedTitle.textContent='اختبار الوحدة لسه مقفول';card.append(lockedTitle);
+ const lockedLine=document.createElement('p');
+ const missingLessons=gateMissing.lessons.map(i=>pack.lessons[i]).filter(Boolean);
+ if(gateMissing.prev){
+  // The previous unit exam comes first: name it and send the learner straight there.
+  lockedLine.textContent='قبل امتحان الوحدة دي لازم تنجح في امتحان الوحدة '+(unit-1)+' الأول.';
+  card.append(lockedLine);
+  const prevLink=document.createElement('a');prevLink.className='exam-locked__btn';prevLink.href='/learning-studio/quiz.html?lang='+encodeURIComponent(lang)+'&unit='+(unit-1);prevLink.textContent='روح لامتحان الوحدة '+(unit-1);card.append(prevLink);
+ }else if(missingLessons.length){
+  // Name the lessons that are still open, so the learner knows exactly what is left.
+  lockedLine.textContent='ناقصك '+missingLessons.length+(missingLessons.length===1?' درس':' دروس')+' قبل ما امتحان الوحدة يتفتح:';
+  card.append(lockedLine);
+  const list=document.createElement('ul');list.className='exam-locked__lessons';
+  missingLessons.slice(0,8).forEach(l=>{const li=document.createElement('li');li.textContent=l.title||l.id;list.append(li)});
+  if(missingLessons.length>8){const li=document.createElement('li');li.textContent='و'+(missingLessons.length-8)+' كمان';list.append(li)}
+  card.append(list);
+  const firstLesson=missingLessons[0],firstIndex=pack.lessons.indexOf(firstLesson);
+  const firstLink=document.createElement('a');firstLink.className='exam-locked__btn';firstLink.href='/learning.html?from=map&lang='+encodeURIComponent(lang)+'&unit='+unit+'&index='+firstIndex+'&lesson='+encodeURIComponent(firstLesson.id);firstLink.textContent='ابدأ من: '+(firstLesson.title||firstLesson.id);card.append(firstLink);
+ }else{
+  lockedLine.textContent='خلّص دروس الوحدة بالترتيب، وبعدها يتفتح اختبار الوحدة.';
+  card.append(lockedLine);
+ }
+ const backToMap=document.createElement('a');backToMap.className='exam-locked__btn exam-locked__btn--ghost';backToMap.id='examLockedMap';backToMap.href='/course-path.html?lang='+encodeURIComponent(lang);backToMap.textContent='الرجوع للخريطة وإكمال الرحلة';card.append(backToMap);
  $('quizIntro').after(card)}
 else if(!data||!pack){$('quizTitle').textContent='لا يوجد اختبار لهذه الوحدة بعد.'}
 else{
