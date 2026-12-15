@@ -23,7 +23,7 @@
     "main h2", "main .section-heading", "main .page-title",
     ".card", ".game-card", ".lang-card", ".hub-card", ".academy-card",
     ".profile-stat-card", ".stat-card", ".unit-card", ".activity-card",
-    ".store-card", ".article-card", ".project-card",
+    ".store-card", ".article-card", ".project-card", ".wallet-card",
     ".cq-live-academy__feature", ".cq-access-card", ".cq-cody-intro__visual",
     ".cq-start-here__inner", ".legal-section", ".legal-card", ".panel",
     ".course-progress", ".badge-card", ".gem-chip", ".vault",
@@ -150,6 +150,52 @@
     window.setTimeout(function () { el.classList.remove(cls); }, ms);
   }
 
+  /* A still PNG cannot lift a hand, so a greeting is a wave-like sway followed by
+     a laugh: wide enough to read at a glance, always back to rest. */
+  function greetCody(art) {
+    if (!art || art.tagName === "VIDEO" || !art.isConnected) return;
+    art.classList.remove("cq-cody-happy", "cq-cody-wave");
+    void art.offsetWidth;
+    art.classList.add("cq-cody-wave");
+    window.setTimeout(function () {
+      if (!art.isConnected) return;
+      art.classList.remove("cq-cody-wave");
+      void art.offsetWidth;
+      art.classList.add("cq-cody-happy");
+      window.setTimeout(function () { art.classList.remove("cq-cody-happy"); }, 980);
+    }, 1440);
+  }
+
+  function sparkleAt(host, count) {
+    if (!host || !host.isConnected) return;
+    var box = host.getBoundingClientRect();
+    if (!box.width) return;
+    var wrap = host.closest(".cq-cody-stage, .cq-cody-intro__visual, .character-area");
+    if (!wrap) {
+      wrap = host.parentElement;
+      if (!wrap) return;
+      if (window.getComputedStyle(wrap).position === "static") wrap.style.position = "relative";
+    }
+    var wbox = wrap.getBoundingClientRect();
+    var cx = box.left - wbox.left + box.width / 2;
+    var cy = box.top - wbox.top + box.height / 2;
+    for (var i = 0; i < count; i++) {
+      var s = document.createElement("span");
+      var angle = (Math.PI * 2 * i) / count + Math.random() * 0.6;
+      var dist = 26 + Math.random() * 30;
+      s.className = "cq-spark";
+      s.setAttribute("aria-hidden", "true");
+      s.style.left = cx + "px";
+      s.style.top = cy + "px";
+      s.style.setProperty("--sx", Math.cos(angle) * dist + "px");
+      s.style.setProperty("--sy", Math.sin(angle) * dist + "px");
+      wrap.appendChild(s);
+      (function (node) {
+        window.setTimeout(function () { node.remove(); }, 780);
+      })(s);
+    }
+  }
+
   function bringCodyToLife() {
     var codies = document.querySelectorAll(CODY_SELECTOR);
     var seen = 0;
@@ -169,21 +215,61 @@
       seen++;
     });
 
-    // The CSS-drawn Cody in the LIVE LEARNING SPACE tile laughs when tapped.
+    // The CSS-drawn Cody in the LIVE LEARNING SPACE tile talks, blinks and laughs
+    // when tapped; he also waves once when the card first comes into view.
     var tile = document.querySelector(".cq-live-academy__cody");
     if (tile) {
       var tileCody = tile.querySelector(".cody-character");
-      if (tileCody) tile.addEventListener("click", function () { react(tileCody, "is-happy", 1900); });
+      if (tileCody) {
+        tile.addEventListener("click", function () {
+          react(tileCody, "is-waving", 1300);
+          react(tileCody, "is-happy", 1900);
+        });
+        if ("IntersectionObserver" in window) {
+          var tileWatch = new IntersectionObserver(function (entries) {
+            entries.forEach(function (entry) {
+              if (!entry.isIntersecting) return;
+              tileWatch.disconnect();
+              window.setTimeout(function () { react(tileCody, "is-waving", 1300); }, 480);
+            });
+          }, { threshold: 0.7 });
+          tileWatch.observe(tile);
+        }
+      }
     }
 
-    // Every other Cody answers its own tap: a hop and a wave-like wiggle.
+    // Every other Cody answers its own tap: a wave, a laugh and a puff of sparks.
     Array.prototype.forEach.call(document.querySelectorAll(".cq-cody-alive"), function (art) {
       if (art.tagName === "VIDEO") return;
       if (art.closest(".character-area")) return; // the hero stage has its own tap
       var host = art.closest(".cq-cody-intro__visual") || art.parentElement || art;
-      host.addEventListener("click", function () { react(art, "cq-cody-happy", 1000); });
+      host.addEventListener("click", function () {
+        greetCody(art);
+        sparkleAt(art, 6);
+      });
       host.style.cursor = "pointer";
     });
+
+    // Each PNG Cody greets on his own the first time he is on screen, staggered
+    // so a page with more than one never waves in unison.
+    if ("IntersectionObserver" in window) {
+      var greeted = 0;
+      var greetWatch = new IntersectionObserver(function (entries) {
+        entries.forEach(function (entry) {
+          if (!entry.isIntersecting) return;
+          greetWatch.unobserve(entry.target);
+          var art = entry.target;
+          var delay = 420 + greeted * 520;
+          greeted += 1;
+          window.setTimeout(function () { greetCody(art); }, delay);
+        });
+      }, { threshold: 0.6 });
+      Array.prototype.forEach.call(document.querySelectorAll(".cq-cody-alive"), function (art) {
+        if (art.tagName === "VIDEO") return;
+        if (art.closest(".cq-live-academy__cody")) return;
+        greetWatch.observe(art);
+      });
+    }
 
     var stage = document.querySelector(".character-area");
     if (!stage) return;
@@ -209,11 +295,11 @@
       });
     }
 
-    // Tap or click Cody: a little bounce and a puff of sparks.
+    // Tap or click Cody: a wave, a laugh and a puff of sparks.
     stage.addEventListener("click", function (ev) {
       var art = stage.querySelector(".cq-cody-alive");
       if (!art) return;
-      react(art, "cq-cody-happy", 1000);
+      greetCody(art);
 
       var box = stage.getBoundingClientRect();
       var cx = ev.clientX ? ev.clientX - box.left : box.width / 2;

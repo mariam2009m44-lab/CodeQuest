@@ -104,6 +104,23 @@ html.cq-motion .cq-cody-alive:hover {
 html.cq-motion .cq-cody-alive.cq-cody-happy {
   animation: cq-cody-hello .95s var(--cq-ease) 1;
 }
+/* Cody says hello. A still PNG cannot lift a hand, so the whole character sways
+   like a person waving and then laughs: the sway is wide and quick enough to read
+   as a greeting, and it always returns to rest so nothing is left tilted. */
+@keyframes cq-cody-wave {
+  0%   { rotate: 0deg;    translate: 0 0;        scale: 1; }
+  7%   { rotate: -9.5deg; translate: -5px -6px;  scale: 1.015; }
+  19%  { rotate: 8.5deg;  translate: 5px -8px;   scale: 1.015; }
+  31%  { rotate: -8deg;   translate: -5px -7px;  scale: 1.015; }
+  43%  { rotate: 7.5deg;  translate: 5px -8px;   scale: 1.015; }
+  55%  { rotate: -6deg;   translate: -4px -6px;  scale: 1.01; }
+  68%  { rotate: 4deg;    translate: 3px -3px;   scale: 1.005; }
+  82%  { rotate: -1.5deg; translate: -1px -1px;  scale: 1; }
+  100% { rotate: 0deg;    translate: 0 0;        scale: 1; }
+}
+html.cq-motion .cq-cody-alive.cq-cody-wave {
+  animation: cq-cody-wave 1.42s var(--cq-ease) 1;
+}
 /* A glow that breathes with him, on screens with the budget for it. */
 @keyframes cq-cody-glow {
   0%, 100% { filter: drop-shadow(0 10px 18px rgba(122,90,255,.14)); }
@@ -165,6 +182,61 @@ html.cq-motion .gradient-text {
   background-size: 220% auto;
   animation: cq-shimmer 9s linear infinite;
 }
+
+/* A Cody who greets and laughs on his own is not the only life on the page: the
+   small live cues move too, so a quiet screen still looks awake. */
+@keyframes cq-live-dot {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(74, 222, 128, .5); }
+  55%      { box-shadow: 0 0 0 7px rgba(74, 222, 128, 0); }
+}
+@keyframes cq-live-glow {
+  0%, 100% { opacity: .55; }
+  50%      { opacity: 1; }
+}
+html.cq-motion :is(.online-dot, .avatar-status, .version-dot) {
+  animation: cq-live-dot 2.8s ease-out infinite;
+}
+html.cq-motion :is(.cq-live-academy__pulse, .cq-live-academy__status-icon) {
+  animation: cq-live-glow 2.4s ease-in-out infinite;
+}
+/* the two floating labels around the live-classroom window drift, not jump */
+@keyframes cq-float-chip {
+  0%, 100% { translate: 0 0; }
+  50%      { translate: 0 -7px; }
+}
+html.cq-motion .cq-live-academy__float {
+  animation: cq-float-chip 5.6s ease-in-out infinite;
+}
+html.cq-motion .cq-live-academy__float--two {
+  animation-duration: 6.9s;
+  animation-delay: -2.1s;
+}
+
+/* ---------- 4b. the dashboard's own top settles in ---------- */
+@keyframes cq-rise-in {
+  from { opacity: 0; transform: translate3d(0, 10px, 0); }
+  to   { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+html.cq-motion .space-topbar .topbar-title > * {
+  animation: cq-rise-in .5s var(--cq-ease) both;
+}
+html.cq-motion .space-topbar .topbar-title > *:nth-child(2) { animation-delay: .05s; }
+html.cq-motion .space-topbar .topbar-title > *:nth-child(3) { animation-delay: .1s; }
+html.cq-motion .space-topbar .topbar-actions > * {
+  animation: cq-rise-in .45s var(--cq-ease) both;
+  animation-delay: .12s;
+}
+
+/* the learner's own avatar in the account row breathes, so the row is not a still icon */
+@keyframes cq-avatar-bob {
+  0%, 100% { translate: 0 0; }
+  50%      { translate: 0 -2.5px; }
+}
+html.cq-motion .topbar-avatar .dashboard-avatar-art {
+  animation: cq-avatar-bob 4.8s ease-in-out infinite;
+  transition: scale var(--cq-fast) var(--cq-ease);
+}
+html.cq-motion .topbar-avatar:hover .dashboard-avatar-art { scale: 1.06; }
 
 /* ---------- 5. cards and buttons ---------- */
 html.cq-motion :is(.card, .game-card, .lang-card, .hub-card, .academy-card,
@@ -306,6 +378,8 @@ html.cq-motion.cq-quiet :is(.card, .game-card, .lang-card, .hub-card, .academy-c
 /* ---------- 9. mobile: keep it light ---------- */
 @media (max-width: 700px) {
   html.cq-motion .cq-r { transform: translate3d(0, 12px, 0); }
+  /* the wave stays: it is a one-off gesture, not a running animation */
+  html.cq-motion .cq-live-academy__float { animation: none; }
   html.cq-motion :is(.card, .game-card, .lang-card, .hub-card, .academy-card,
     .profile-stat-card, .stat-card, .unit-card, .activity-card, .store-card,
     .article-card, .project-card):hover { transform: none; box-shadow: none; }
