@@ -28,7 +28,7 @@ const userList=document.getElementById("adminUsers"), userDetail=document.getEle
 const KIND_AR={signin:"دخول",signout:"خروج",page:"فتح صفحة",lesson_start:"بدأ درسًا",lesson_done:"أنهى درسًا",game:"لعب لعبة",project:"مشروع",quiz:"اختبار درس",exam:"اختبار وحدة",certificate:"شهادة"};
 const KIND_ICON={signin:"🔑",signout:"🚪",page:"📄",lesson_start:"▶️",lesson_done:"✅",game:"🎮",project:"🛠️",quiz:"📝",exam:"🎓",certificate:"🏅"};
 const TRACK_AR={python:"بايثون",javascript:"جافاسكربت",cpp:"سي بلس بلس",java:"جافا"};
-function when(ms){if(!ms)return "لا يوجد بعد";const d=new Date(Number(ms));if(Number.isNaN(d.getTime()))return "لا يوجد بعد";return d.toLocaleString("ar-EG",{dateStyle:"medium",timeStyle:"short"});}
+function when(ms){if(!ms)return "لا يوجد بعد";const d=new Date(Number(ms));if(Number.isNaN(d.getTime()))return "لا يوجد بعد";return d.toLocaleString("ar-EG",{dateStyle:"medium",timeStyle:"short"}).replace(/\s/g,"\u00A0");}
 function what(item){const kind=KIND_AR[item.kind]||item.kind||"نشاط";return item.page?(kind+" · "+item.page):kind;}
 function userRow(u){
   const card=node("article","admin-student");
@@ -36,8 +36,8 @@ function userRow(u){
   head.append(node("h3","",u.displayName||u.email||"مستخدم بدون اسم"),node("span","admin-status",u.lastAt?what({kind:u.lastKind,page:u.lastPage}):"لا نشاط مسجّل"));
   const details=node("div","admin-details");
   details.append(node("p","","البريد: "+(u.email||"غير متاح")));
-  details.append(node("p","","آخر دخول: "+(u.lastSigninAt?when(u.lastSigninAt):"لا يوجد بعد")));
-  details.append(node("p","","آخر نشاط: "+(u.lastAt?when(u.lastAt):"لا يوجد بعد")));
+  details.append(lineParts([["آخر دخول: ",false],[u.lastSigninAt?when(u.lastSigninAt):"لا يوجد بعد",true]]));
+  details.append(lineParts([["آخر نشاط: ",false],[u.lastAt?when(u.lastAt):"لا يوجد بعد",true]]));
   // One segment per fact, and the separator travels with the segment so a narrow card never starts a line with "·".
   const facts=node("p","");
   [["دروس "+u.lessonsDone],["وحدات ناجحة "+u.examsPassed],["أحداث "+u.events]].forEach(([text],i)=>{const span=node("span","",(i?" · ":"")+text);span.style.whiteSpace="nowrap";facts.append(span);});
@@ -62,10 +62,11 @@ async function loadUsers(){
     const r=await academyWorker(currentUser,"admin/users",{});
     if(!r.ok||!r.data||!r.data.success){userList.replaceChildren(node("p","admin-empty","تعذّر تحميل قائمة المستخدمين الآن."));return;}
     renderUsers(r.data.items||[]);
-    if(userCount)userCount.textContent=(r.data.items||[]).length+" مستخدم من "+(r.data.total||0)+" · الأحداث محفوظة "+(r.data.keptDays||30)+" يومًا";
+    if(userCount){userCount.textContent=(r.data.items||[]).length+" مستخدم من "+(r.data.total||0)+" · الأحداث محفوظة "+(r.data.keptDays||30)+" يومًا";userCount.style.overflowWrap="anywhere";userCount.style.whiteSpace="normal";}
   }catch{userList.replaceChildren(node("p","admin-empty","تعذّر تحميل قائمة المستخدمين الآن."));}
 }
 function line(text){const el=node("p","",text);el.style.textAlign="start";el.style.margin="4px 0";return el;}
+function lineParts(parts){const el=line("");for(const [text,noWrap] of parts){const s=node("span","",text);if(noWrap)s.style.whiteSpace="nowrap";el.append(s);}return el;}
 function renderUserDetail(d){
   if(!userDetail)return;
   userDetail.replaceChildren();
@@ -76,24 +77,29 @@ function renderUserDetail(d){
   const box=node("div","admin-details");
   const head=node("div","");
   head.append(line("البريد: "+(p.email||"غير متاح")));
-  head.append(line("انضم: "+(p.createdAt?when(p.createdAt):"غير مسجل")));
-  head.append(line("آخر ظهور: "+when(d.lastAt)+" — آخر خطوة: "+(d.lastKind?what({kind:d.lastKind,page:d.lastPage}):"لا يوجد")));
-  head.append(line("آخر دخول: "+when(d.lastSigninAt)));
+  head.append(lineParts([["انضم: ",false],[p.createdAt?when(p.createdAt):"غير مسجل",true]]));
+  head.append(lineParts([["آخر ظهور: ",false],[when(d.lastAt),true],[" — آخر خطوة: ",false],[d.lastKind?what({kind:d.lastKind,page:d.lastPage}):"لا يوجد",true]]));
+  head.append(lineParts([["آخر دخول: ",false],[when(d.lastSigninAt),true]]));
   if(d.wallet)head.append(line("المستوى "+d.wallet.level+" · "+d.wallet.xp+" نقطة · "+d.wallet.stars+" نجمة"));
   head.append(line("دروس مكتملة: "+d.lessonsDone+" · وحدات ناجحة: "+d.examsPassed));
   const tracks=Object.keys(d.byLanguage||{}).filter(k=>d.byLanguage[k]>0).map(k=>TRACK_AR[k]||k).join("، ");
   head.append(line("المسارات: "+(tracks||"لا يوجد بعد")));
-  if((d.certs||[]).length)head.append(line("الشهادات: "+d.certs.map(c=>(TRACK_AR[c.track]||c.track)+" ("+c.issuedAt+")").join("، ")));
+  if((d.certs||[]).length){
+    const parts=[["الشهادات: ",false]];
+    d.certs.forEach((c,i)=>parts.push([(i?"، ":"")+(TRACK_AR[c.track]||c.track)+" (صدرت "+when(Date.parse(c.issuedAt))+")",true]));
+    head.append(lineParts(parts));
+  }
   box.append(head);
   card.append(title,box);
   userDetail.append(card);
 
-  const section=(heading,rows)=>{if(!rows.length)return;const sec=node("article","admin-application");sec.append(node("h3","",heading));const wrap=node("div","admin-details");for(const r of rows)wrap.append(line(r));sec.append(wrap);userDetail.append(sec);};
+  const section=(heading,rows)=>{if(!rows.length)return;const sec=node("article","admin-application");sec.append(node("h3","",heading));const wrap=node("div","admin-details");for(const r of rows)wrap.append(typeof r==="string"?line(r):r);sec.append(wrap);userDetail.append(sec);};
 
-  section("آخر الدروس المكتملة",(d.lessons||[]).slice(0,20).map(l=>(TRACK_AR[l.language]||l.language)+" · "+l.id+" — "+when(l.at)));
-  section("اختبارات الوحدات",(d.exams||[]).filter(e=>e.passed).map(e=>e.key+" — "+e.percent+"% — "+(e.at?when(e.at):"تاريخ غير مسجل")));
+  const rowAt=(prefix,ms)=>lineParts([[prefix,false],[ms?when(ms):"تاريخ غير مسجل",true]]);
+  section("آخر الدروس المكتملة",(d.lessons||[]).slice(0,20).map(l=>rowAt((TRACK_AR[l.language]||l.language)+" · "+l.id+" — ",l.at)));
+  section("اختبارات الوحدات",(d.exams||[]).filter(e=>e.passed).map(e=>rowAt(e.key+" — "+e.percent+"% — ",e.at)));
   const events=(d.recent||[]).slice(0,40);
-  section("آخر ما فعله",events.map(ev=>(KIND_ICON[ev.kind]||"•")+" "+what(ev)+" — "+when(ev.t)));
+  section("آخر ما فعله",events.map(ev=>rowAt((KIND_ICON[ev.kind]||"•")+" "+what(ev)+" — ",ev.t)));
   if(!events.length){const sec=node("article","admin-application");sec.append(node("h3","","آخر ما فعله"),node("p","admin-empty","لا أحداث مسجلة."));userDetail.append(sec);}
   userDetail.hidden=false;
   // Clear the sticky tab bar, or the card title lands underneath it.
